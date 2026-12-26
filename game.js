@@ -38,16 +38,16 @@
       MAX_HP: 3,
     },
 
-    // キャラクター定義（2キャラ × 3武器）
+    // キャラクター定義（2キャラ × 3武器: 役割・ダメージ差を明確化）
     CHARACTERS: {
       boy: {
         id: 'boy',
         label: 'BOY',
         name: '壱織',
         weapons: [
-          { id: 'stick', name: '木の棒', icon: '┃', color: '#c48a47', type: 'melee', duration: 0.18, cooldown: 0.26, damage: 1 },
-          { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#d8dee9', type: 'slingshot', duration: 0.12, cooldown: 0.24, damage: 1 },
-          { id: 'boomerang', name: 'ブーメラン', icon: '◗', color: '#6ce5ff', type: 'boomerang', duration: 0.14, cooldown: 0.34, damage: 2 },
+          { id: 'stick', name: '木の棒', icon: '┃', color: '#c48a47', type: 'melee', duration: 0.16, cooldown: 0.22, damage: 1 },
+          { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#d8dee9', type: 'slingshot', duration: 0.12, cooldown: 0.22, damage: 2 },
+          { id: 'boomerang', name: 'ブーメラン', icon: '◗', color: '#6ce5ff', type: 'boomerang', duration: 0.14, cooldown: 0.30, damage: 3 },
         ],
       },
       girl: {
@@ -55,9 +55,9 @@
         label: 'GIRL',
         name: '天響',
         weapons: [
-          { id: 'ribbon', name: 'リボン', icon: '〜', color: '#ff8ec6', type: 'meleeWide', duration: 0.22, cooldown: 0.28, damage: 1 },
-          { id: 'bubble', name: 'しゃぼん玉', icon: '○', color: '#9ef2ff', type: 'bubble', duration: 0.14, cooldown: 0.26, damage: 1 },
-          { id: 'marble', name: 'ビー玉', icon: '∴', color: '#98ffbe', type: 'marble', duration: 0.14, cooldown: 0.36, damage: 1 },
+          { id: 'ribbon', name: 'リボン', icon: '〜', color: '#ff8ec6', type: 'meleeWide', duration: 0.20, cooldown: 0.24, damage: 1 },
+          { id: 'bubble', name: 'しゃぼん玉', icon: '○', color: '#9ef2ff', type: 'bubble', duration: 0.14, cooldown: 0.24, damage: 2 },
+          { id: 'marble', name: 'ビー玉', icon: '∴', color: '#98ffbe', type: 'marble', duration: 0.14, cooldown: 0.32, damage: 2 },
         ],
       },
     },
@@ -1334,8 +1334,10 @@
           break;
         case 'guard': this.tone(980, 1280, 0.06, 'square', 0.06); break;
         case 'coin':
-          this.tone(988, 988, 0.06, 'square', 0.055, 0);
-          this.tone(1319, 1319, 0.12, 'square', 0.055, 0.06);
+          // ピコーン！と気持ちいい高音のコイン音
+          this.tone(987.77, 1046.5, 0.055, 'square', 0.065, 0);
+          this.tone(1318.5, 1396.9, 0.22, 'triangle', 0.085, 0.05);
+          this.tone(1318.5, 1318.5, 0.16, 'sine', 0.05, 0.05);
           break;
         case 'checkpoint':
           this.tone(587.33, 587.33, 0.07, 'square', 0.06, 0);
@@ -1616,16 +1618,17 @@
      ステージインスタンス生成（STAGES配列のデータを実行状態へ変換）
      ===================================================================== */
   function createAnimalEnemy(kind, x, groundY, minX, maxX, phase = 0) {
+    // 敵HPを引き上げて武器・変身攻撃の差別化を明確にする
     const specs = {
-      mouse:    { w: 16, h: 12, hp: 1,  vx: -68, ground: true,  score: 150, boss: false },
-      dog:      { w: 22, h: 16, hp: 1,  vx: -36, ground: true,  score: 200, boss: false },
-      tanuki:   { w: 20, h: 18, hp: 2,  vx: -34, ground: true,  score: 250, boss: false },
-      wolf:     { w: 24, h: 18, hp: 2,  vx: -42, ground: true,  score: 300, boss: false },
-      boar:     { w: 26, h: 18, hp: 2,  vx: -30, ground: true,  score: 350, boss: false },
-      bear:     { w: 32, h: 30, hp: 4,  vx: -24, ground: true,  score: 500, boss: false },
-      bossBear: { w: 46, h: 42, hp: 10, vx: -34, ground: true,  score: 2000, boss: true },
-      pigeon:   { w: 18, h: 14, hp: 1,  vx: -48, ground: false, score: 150, boss: false },
-      crow:     { w: 20, h: 16, hp: 1,  vx: -40, ground: false, score: 250, boss: false },
+      mouse:    { w: 16, h: 12, hp: 3,  vx: -68, ground: true,  score: 150, boss: false },
+      dog:      { w: 22, h: 16, hp: 4,  vx: -36, ground: true,  score: 200, boss: false },
+      tanuki:   { w: 20, h: 18, hp: 5,  vx: -34, ground: true,  score: 250, boss: false },
+      wolf:     { w: 24, h: 18, hp: 5,  vx: -42, ground: true,  score: 300, boss: false },
+      boar:     { w: 26, h: 18, hp: 6,  vx: -30, ground: true,  score: 350, boss: false },
+      bear:     { w: 32, h: 30, hp: 10, vx: -24, ground: true,  score: 500, boss: false },
+      bossBear: { w: 46, h: 42, hp: 22, vx: -34, ground: true,  score: 2000, boss: true },
+      pigeon:   { w: 18, h: 14, hp: 3,  vx: -48, ground: false, score: 150, boss: false },
+      crow:     { w: 20, h: 16, hp: 4,  vx: -40, ground: false, score: 250, boss: false },
     };
     const s = specs[kind];
     return {
@@ -1680,9 +1683,17 @@
       9: { kind: 'bossBear', name: 'キング熊',   line: '「山頂の番人はこのオレだ！」' },
       10: { kind: 'bossBear', name: 'グランド熊',  line: '「最後の試練だ！ 全力でかかってこい！」' },
     };
+    // 小ボス（クイズバトル）を中盤・チェックポイント手前に配置（撃破でアイテムドロップ→後半戦→中ボス→ゴール）
     const mbInfo = miniBossMap[def.id] || { kind: 'dog', name: '小ボス', line: '「クイズで勝負だ！」' };
-    const mbGroundY = def.goal.y + def.goal.h;
-    const mbX = Math.max(def.checkpoint ? def.checkpoint.x + 220 : 800, def.goal.x - 108);
+    const mbX = def.checkpoint ? Math.max(380, def.checkpoint.x - 170) : Math.max(600, def.goal.x - 220);
+    // 小ボス直下の地面高さを探索（なければ224）
+    let mbGroundY = 224;
+    for (const s of def.solids) {
+      if (s.kind === 'ground' && mbX >= s.x && mbX <= s.x + s.w) {
+        mbGroundY = s.y;
+        break;
+      }
+    }
     const mb = {
       kind: mbInfo.kind,
       name: mbInfo.name,
@@ -1715,7 +1726,63 @@
     };
     const solidsCopy = def.solids.map((s) => ({ ...s }));
     const coinsCopy = def.coins.map(([x, y], i) => ({ x, y, collected: false, phase: i * 0.5 }));
-    const itemsCopy = def.items.map((it, i) => ({ ...it, collected: false, phase: i * 0.7 }));
+
+    // 無敵・武器・回復アイテムの出現数をさらに厳格に制限
+    // （無敵: 最大1個 / 武器: 各最大1個 / 回復ハート: ステージ1,4,7,10のみ最大1個）
+    const allowStageHeal = def.id === 1 || def.id === 4 || def.id === 7 || def.id === 10;
+    const rawItems = def.items.map((it, i) => ({ ...it, collected: false, phase: i * 0.7 }));
+    const itemsCopy = [];
+    let invCount = 0;
+    let wACount = 0;
+    let wBCount = 0;
+    let healCount = 0;
+    for (const it of rawItems) {
+      if (it.kind === 'invincible') {
+        if (invCount >= 1) continue;
+        invCount += 1;
+      } else if (it.kind === 'weaponA') {
+        if (wACount >= 1) continue;
+        wACount += 1;
+      } else if (it.kind === 'weaponB') {
+        if (wBCount >= 1) continue;
+        wBCount += 1;
+      } else if (it.kind === 'heal') {
+        if (!allowStageHeal || healCount >= 1) continue;
+        healCount += 1;
+      }
+      itemsCopy.push(it);
+    }
+
+    // マリオ風「下から叩いて壊せるレンガ／？アイテムブロック」（18x18、地面歩行で頭に当たらない高さ）
+    const rawBlocks = def.id === 1
+      ? [
+        { x: 112, y: 148, kind: 'brick' },
+        { x: 132, y: 148, kind: 'question', drop: 'coin' },
+        { x: 152, y: 148, kind: 'brick' },
+        { x: 472, y: 148, kind: 'question', drop: 'coin' },
+        { x: 1036, y: 148, kind: 'brick' },
+        { x: 1056, y: 148, kind: 'question', drop: 'weaponA' },
+        { x: 1076, y: 148, kind: 'brick' },
+        { x: 3560, y: 148, kind: 'brick' },
+        { x: 3580, y: 148, kind: 'question', drop: 'invincible' },
+        { x: 3600, y: 148, kind: 'brick' },
+      ]
+      : [
+        { x: 140, y: 148, kind: 'brick' },
+        { x: 160, y: 148, kind: 'question', drop: 'coin' },
+        { x: 180, y: 148, kind: 'brick' },
+      ];
+
+    // 足場（solids）と重なるブロックを自動除外して重なりゼロを保証
+    const blocks = rawBlocks.filter((bl) => {
+      const bx = bl.x - 4;
+      const by = bl.y - 24;
+      const bw = 26;
+      const bh = 46;
+      return !solidsCopy.some((s) =>
+        bx < s.x + s.w && bx + bw > s.x && by < s.y + s.h && by + bh > s.y
+      );
+    });
 
     const t3 = tier3Spots[def.id];
     if (t3) {
@@ -1725,6 +1792,14 @@
       itemsCopy.push({ kind: t3.item, x: t3.x + 39, y: t3.y - 18, collected: false, phase: 1.5 });
       coinsCopy.push({ x: t3.x + 18, y: t3.y - 18, collected: false, phase: 0.3 });
       coinsCopy.push({ x: t3.x + 60, y: t3.y - 18, collected: false, phase: 0.9 });
+    }
+
+    const stageEnemies = def.enemies.map(([kind, x, gy, minX, maxX, phase]) => createAnimalEnemy(kind, x, gy, minX, maxX, phase));
+    // ゴール手前に高HPの中ボス（まだbossBearが居なければ自動配置）
+    if (!stageEnemies.some((e) => e.boss)) {
+      const gGroundY = def.goal.y + def.goal.h;
+      const bossX = Math.max(320, def.goal.x - 180);
+      stageEnemies.push(createAnimalEnemy('bossBear', bossX, gGroundY, Math.max(0, bossX - 220), Math.min(def.width - 40, def.goal.x - 36), 0.0));
     }
 
     return {
@@ -1739,7 +1814,7 @@
       solids: solidsCopy,
       coins: coinsCopy,
       items: itemsCopy,
-      enemies: def.enemies.map(([kind, x, gy, minX, maxX, phase]) => createAnimalEnemy(kind, x, gy, minX, maxX, phase)),
+      enemies: stageEnemies,
       props: (def.props || []).map((pr) => ({ ...pr })),
       arenas: (def.arenas || []).map((a) => ({
         ...a,
@@ -1753,6 +1828,9 @@
       switches: (def.switches || []).map((sw) => ({ ...sw, w: 22, h: 12, pressed: false })),
       shutters: (def.shutters || []).map((sh) => ({ ...sh, openProgress: 0, open: false })),
       breakables: (def.breakables || []).map((bw) => ({ ...bw, maxHp: bw.hp, broken: false, hitFlash: 0 })),
+      blocks: blocks.map((bl) => ({
+        ...bl, w: 18, h: 18, broken: false, used: false, bumpAnim: 0,
+      })),
       motes,
     };
   }
@@ -1995,6 +2073,10 @@
     autoClearTimerId: null,
     activeArena: null,
     goArrowTimer: 0,
+    dyingTimer: 0,
+    dyingHopped: false,
+    damagePopups: [],
+    enemyProjectiles: [],
     quiz: {
       questions: [],
       qIndex: 0,
@@ -2296,7 +2378,7 @@
         return;
       }
 
-      if (this.mode === 'countdown' || this.mode === 'transform') return;
+      if (this.mode === 'countdown' || this.mode === 'transform' || this.mode === 'dying') return;
 
       if (this.mode === 'stageSelect') {
         if (action === 'pause') {
@@ -2438,6 +2520,8 @@
       this.camera.y = 0;
       this.activeArena = null;
       this.goArrowTimer = 0;
+      this.damagePopups = [];
+      this.enemyProjectiles = [];
     },
 
     respawnAtCheckpointOrStart() {
@@ -2449,8 +2533,11 @@
       p.y = ry;
       p.vx = 0;
       p.vy = 0;
+      p.facing = 1;
+      p.grounded = true;
+      p.attackTimer = 0;
       p.hp = p.maxHp;
-      p.invincibleTimer = CONFIG.PHYSICS.HURT_INVINCIBLE_TIME + 0.5;
+      p.invincibleTimer = 0.65; // 復活後の短い点滅猶予（ダメージモーションは出さない）
       p.starTimer = 0;
       p.isTransformed = false;
       this.projectiles = [];
@@ -2484,6 +2571,23 @@
       }
     },
 
+    spawnDamagePopup(x, y, dmg, style = 'normal') {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const isSuper = style === 'super';
+      const isWeapon = style === 'weapon';
+      this.damagePopups.push({
+        x,
+        y,
+        text: String(dmg),
+        vx: dir * (28 + Math.random() * 34),
+        vy: isSuper ? -155 : (isWeapon ? -135 : -118),
+        life: 0.72,
+        maxLife: 0.72,
+        color: isSuper ? '#ffae33' : (isWeapon ? '#ffe066' : '#ffffff'),
+        size: isSuper ? 13 : (isWeapon ? 11 : 9),
+      });
+    },
+
     spawnPopup(x, y, text, color = '#ffe28a') {
       this.popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
     },
@@ -2515,6 +2619,20 @@
       if (this.goArrowTimer > 0) this.goArrowTimer = Math.max(0, this.goArrowTimer - dt);
         if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
           this.camera.x = Math.sin(this.time * 0.16) * 80 + 90;
+        } else if (this.mode === 'dying') {
+          this.dyingTimer += dt;
+          const p = this.player;
+          if (this.dyingTimer >= 0.22 && !this.dyingHopped) {
+            this.dyingHopped = true;
+            p.vy = -265;
+          }
+          if (this.dyingHopped) {
+            p.vy += 760 * dt;
+            p.y += p.vy * dt; // 床の当たり判定を無視して画面下へ落下
+          }
+          if (this.dyingTimer >= 1.5) {
+            this.finishDeathSequence();
+          }
         } else if (this.mode === 'transform') {
           for (let i = this.particles.length - 1; i >= 0; i--) {
             const pt = this.particles[i];
@@ -2669,6 +2787,15 @@
           }
         }
       }
+      // 空中ブロック（横からの衝突解決）
+      for (const bl of this.stage.blocks) {
+        if (bl.broken) continue;
+        if (this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
+          if (p.vx > 0) p.x = bl.x - p.w;
+          else if (p.vx < 0) p.x = bl.x + bl.w;
+          p.vx = 0;
+        }
+      }
 
       p.wasGrounded = p.grounded;
       const prevBottom = p.y + p.h;
@@ -2691,6 +2818,22 @@
             p.y = s.y + s.h;
             p.vy = 0;
           }
+        }
+      }
+
+      // 空中レンガ／？アイテムブロック（上から着地・下から頭で叩く！）
+      for (const bl of this.stage.blocks) {
+        if (bl.bumpAnim > 0) bl.bumpAnim = Math.max(0, bl.bumpAnim - dt);
+        if (bl.broken) continue;
+        if (!this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) continue;
+        if (p.vy >= 0 && prevBottom <= bl.y + 10) {
+          p.y = bl.y - p.h;
+          p.vy = 0;
+          p.grounded = true;
+        } else if (p.vy < 0) {
+          p.y = bl.y + bl.h;
+          p.vy = 20; // 軽く下へバウンド
+          this.hitBlockFromBelow(bl);
         }
       }
 
@@ -2735,12 +2878,12 @@
           this.score += 100;
           AudioFX.play('coin');
           this.spawnParticles(c.x, c.y, '#ffe985', 6, 65);
-          this.spawnPopup(c.x, c.y - 6, '+100', '#ffe985');
         }
       }
 
       this.updateItems();
       this.updateProjectiles(dt);
+      this.updateEnemyProjectiles(dt);
       this.updateSprings(dt);
       this.updateArenas();
 
@@ -2768,14 +2911,24 @@
 
       this.updateEnemies(dt, prevBottom, meleeBox);
 
+      // ゴール判定（中ボスが残っている場合はブロックしてヒント表示）
       const g = this.stage.goal;
       if (this.aabb(p.x, p.y, p.w, p.h, g.x, g.y, g.w, g.h)) {
-        this.score += 500 + this.stage.id * 100;
-        AudioFX.updateInvincibleBGM(0, false);
-        AudioFX.play('clear');
-        this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
-        this.setMode('clear');
-        return;
+        const aliveBoss = this.stage.enemies.find((e) => e.boss && e.alive);
+        if (aliveBoss) {
+          this.spawnPopup(g.x + g.w / 2, g.y - 8, '中ボスを倒そう!', '#ff8598');
+        } else {
+          this.score += 500 + this.stage.id * 100;
+          AudioFX.updateInvincibleBGM(0, false);
+          AudioFX.play('clear');
+          this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
+          if (this.currentStageIndex >= STAGES.length - 1) {
+            this.showEnding();
+          } else {
+            this.setMode('clear');
+          }
+          return;
+        }
       }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -2791,6 +2944,14 @@
         pop.life -= dt;
         pop.y -= 28 * dt;
         if (pop.life <= 0) this.popups.splice(i, 1);
+      }
+      for (let i = this.damagePopups.length - 1; i >= 0; i--) {
+        const dp = this.damagePopups[i];
+        dp.life -= dt;
+        dp.vy += 360 * dt;
+        dp.x += dp.vx * dt;
+        dp.y += dp.vy * dt;
+        if (dp.life <= 0) this.damagePopups.splice(i, 1);
       }
 
       const lookAhead = p.facing * 36;
@@ -2844,11 +3005,86 @@
     spawnArenaWave(arena) {
       const waveDef = arena.waves[arena.waveIndex] || [];
       arena.waveEnemies = [];
-      for (const [kind, x, gy, minX, maxX, phase] of waveDef) {
-        const enemy = createAnimalEnemy(kind, x, gy, minX, maxX, phase);
+      const p = this.player;
+      waveDef.forEach(([kind, _x, gy, minX, maxX, phase], idx) => {
+        // プレイヤーと被らないよう、必ずアリーナ画面外（左外 or 右外）から登場させる
+        const distLeft = Math.abs(p.x - arena.leftX);
+        const distRight = Math.abs(p.x - arena.rightX);
+        const spawnRight = idx % 2 === 0 ? (distRight >= distLeft) : (distRight < distLeft);
+        const spawnX = spawnRight
+          ? arena.rightX + 20 + idx * 18
+          : arena.leftX - 36 - idx * 18;
+        const enemy = createAnimalEnemy(kind, spawnX, gy, minX, maxX, phase);
+        enemy.vx = spawnRight ? -Math.abs(enemy.vx) : Math.abs(enemy.vx);
+        enemy.facing = enemy.vx >= 0 ? 1 : -1;
         this.stage.enemies.push(enemy);
         arena.waveEnemies.push(enemy);
-        this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#ff8598', 8, 70);
+      });
+    },
+
+    hitBlockFromBelow(bl) {
+      if (bl.kind === 'brick') {
+        bl.broken = true;
+        AudioFX.play('breakWall');
+        this.triggerShake(0.10, 2.2);
+        this.spawnParticles(bl.x + bl.w / 2, bl.y + bl.h / 2, '#c87544', 10, 105);
+        return;
+      }
+      if (bl.used) {
+        AudioFX.play('guard');
+        return;
+      }
+      bl.used = true;
+      bl.bumpAnim = 0.22;
+      if (bl.drop === 'coin' || !bl.drop) {
+        this.collectedCoins += 1;
+        this.score += 100;
+        AudioFX.play('coin');
+        this.spawnParticles(bl.x + bl.w / 2, bl.y - 4, '#ffe066', 8, 70);
+      } else {
+        AudioFX.play('item');
+        this.stage.items.push({
+          kind: bl.drop,
+          x: bl.x + bl.w / 2,
+          y: bl.y - 12, // ブロック上に飛び乗って確実に取れる高さ
+          collected: false,
+          phase: 0,
+        });
+        this.spawnParticles(bl.x + bl.w / 2, bl.y - 8, '#fff5a6', 10, 80);
+      }
+    },
+
+    updateEnemyProjectiles(dt) {
+      const p = this.player;
+      for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+        const ep = this.enemyProjectiles[i];
+        ep.life -= dt;
+        ep.vy += ep.gravity * dt;
+        ep.x += ep.vx * dt;
+        ep.y += ep.vy * dt;
+
+        // 地面に当たったら消える
+        let hitGround = false;
+        for (const s of this.stage.solids) {
+          if (s.kind === 'platform') continue;
+          if (this.aabb(ep.x - ep.r, ep.y - ep.r, ep.r * 2, ep.r * 2, s.x, s.y, s.w, s.h)) {
+            hitGround = true;
+            this.spawnParticles(ep.x, ep.y, ep.color, 4, 40);
+            break;
+          }
+        }
+        // プレイヤーにヒット
+        if (!hitGround && this.aabb(p.x, p.y, p.w, p.h, ep.x - ep.r, ep.y - ep.r, ep.r * 2, ep.r * 2)) {
+          if (!p.isTransformed && p.starTimer <= 0) {
+            this.damagePlayer();
+          }
+          this.spawnParticles(ep.x, ep.y, ep.color, 5, 50);
+          this.enemyProjectiles.splice(i, 1);
+          continue;
+        }
+        if (hitGround || ep.life <= 0 || ep.y > CONFIG.STAGE_HEIGHT + 20) {
+          this.enemyProjectiles.splice(i, 1);
+        }
       }
     },
 
@@ -3253,35 +3489,39 @@
 
         this.quiz.qIndex += 1;
         if (this.quiz.qIndex >= this.quiz.questions.length) {
-          // 5問終了＆ライフ1以上 → 小ボス撃破＝即ステージクリア！
+          // 5問終了＆ライフ1以上 → 小ボス撃破！50%/50%で変身アイテムか回復ハートをドロップして続行
           mb.defeated = true;
-          this.score += 1000 + this.stage.id * 100;
+          this.score += 1000;
           AudioFX.stopSpeech();
           AudioFX.play('clear');
           this.quiz.arenaShake = 0.28;
           this.spawnBattleParticles(350, 54, '#ffe066', 24, 140);
-          ui.quizFeedback.textContent = `★ ${mb.name} 撃破！ STAGE CLEAR!`;
-          ui.quizQuestion.textContent = '勝利！ ボーナス +1000！';
+          const roll = Math.random();
+          const dropKind = roll < 0.20 ? 'invincible' : (roll < 0.45 ? 'heal' : 'coin');
+          const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
+          ui.quizFeedback.textContent = `★ ${mb.name} 撃破！ ${dropLabel}！`;
+          ui.quizQuestion.textContent = '勝利！ 先へ進もう！';
 
-          const isFinalStage = this.currentStageIndex >= STAGES.length - 1;
           this.quiz.timerId = setTimeout(() => {
             this.quiz.timerId = null;
             this.camera.y = 0;
-            if (isFinalStage) {
-              this.showEnding();
-              return;
+            if (dropKind === 'coin') {
+              for (let i = -1; i <= 1; i++) {
+                this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+              }
+            } else {
+              this.stage.items.push({
+                kind: dropKind,
+                x: mb.x + mb.w / 2,
+                y: mb.groundY - 22,
+                collected: false,
+                phase: 0,
+              });
             }
-            if (ui.autoClearTitle) ui.autoClearTitle.textContent = `STAGE ${this.stage.id} ${this.stage.name}`;
-            if (ui.autoClearSub) ui.autoClearSub.textContent = `STAGE ${this.stage.id + 1} へ すすみます…`;
-            if (ui.overlayAutoClear) ui.overlayAutoClear.classList.remove('hidden');
             this.setMode('playing');
-            if (ui.overlayAutoClear) ui.overlayAutoClear.classList.remove('hidden');
-            this.autoClearTimerId = setTimeout(() => {
-              this.autoClearTimerId = null;
-              if (ui.overlayAutoClear) ui.overlayAutoClear.classList.add('hidden');
-              this.advanceAfterClear();
-            }, 1900);
-          }, 900);
+            this.goArrowTimer = 3.0;
+            this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'invincible' ? '#ffe066' : '#ff80ab');
+          }, 1000);
         } else {
           this.quiz.selectedIdx = 0;
           this.quiz.locked = false;
@@ -3468,8 +3708,8 @@
 
         if (e.kind === 'mouse') {
           e.x += e.vx * dt;
-          if (e.x <= e.minX) { e.x = e.minX; e.vx = 72; }
-          if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -72; }
+          if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 72; }
+          if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -72; }
           e.facing = e.vx >= 0 ? 1 : -1;
         } else if (e.kind === 'dog') {
           if (absDist < 120 && Math.abs(pcy - ecy) < 60) {
@@ -3480,15 +3720,15 @@
             e.vx = (e.vx >= 0 ? 1 : -1) * 38;
           }
           e.x += e.vx * dt;
-          if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
-          if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+          if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
           e.facing = e.vx >= 0 ? 1 : -1;
         } else if (e.kind === 'tanuki') {
           e.aiTimer -= dt;
           if (e.aiState === 'patrol') {
             e.x += e.vx * dt;
-            if (e.x <= e.minX) { e.x = e.minX; e.vx = 34; }
-            if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -34; }
+            if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 34; }
+            if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -34; }
             e.facing = e.vx >= 0 ? 1 : -1;
             if (e.aiTimer <= 0) { e.aiState = 'curl'; e.aiTimer = 1.9; }
           } else if (e.aiTimer <= 0) {
@@ -3553,18 +3793,40 @@
           }
         } else if (e.kind === 'pigeon') {
           e.x += e.vx * dt;
-          if (e.x <= e.minX) { e.x = e.minX; e.vx = 52; }
-          if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -52; }
+          if (e.x < e.minX && e.vx < 0 && e.x >= e.minX - 60) {
+            e.x = e.minX; e.vx = 52;
+          } else if (e.x + e.w > e.maxX && e.vx > 0 && e.x <= e.maxX + 60) {
+            e.x = e.maxX - e.w; e.vx = -52;
+          }
           e.y = e.homeY + Math.sin(e.phase * 1.1) * 6;
           e.facing = e.vx >= 0 ? 1 : -1;
+          // プレイヤーが真下にいるとフンを落として攻撃！
+          e.dropCd = Math.max(0, (e.dropCd || 0) - dt);
+          if (e.dropCd <= 0 && absDist < 36 && pcy > ecy + 24) {
+            e.dropCd = 2.2;
+            this.enemyProjectiles.push({
+              x: ecx, y: e.y + e.h, vx: 0, vy: 40, gravity: 320, r: 3, life: 2.0, color: '#f8fafc', kind: 'poop',
+            });
+          }
         } else if (e.kind === 'crow') {
+          e.dropCd = Math.max(0, (e.dropCd || 0) - dt);
           if (e.aiState === 'patrol') {
             e.x += e.vx * dt;
-            if (e.x <= e.minX) { e.x = e.minX; e.vx = 40; }
-            if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -40; }
+            if (e.x < e.minX && e.vx < 0 && e.x >= e.minX - 60) {
+              e.x = e.minX; e.vx = 40;
+            } else if (e.x + e.w > e.maxX && e.vx > 0 && e.x <= e.maxX + 60) {
+              e.x = e.maxX - e.w; e.vx = -40;
+            }
             e.y = e.homeY + Math.sin(e.phase * 0.9) * 5;
             e.facing = e.vx >= 0 ? 1 : -1;
             e.aiTimer -= dt;
+            // 真下にいるときはフン/羽弾を落とす！
+            if (e.dropCd <= 0 && absDist < 42 && pcy > ecy + 24) {
+              e.dropCd = 2.0;
+              this.enemyProjectiles.push({
+                x: ecx, y: e.y + e.h, vx: (distX >= 0 ? 1 : -1) * 18, vy: 55, gravity: 340, r: 3, life: 2.0, color: '#e2e8f0', kind: 'poop',
+              });
+            }
             if (absDist < 120 && e.aiTimer <= 0 && pcy > ecy + 20) {
               e.aiState = 'dive';
               const dx = pcx - ecx;
@@ -3586,18 +3848,19 @@
 
         if (meleeBox && !p.meleeHitSet.has(e) && this.aabb(meleeBox.x, meleeBox.y, meleeBox.w, meleeBox.h, e.x, e.y, e.w, e.h)) {
           p.meleeHitSet.add(e);
-          this.hitEnemy(e, this.getCurrentWeapon().damage, 'weapon');
+          const dmg = p.isTransformed ? 5 : this.getCurrentWeapon().damage;
+          this.hitEnemy(e, dmg, p.isTransformed ? 'star' : 'weapon');
           if (!e.alive) continue;
         }
 
         if (this.aabb(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) {
           if (p.starTimer > 0) {
-            this.defeatEnemy(e, 'star');
+            this.hitEnemy(e, e.boss ? 5 : 99, 'star');
           } else if (p.vy > 0 && prevBottom <= e.y + 12) {
             p.vy = CONFIG.PHYSICS.STOMP_BOUNCE_VELOCITY;
             p.grounded = false;
             p.coyoteTimer = 0;
-            this.hitEnemy(e, 1, 'stomp');
+            this.hitEnemy(e, 2, 'stomp');
           } else {
             this.damagePlayer();
           }
@@ -3615,6 +3878,14 @@
       }
       enemy.hp -= damage;
       enemy.hitFlash = 0.14;
+      // 武器・変身ヒット時の軽いノックバック
+      if (!enemy.boss && (method === 'weapon' || method === 'star')) {
+        const pushDir = this.player.x < enemy.x ? 1 : -1;
+        enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * (method === 'star' ? 14 : 6)));
+      }
+      const style = method === 'star' ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
+      this.spawnDamagePopup(enemy.x + enemy.w / 2, enemy.y + 4, damage, style);
+
       if (enemy.hp <= 0) this.defeatEnemy(enemy, method);
       else {
         AudioFX.play(method === 'stomp' ? 'stomp' : 'enemyHit');
@@ -3627,22 +3898,46 @@
       enemy.deadTimer = 0.35;
       this.score += enemy.scoreValue;
       this.hitstopTimer = enemy.boss ? 0.08 : (method === 'star' ? 0.025 : 0.045);
-      this.triggerShake(enemy.boss ? 0.25 : 0.10, enemy.boss ? 4.5 : 2.0);
-      AudioFX.play(method === 'stomp' ? 'stomp' : 'enemyDefeat');
-      this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, enemy.boss ? '#ffe082' : '#ff9aa2', enemy.boss ? 20 : 10, enemy.boss ? 120 : 95);
-      this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 4, `+${enemy.scoreValue}`, enemy.boss ? '#ffe082' : '#aef2ff');
+      this.triggerShake(enemy.boss ? 0.28 : 0.10, enemy.boss ? 4.8 : 2.0);
+      AudioFX.play(enemy.boss ? 'clear' : (method === 'stomp' ? 'stomp' : 'enemyDefeat'));
+      this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, enemy.boss ? '#ffe082' : '#ff9aa2', enemy.boss ? 24 : 10, enemy.boss ? 130 : 95);
+      if (enemy.boss) {
+        this.goArrowTimer = 5.0;
+        this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 10, '中ボス撃破! ゴールへ GO >>', '#ffe066');
+      }
     },
 
     loseLifeOrGameOver() {
+      if (this.mode === 'dying') return;
       AudioFX.play('hurt');
-      this.triggerShake(0.2, 3.5);
+      AudioFX.updateInvincibleBGM(0, false);
+      this.triggerShake(0.22, 3.8);
+      this.player.hp = 0;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.isTransformed = false;
+      this.player.starTimer = 0;
+      this.dyingTimer = 0;
+      this.dyingHopped = false;
+      this.setMode('dying');
+    },
+
+    finishDeathSequence() {
       this.lives -= 1;
       if (this.lives <= 0) {
-        AudioFX.updateInvincibleBGM(0, false);
         this.setMode('gameover');
         return;
       }
-      this.respawnAtCheckpointOrStart();
+      const cp = this.stage.checkpoint;
+      if (cp && cp.reached) {
+        // 中間地点通過済み → 中間地点から全快＋3カウントダウンで復活
+        this.respawnAtCheckpointOrStart();
+        this.startStageCountdown();
+      } else {
+        // 中間地点未通過 → ステージ最初から即リスタート（カウントダウンなし）
+        this.loadStage(this.currentStageIndex, false);
+        this.setMode('playing');
+      }
     },
 
     damagePlayer() {
@@ -3687,6 +3982,7 @@
       this.renderSprings();
       this.renderSwitchesAndShutters();
       this.renderBreakables();
+      this.renderOverheadBlocks();
       this.renderCheckpoint();
       this.renderGoal();
       this.renderMiniBoss();
@@ -3694,6 +3990,7 @@
       this.renderItems();
       this.renderEnemies();
       this.renderProjectiles();
+      this.renderEnemyProjectiles();
       if (this.mode !== 'title' && this.mode !== 'charSelect' && this.mode !== 'stageSelect') {
         this.renderPlayer();
       }
@@ -4178,6 +4475,52 @@
       }
     },
 
+    renderOverheadBlocks() {
+      for (const bl of this.stage.blocks) {
+        if (bl.broken) continue;
+        const bump = bl.bumpAnim > 0 ? -Math.sin((bl.bumpAnim / 0.22) * Math.PI) * 7 : 0;
+        const x = Math.round(bl.x);
+        const y = Math.round(bl.y + bump);
+
+        if (bl.kind === 'brick') {
+          ctx.fillStyle = '#a85a32';
+          ctx.fillRect(x, y, bl.w, bl.h);
+          ctx.fillStyle = '#5c2d18';
+          ctx.fillRect(x, y + 8, bl.w, 2);
+          ctx.fillRect(x + 8, y, 2, 9);
+          ctx.fillRect(x + 4, y + 9, 2, 9);
+          ctx.fillRect(x + 13, y + 9, 2, 9);
+          ctx.fillStyle = '#d99164';
+          ctx.fillRect(x + 1, y + 1, bl.w - 2, 2);
+          ctx.strokeStyle = '#3b1c0e';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
+        } else if (bl.used) {
+          ctx.fillStyle = '#6b5344';
+          ctx.fillRect(x, y, bl.w, bl.h);
+          ctx.strokeStyle = '#2d211a';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
+        } else {
+          const pulse = Math.floor(this.time * 4) % 2 === 0 ? '#ffc93c' : '#ffae24';
+          ctx.fillStyle = pulse;
+          ctx.fillRect(x, y, bl.w, bl.h);
+          ctx.fillStyle = '#fff3b0';
+          ctx.fillRect(x + 2, y + 2, bl.w - 4, 2);
+          ctx.strokeStyle = '#66380a';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
+          ctx.fillStyle = '#66380a';
+          ctx.font = '900 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('?', x + bl.w / 2, y + 13);
+          ctx.fillStyle = '#fffbe6';
+          ctx.fillText('?', x + bl.w / 2 - 1, y + 12);
+          ctx.textAlign = 'left';
+        }
+      }
+    },
+
     renderArenaWalls() {
       const ar = this.activeArena;
       if (!ar) return;
@@ -4347,6 +4690,20 @@
           ctx.fillText('1U', x, y + 3);
           ctx.textAlign = 'left';
         }
+      }
+    },
+
+    renderEnemyProjectiles() {
+      for (const ep of this.enemyProjectiles) {
+        const x = Math.round(ep.x);
+        const y = Math.round(ep.y);
+        // 鳥のフン（白いしずく型・黒フチで視認性高く）
+        ctx.fillStyle = '#2d3748';
+        ctx.fillRect(x - 3, y - 4, 6, 7);
+        ctx.fillStyle = ep.color;
+        ctx.fillRect(x - 2, y - 3, 4, 5);
+        ctx.fillStyle = '#cbd5e0';
+        ctx.fillRect(x - 1, y - 1, 2, 2);
       }
     },
 
@@ -4645,7 +5002,12 @@
       }
 
       const wDef = this.getCurrentWeapon();
-      const isHurting = p.invincibleTimer > 0 && p.starTimer <= 0 && p.invincibleTimer > CONFIG.PHYSICS.HURT_INVINCIBLE_TIME - 0.55;
+      const isHurting = this.mode === 'dying' || (
+        this.mode === 'playing' &&
+        p.invincibleTimer > 0 &&
+        p.starTimer <= 0 &&
+        p.invincibleTimer > CONFIG.PHYSICS.HURT_INVINCIBLE_TIME - 0.55
+      );
       drawCharacterSprite(ctx, p.charId, {
         x: cx, y: bottomY, facing: p.facing, grounded: p.grounded,
         vx: p.vx, vy: p.vy, animTime: p.animTime,
@@ -4686,12 +5048,23 @@
     },
 
     renderPopups() {
+      // システム通知ポップアップ
       ctx.font = 'bold 8px monospace';
       ctx.textAlign = 'center';
       for (const pop of this.popups) {
         ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
         ctx.fillStyle = '#0d1020'; ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
         ctx.fillStyle = pop.color; ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+      }
+      // 放物線ダメージ数値ポップアップ（黒フチ付き）
+      for (const dp of this.damagePopups) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, (dp.life / dp.maxLife) * 1.4));
+        ctx.font = `900 ${dp.size}px monospace`;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#0a0b14';
+        ctx.strokeText(dp.text, Math.round(dp.x), Math.round(dp.y));
+        ctx.fillStyle = dp.color;
+        ctx.fillText(dp.text, Math.round(dp.x), Math.round(dp.y));
       }
       ctx.globalAlpha = 1;
       ctx.textAlign = 'left';
@@ -4778,18 +5151,21 @@
         ctx.textAlign = 'left';
       }
 
-      // 最終ステージ ボスHPバー（画面下部中央）
+      // 中ボス（BOSS BEAR）HPバー（画面上部中央に大きく表示）
       const boss = this.stage.enemies.find((e) => e.boss && e.alive);
-      if (boss && Math.abs(p.x - boss.x) < 420) {
-        ctx.fillStyle = 'rgba(12,14,28,0.82)';
-        ctx.fillRect(150, 246, 180, 14);
-        ctx.fillStyle = '#ffe066';
-        ctx.font = 'bold 8px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('BOSS BEAR', 240, 244);
-        ctx.textAlign = 'left';
+      if (boss && Math.abs(p.x - boss.x) < 460) {
+        ctx.fillStyle = 'rgba(12,14,28,0.86)';
+        ctx.fillRect(136, 26, 208, 16);
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(136.5, 26.5, 207, 15);
         ctx.fillStyle = '#ff385c';
-        ctx.fillRect(154, 250, Math.max(1, Math.round((172 * boss.hp) / boss.maxHp)), 6);
+        ctx.fillRect(140, 30, Math.max(1, Math.round((200 * boss.hp) / boss.maxHp)), 8);
+        ctx.fillStyle = '#ffe066';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`BOSS ${boss.hp}/${boss.maxHp}`, 240, 37);
+        ctx.textAlign = 'left';
       }
     },
 
