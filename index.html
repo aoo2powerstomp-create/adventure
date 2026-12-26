@@ -27,6 +27,60 @@
         <!-- デバッグ情報オーバーレイ -->
         <div id="debug-overlay" class="debug-overlay hidden" aria-live="off"></div>
 
+        <!-- 小ボス登場カットイン演出（state: 'cutin'） -->
+        <div id="overlay-cutin" class="cutin-overlay hidden" role="dialog" aria-label="小ボス登場カットイン">
+          <div class="cutin-flash"></div>
+          <div class="cutin-band">
+            <p class="cutin-kicker">WARNING! MINI BOSS</p>
+            <h2 id="cutin-boss-name" class="cutin-name">ネズミ親分</h2>
+            <p id="cutin-boss-line" class="cutin-line">「ここから先は通さないぞ！」</p>
+            <span class="cutin-skip">タップ / Enter でスキップ</span>
+          </div>
+        </div>
+
+        <!-- 専用クイズバトル画面（state: 'quiz_battle'） -->
+        <div id="overlay-quiz" class="battle-screen hidden" role="dialog" aria-modal="true" aria-label="小ボス クイズバトル">
+          <!-- 上半分：対峙バトルステージ -->
+          <div class="battle-top">
+            <div class="battle-hud-row">
+              <div class="battle-side battle-side-player">
+                <span id="battle-player-name" class="battle-name">壱織</span>
+                <span id="quiz-player-hp" class="battle-hp player">♥♥♥</span>
+              </div>
+              <span id="quiz-progress" class="battle-progress">1 / 5問</span>
+              <div class="battle-side battle-side-boss">
+                <span id="quiz-boss-name" class="battle-name boss">小ボス</span>
+                <div class="battle-boss-bar-wrap">
+                  <div id="battle-boss-bar" class="battle-boss-bar"></div>
+                </div>
+              </div>
+            </div>
+            <canvas id="battle-canvas" width="480" height="106" aria-hidden="true"></canvas>
+          </div>
+
+          <!-- 下半分：問題文・ジャンル・🔊・大きめの2×2 4択ボタン -->
+          <div class="battle-bottom">
+            <div class="battle-meta-row">
+              <span id="quiz-category" class="quiz-category">算数・数学</span>
+              <span id="quiz-timer-text" class="quiz-timer-text">10.0s</span>
+              <p id="quiz-feedback" class="quiz-feedback"></p>
+            </div>
+            <div class="quiz-timer-track" aria-hidden="true">
+              <div id="quiz-timer-bar" class="quiz-timer-bar"></div>
+            </div>
+            <div class="quiz-question-row">
+              <p id="quiz-question" class="quiz-question">問題文がここに入ります</p>
+              <button id="btn-quiz-speak" class="quiz-speak-btn hidden" type="button" aria-label="発音をもういちど聞く" title="発音を聞く">🔊</button>
+            </div>
+            <div id="quiz-choices" class="quiz-choices battle-choices">
+              <button class="quiz-choice-btn" type="button" data-idx="0"><span class="quiz-key">1</span><span class="quiz-choice-text"></span></button>
+              <button class="quiz-choice-btn" type="button" data-idx="1"><span class="quiz-key">2</span><span class="quiz-choice-text"></span></button>
+              <button class="quiz-choice-btn" type="button" data-idx="2"><span class="quiz-key">3</span><span class="quiz-choice-text"></span></button>
+              <button class="quiz-choice-btn" type="button" data-idx="3"><span class="quiz-key">4</span><span class="quiz-choice-text"></span></button>
+            </div>
+          </div>
+        </div>
+
         <!-- タイトル画面 -->
         <div id="overlay-title" class="screen-overlay overlay-title">
           <div class="title-card">
@@ -51,13 +105,13 @@
               <button id="char-boy" class="char-option selected" type="button" data-char="boy" role="radio" aria-checked="true">
                 <canvas class="char-preview" id="preview-boy" width="40" height="40" aria-hidden="true"></canvas>
                 <span class="char-tag">BOY</span>
-                <span class="char-name">男の子（天響）</span>
+                <span class="char-name">男の子（壱織）</span>
                 <span class="char-weapon">木の棒 / パチンコ / ブーメラン</span>
               </button>
               <button id="char-girl" class="char-option" type="button" data-char="girl" role="radio" aria-checked="false">
                 <canvas class="char-preview" id="preview-girl" width="40" height="40" aria-hidden="true"></canvas>
                 <span class="char-tag girl">GIRL</span>
-                <span class="char-name">女の子（壱織）</span>
+                <span class="char-name">女の子（天響）</span>
                 <span class="char-weapon">リボン / しゃぼん玉 / ビー玉</span>
               </button>
             </div>
@@ -68,12 +122,57 @@
           </div>
         </div>
 
+        <!-- ステージ開始 3カウント演出（3→2→1→GO!） -->
+        <div id="overlay-countdown" class="countdown-overlay hidden" aria-live="polite">
+          <div id="countdown-text" class="countdown-text">3</div>
+        </div>
+
+        <!-- 無敵変身フラッシュ演出（state: 'transform'） -->
+        <div id="overlay-transform" class="transform-overlay hidden" aria-hidden="true">
+          <div class="transform-flash"></div>
+          <div id="transform-label" class="transform-label">TRANSFORM!</div>
+        </div>
+
+        <!-- ステージクリア演出（小ボス撃破→自動で次ステージへ） -->
+        <div id="overlay-autoclear" class="autoclear-overlay hidden" aria-live="polite">
+          <div class="autoclear-card">
+            <p class="autoclear-kicker">STAGE CLEAR!</p>
+            <h2 id="autoclear-title" class="autoclear-title">クリア！</h2>
+            <p id="autoclear-sub" class="autoclear-sub">つぎのステージへ…</p>
+          </div>
+        </div>
+
+        <!-- エンディング画面（state: 'ending'） -->
+        <div id="overlay-ending" class="ending-screen hidden" role="dialog" aria-label="エンディング">
+          <canvas id="ending-canvas" width="480" height="140" aria-hidden="true"></canvas>
+          <div class="ending-body">
+            <p class="ending-kicker">CONGRATULATIONS!</p>
+            <h2 class="ending-title">全ステージクリア！</h2>
+            <p id="ending-score" class="ending-score">FINAL SCORE: 0</p>
+            <div class="credits-viewport" aria-label="スタッフロール">
+              <div class="credits-roll">
+                <p class="credits-heading">天響と壱織の大冒険</p>
+                <p>企画・プロデュース</p>
+                <p class="credits-name">天響 &amp; 壱織 プロジェクト</p>
+                <p>キャラクターデザイン</p>
+                <p class="credits-name">ドット絵工房</p>
+                <p>クイズ出題システム</p>
+                <p class="credits-name">算数・社会・漢字・常識・英語</p>
+                <p>スペシャルサンクス</p>
+                <p class="credits-name">あそんでくれた あなた！</p>
+                <p class="credits-fin">THANK YOU FOR PLAYING!</p>
+              </div>
+            </div>
+            <button id="btn-ending-title" class="primary-btn compact-btn" type="button">タイトルへもどる</button>
+          </div>
+        </div>
+
         <!-- ステージ選択オーバーレイ（タイトル・ポーズから起動可） -->
         <div id="overlay-stageselect" class="screen-overlay overlay-modal hidden">
           <div class="stageselect-card">
             <p class="modal-kicker">STAGE SELECT</p>
-            <h2 class="modal-title">ステージ選択 (1〜9)</h2>
-            <div id="stage-grid" class="stage-grid" role="list"></div>
+            <h2 class="modal-title">ステージ選択 (1〜10)</h2>
+            <div id="stage-grid" class="stage-grid stage-grid-10" role="list"></div>
             <button id="btn-stageselect-close" class="secondary-btn compact-btn" type="button">もどる</button>
           </div>
         </div>
