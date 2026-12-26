@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>天響と壱織の大冒険</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ゲーム画面エリア -->
+    <div id="stage-viewport" class="stage-viewport">
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="game-canvas" width="480" height="270" aria-label="天響と壱織の大冒険 ゲーム画面"></canvas>
+
+        <!-- 右上HUDオーバーレイ（ポーズ・デバッグ） -->
+        <div class="top-right-controls">
+          <button id="btn-debug" class="hud-icon-btn hud-debug-btn" type="button" aria-label="デバッグ表示切替" title="Debug (D)">D</button>
+          <button id="btn-pause" class="hud-icon-btn hud-pause-btn hidden" type="button" aria-label="ポーズ" title="Pause (Enter)">
+            <span class="pause-bars" aria-hidden="true"><span></span><span></span></span>
+          </button>
+        </div>
+
+        <!-- デバッグ情報オーバーレイ -->
+        <div id="debug-overlay" class="debug-overlay hidden" aria-live="off"></div>
+
+        <!-- タイトル画面 -->
+        <div id="overlay-title" class="screen-overlay overlay-title">
+          <div class="title-card">
+            <p class="title-kicker">HD-2D ACTION MVP</p>
+            <h1 class="title-logo">天響と壱織の<br>大冒険</h1>
+            <div class="title-btn-row">
+              <button id="btn-start" class="primary-btn" type="button">スタート</button>
+              <button id="btn-title-stages" class="secondary-btn compact-btn" type="button">ステージ選択</button>
+            </div>
+            <div class="title-hints">
+              <span>PC: ←→↑↓ / Z・0(ジャンプ) / X・.(攻撃) / Enter</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- キャラクター選択画面 -->
+        <div id="overlay-charselect" class="screen-overlay overlay-modal hidden">
+          <div class="charselect-card">
+            <p class="modal-kicker">CHARACTER SELECT</p>
+            <h2 class="modal-title">キャラクターをえらぶ</h2>
+            <div class="char-grid" role="radiogroup" aria-label="キャラクター選択">
+              <button id="char-boy" class="char-option selected" type="button" data-char="boy" role="radio" aria-checked="true">
+                <canvas class="char-preview" id="preview-boy" width="40" height="40" aria-hidden="true"></canvas>
+                <span class="char-tag">BOY</span>
+                <span class="char-name">男の子（天響）</span>
+                <span class="char-weapon">木の棒 / パチンコ / ブーメラン</span>
+              </button>
+              <button id="char-girl" class="char-option" type="button" data-char="girl" role="radio" aria-checked="false">
+                <canvas class="char-preview" id="preview-girl" width="40" height="40" aria-hidden="true"></canvas>
+                <span class="char-tag girl">GIRL</span>
+                <span class="char-name">女の子（壱織）</span>
+                <span class="char-weapon">リボン / しゃぼん玉 / ビー玉</span>
+              </button>
+            </div>
+            <div class="charselect-actions">
+              <button id="btn-char-confirm" class="primary-btn" type="button">決定してスタート</button>
+            </div>
+            <p class="title-hints">←→で選択 / Enter・A・タップで決定</p>
+          </div>
+        </div>
+
+        <!-- ステージ選択オーバーレイ（タイトル・ポーズから起動可） -->
+        <div id="overlay-stageselect" class="screen-overlay overlay-modal hidden">
+          <div class="stageselect-card">
+            <p class="modal-kicker">STAGE SELECT</p>
+            <h2 class="modal-title">ステージ選択 (1〜9)</h2>
+            <div id="stage-grid" class="stage-grid" role="list"></div>
+            <button id="btn-stageselect-close" class="secondary-btn compact-btn" type="button">もどる</button>
+          </div>
+        </div>
+
+        <!-- ポーズ画面 -->
+        <div id="overlay-pause" class="screen-overlay overlay-modal hidden">
+          <div class="modal-card">
+            <h2 class="modal-title">ポーズ</h2>
+            <p id="pause-stage-label" class="modal-summary">STAGE 1</p>
+            <div class="modal-actions">
+              <button id="btn-resume" class="primary-btn" type="button">つづける</button>
+              <button id="btn-restart" class="secondary-btn" type="button">やりなおし</button>
+              <button id="btn-pause-stages" class="secondary-btn" type="button">ステージ選択</button>
+              <button id="btn-sound" class="secondary-btn" type="button">音 ON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージクリア画面 -->
+        <div id="overlay-clear" class="screen-overlay overlay-modal hidden">
+          <div class="modal-card">
+            <p id="clear-kicker" class="modal-kicker">STAGE CLEAR!</p>
+            <h2 id="clear-title" class="modal-title">クリア！</h2>
+            <p id="clear-summary" class="modal-summary">コイン 0 / 0</p>
+            <div class="modal-actions">
+              <button id="btn-clear-next" class="primary-btn" type="button">つぎのステージへ</button>
+              <button id="btn-clear-stages" class="secondary-btn" type="button">ステージ選択</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="overlay-gameover" class="screen-overlay overlay-modal hidden">
+          <div class="modal-card">
+            <p class="modal-kicker">GAME OVER</p>
+            <h2 class="modal-title">やられてしまった…</h2>
+            <p id="gameover-summary" class="modal-summary">コイン 0 / 0</p>
+            <div class="modal-actions">
+              <button id="btn-gameover-retry" class="primary-btn" type="button">やりなおし</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 仮想コントローラー（横画面はオーバーレイ、縦画面は画面下部に配置） -->
+    <div id="touch-controls" class="touch-controls" aria-label="仮想コントローラー">
+      <div class="controller-left">
+        <div id="dpad" class="dpad" role="group" aria-label="十字キー">
+          <div class="dpad-cross">
+            <div class="dpad-arm dpad-arm-v"></div>
+            <div class="dpad-arm dpad-arm-h"></div>
+            <div class="dpad-center"></div>
+            <div class="dpad-dir dpad-up" data-dir="up" aria-hidden="true">▲</div>
+            <div class="dpad-dir dpad-down" data-dir="down" aria-hidden="true">▼</div>
+            <div class="dpad-dir dpad-left" data-dir="left" aria-hidden="true">◀</div>
+            <div class="dpad-dir dpad-right" data-dir="right" aria-hidden="true">▶</div>
+          </div>
+          <div id="dpad-knob" class="dpad-knob" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="controller-right">
+        <div class="action-buttons">
+          <button id="btn-b" class="action-btn btn-b" type="button" aria-label="Bボタン 攻撃・ダッシュ">
+            <span class="btn-label">B</span>
+            <span class="btn-sub">ACT</span>
+          </button>
+          <button id="btn-a" class="action-btn btn-a" type="button" aria-label="Aボタン ジャンプ">
+            <span class="btn-label">A</span>
+            <span class="btn-sub">JUMP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
