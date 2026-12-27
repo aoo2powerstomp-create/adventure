@@ -144,22 +144,22 @@
         pigeon: { enabled: true, src: 'assets/character/enemy_pigeon.png', cols: 2, drawHeight: 32, bottomPad: 0,    frames: { fly0: 0, fly1: 1 } },
         crow:   { enabled: true, src: 'assets/character/enemy_crow.png',   cols: 3, drawHeight: 34, bottomPad: 0,    frames: { fly0: 0, fly1: 1, dive: 2 } },
         bat:    { enabled: true, src: 'assets/character/enemy_bat.png',    cols: 3, drawHeight: 32, bottomPad: 0,    frames: { fly0: 0, fly1: 1, dive: 2 } },
-        dog:    { enabled: true, src: 'assets/character/enemy_dog.png',    cols: 3, drawHeight: 42, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, dash: 2 } },
+        dog:    { enabled: true, src: 'assets/character/enemy_dog.png',    cols: 6, drawHeight: 63, bottomPad: 0.19, frames: { walk: [0, 1, 2], dash: [3, 4], defeat: 5 } },
         tanuki: { enabled: true, src: 'assets/character/enemy_tanuki.png', cols: 3, drawHeight: 44, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, curl: 2 } },
         itachi: { enabled: true, src: 'assets/character/enemy_itachi.png', cols: 3, drawHeight: 42, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, dash: 2 } },
-        wolf:   { enabled: true, src: 'assets/character/enemy_wolf.png',   cols: 3, drawHeight: 48, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, jump: 2 } },
-        sika:   { enabled: true, src: 'assets/character/enemy_sika.png',   cols: 3, drawHeight: 52, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, charge: 2 } },
-        boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 3, drawHeight: 58, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, charge: 2 } },
+        wolf:   { enabled: true, src: 'assets/character/enemy_wolf.png',   cols: 6, drawHeight: 48, bottomPad: 0.19, frames: { walk: [0, 1], dash: [3, 4], defeat: 5 } },
+        sika:   { enabled: true, src: 'assets/character/enemy_sika.png',   cols: 7, drawHeight: 78, bottomPad: 0.19, frames: { walk: [0, 1, 2, 3], dash: [4, 5], defeat: 6 } },
+        boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 6, drawHeight: 87, bottomPad: 0.19, frames: { walk: [0, 1, 2], dash: [3, 4], defeat: 5 } },
         snake:  { enabled: true, src: 'assets/character/enemy_snake.png',  cols: 3, drawHeight: 46, bottomPad: 0.21, frames: { walk0: 0, walk1: 1, lunge: 2 } },
-        bear:   { enabled: true, src: 'assets/character/enemy_bear.png',   cols: 3, drawHeight: 62, bottomPad: 0.18, frames: { walk0: 0, walk1: 1, stomp: 2 } },
+        bear:   { enabled: true, src: 'assets/character/enemy_bear.png',   cols: 7, drawHeight: 62, bottomPad: 0.18, walkFps: 3.5, frames: { walk: [0, 1, 2, 3], dash: [4, 5], defeat: 6 } },
       },
       miniBosses: {
         1:  { enabled: true, src: 'assets/character/Stage1_boss_stand.png',  cols: 5, drawHeight: 128, bottomPad: 0.026 },
         2:  { enabled: true, src: 'assets/character/Stage2_boss_stand.png',  cols: 5, drawHeight: 136, bottomPad: 0.000 },
         3:  { enabled: true, src: 'assets/character/Stage3_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.007 },
-        4:  { enabled: true, src: 'assets/character/Stage4_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.017 },
+        4:  { enabled: true, src: 'assets/character/Stage4_boss_stand.png',  cols: 5, drawHeight: 116, bottomPad: 0.017 },
         5:  { enabled: true, src: 'assets/character/Stage5_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.065 },
-        6:  { enabled: true, src: 'assets/character/Stage6_boss_stand.png',  cols: 5, drawHeight: 144, bottomPad: 0.085 },
+        6:  { enabled: true, src: 'assets/character/Stage6_boss_stand.png',  cols: 5, drawHeight: 118, bottomPad: 0.085 },
         7:  { enabled: true, src: 'assets/character/Stage7_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.075 },
         8:  { enabled: true, src: 'assets/character/Stage8_boss_stand.png',  cols: 5, drawHeight: 148, bottomPad: 0.006 },
         9:  { enabled: true, src: 'assets/character/Stage9_boss_stand.png',  cols: 5, drawHeight: 156, bottomPad: 0.016 },
@@ -2651,6 +2651,9 @@
     collectedCoins: 0,
     walletCoins: 0,
     score: 0,
+    comboCount: 0,
+    comboTimer: 0,
+    comboPopAnim: 0,
     lives: CONFIG.PHYSICS.INITIAL_LIVES,
     upgrades: null,
     _shopTab: 'basic',
@@ -4410,6 +4413,9 @@
       this.stageStartScore = this.score;
       this.stageDefeated = 0;
       this.stageDamage = 0;
+      this.comboCount = 0;
+      this.comboTimer = 0;
+      this.comboPopAnim = 0;
       this.projectiles = [];
       this.dashAfterimages = [];
       this.particles = [];
@@ -4887,6 +4893,11 @@
 
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       if (this.goArrowTimer > 0) this.goArrowTimer = Math.max(0, this.goArrowTimer - dt);
+      if (this.comboTimer > 0) {
+        this.comboTimer = Math.max(0, this.comboTimer - dt);
+        if (this.comboTimer <= 0) this.comboCount = 0;
+      }
+      if (this.comboPopAnim > 0) this.comboPopAnim = Math.max(0, this.comboPopAnim - dt * 4.5);
 
       const p = this.player;
       AudioFX.updateInvincibleBGM(dt, p.starTimer > 0);
@@ -5169,31 +5180,23 @@
 
       this.updateEnemies(dt, prevBottom, meleeBox);
 
-      // ゴール判定（中ボスが残っている場合はブロックしてヒント表示）
+      // ゴール判定（中ボス・小ボスをすべて撃破するまで非表示＆無効）
       const g = this.stage.goal;
-      if (this.aabb(p.x, p.y, p.w, p.h, g.x, g.y, g.w, g.h)) {
-        const aliveBoss = this.stage.enemies.find((e) => e.boss && e.alive);
-        if (aliveBoss) {
-          if (!g.bossHintShown) {
-            g.bossHintShown = true;
-            this.spawnPopup(g.x + g.w / 2, g.y - 8, '中ボスを倒そう!', '#ff8598');
-          }
+      if (!this.hasAliveStageBoss() && this.aabb(p.x, p.y, p.w, p.h, g.x, g.y, g.w, g.h)) {
+        this.score += 500 + this.stage.id * 100;
+        AudioFX.updateInvincibleBGM(0, false);
+        AudioFX.play('clear');
+        this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
+        if (this.currentStageIndex >= STAGES.length - 1) {
+          this.playStoryScene(this.stage.id, 'outro', () => {
+            this.showEnding();
+          });
         } else {
-          this.score += 500 + this.stage.id * 100;
-          AudioFX.updateInvincibleBGM(0, false);
-          AudioFX.play('clear');
-          this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
-          if (this.currentStageIndex >= STAGES.length - 1) {
-            this.playStoryScene(this.stage.id, 'outro', () => {
-              this.showEnding();
-            });
-          } else {
-            this.playStoryScene(this.stage.id, 'outro', () => {
-              this.setMode('clear');
-            });
-          }
-          return;
+          this.playStoryScene(this.stage.id, 'outro', () => {
+            this.setMode('clear');
+          });
         }
+        return;
       }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -7177,21 +7180,30 @@
       p.activeMeleeWeapon = null;
       if (w.type === 'slingshot') {
         const upg = this.getWeaponUpgrades(w.id);
+        const lv = Math.min(3, upg.lv || 0);
+        // Lvが上がるほど水平・遠距離・高速になり、Lv2以上でバウンドする
+        const speedTable   = [245, 295, 345, 395];
+        const vyTable      = [-115, -65, -25, 0];
+        const gravityTable = [420, 320, 230, 160];
+        const lifeTable    = [1.4, 1.9, 2.4, 2.8];
+        const bounceTable  = [0, 0, 2, 3];
         AudioFX.play('slingshot');
         this.spawnParticles(ox, oy, '#facc15', 4, 48);
         this.projectiles.push({
           kind: 'slingshot',
           x: ox,
           y: oy - 3,
-          vx: p.facing * 245,
-          vy: -115,
-          gravity: 420,
+          prevY: oy - 3,
+          vx: p.facing * speedTable[lv],
+          vy: vyTable[lv],
+          gravity: gravityTable[lv],
+          bouncesLeft: bounceTable[lv],
           w: 7,
           h: 7,
           damage: this.getWeaponDamage(w),
           pierceLeft: upg.pierceLv || 0,
           hitEnemies: new Set(),
-          life: 1.4,
+          life: lifeTable[lv],
           age: 0,
           hitMap: new Map(),
         });
@@ -7277,6 +7289,7 @@
           pr.x += pr.vx * dt;
           pr.y = pr.baseY + Math.sin(pr.age * 7) * 9 - pr.age * 16;
         } else {
+          pr.prevY = pr.y;
           if (pr.gravity) pr.vy += pr.gravity * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
@@ -7290,6 +7303,22 @@
           for (const s of this.stage.solids) {
             if (s.kind === 'platform') continue;
             if (this.aabb(hitX, hitY, pr.w, pr.h, s.x, s.y, s.w, s.h)) {
+              if (pr.kind === 'slingshot' && pr.bouncesLeft > 0) {
+                pr.bouncesLeft -= 1;
+                const prevBottom = (typeof pr.prevY === 'number' ? pr.prevY : pr.y) + pr.h / 2;
+                if (pr.vy > 0 && prevBottom <= s.y + 6) {
+                  pr.y = s.y - pr.h / 2 - 0.5;
+                  pr.vy = -Math.max(130, Math.abs(pr.vy) * 0.78);
+                } else if (pr.vy < 0 && (typeof pr.prevY === 'number' ? pr.prevY : pr.y) - pr.h / 2 >= s.y + s.h - 6) {
+                  pr.y = s.y + s.h + pr.h / 2 + 0.5;
+                  pr.vy = Math.abs(pr.vy) * 0.78;
+                } else {
+                  pr.vx = -pr.vx;
+                  pr.x += pr.vx > 0 ? 3 : -3;
+                }
+                this.spawnParticles(pr.x, pr.y, '#fde047', 4, 52);
+                break;
+              }
               this.spawnParticles(pr.x, pr.y, '#e2e8f0', 4, 45);
               dead = true;
               break;
@@ -7376,7 +7405,7 @@
           if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -72; }
           e.facing = e.vx >= 0 ? 1 : -1;
         } else if (e.kind === 'dog') {
-          if (absDist < 120 && Math.abs(pcy - ecy) < 60) {
+          if (absDist < 120 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
             e.aiState = 'dash';
             e.vx = (distX >= 0 ? 1 : -1) * 108;
           } else {
@@ -7399,13 +7428,16 @@
             e.aiState = 'patrol'; e.aiTimer = 2.6; e.guardHits = 0;
           }
         } else if (e.kind === 'wolf') {
-          const dir = absDist < 170 ? (distX >= 0 ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
-          e.vx = dir * (absDist < 170 ? 64 : 40);
+          const chasing = absDist < 170 && absDist > 22 && Math.abs(pcy - ecy) < 38;
+          const dir = chasing ? (distX >= 0 ? 1 : -1) : (e.vx >= 0 ? 1 : -1);
+          e.vx = dir * (chasing ? 64 : 40);
           e.facing = dir;
           e.aiTimer -= dt;
           if (e.grounded && e.aiTimer <= 0) { e.vy = -175; e.grounded = false; e.aiTimer = 1.05; }
           e.vy += 650 * dt;
-          e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + e.vx * dt));
+          e.x += e.vx * dt;
+          if (e.x <= e.minX && e.vx < 0) { e.x = e.minX; e.vx = Math.abs(e.vx); e.facing = 1; }
+          if (e.x + e.w >= e.maxX && e.vx > 0) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); e.facing = -1; }
           e.y += e.vy * dt;
           if (e.y >= e.homeY - e.h) { e.y = e.homeY - e.h; e.vy = 0; e.grounded = true; }
         } else if (e.kind === 'boar') {
@@ -7509,7 +7541,7 @@
             if (e.y <= e.homeY) { e.y = e.homeY; e.aiState = 'patrol'; e.vx = e.facing * 40; e.vy = 0; e.aiTimer = 2.0; }
           }
         } else if (e.kind === 'itachi') {
-          if (absDist < 130 && Math.abs(pcy - ecy) < 60) {
+          if (absDist < 130 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
             e.aiState = 'dash';
             e.vx = (distX >= 0 ? 1 : -1) * 126;
           } else {
@@ -7614,10 +7646,16 @@
               );
               this.hitEnemy(e, isBoyDashAttack ? 5 : 1, 'star');
             }
-          } else if (p.vy >= -25 && (
-            prevBottom <= e.y + Math.max(16, e.h * 0.65) ||
-            (p.vy > 40 && p.y + p.h <= e.y + e.h * 0.85)
-          )) {
+          } else if (e.kind === 'sika' || e.kind === 'bear' || e.kind === 'bossBear') {
+            // シカ・熊は踏んだ時もプレイヤーにダメージ
+            this.damagePlayer();
+          } else if (
+            (!p.grounded && p.vy > 0) ||
+            (p.vy >= -25 && (
+              prevBottom <= e.y + Math.max(16, e.h * 0.65) ||
+              (p.vy > 40 && p.y + p.h <= e.y + e.h * 0.85)
+            ))
+          ) {
             p.vy = CONFIG.PHYSICS.STOMP_BOUNCE_VELOCITY;
             p.grounded = false;
             p.coyoteTimer = 0;
@@ -7687,12 +7725,27 @@
       enemy.deadVy = -260;
       this.stageDefeated = (this.stageDefeated || 0) + 1;
       this.score += enemy.scoreValue;
+      // コンボ更新（3秒以内に連続撃破で継続＆コイン出現率・枚数UP）
+      if (this.comboTimer > 0) {
+        this.comboCount = (this.comboCount || 0) + 1;
+      } else {
+        this.comboCount = 1;
+      }
+      this.comboTimer = 3.0;
+      this.comboPopAnim = 1.0;
       this.hitstopTimer = enemy.boss ? 0.08 : (method === 'star' ? 0.025 : 0.045);
       this.triggerShake(enemy.boss ? 0.28 : 0.10, enemy.boss ? 4.8 : 2.0);
       AudioFX.play(enemy.boss ? 'clear' : (method === 'stomp' ? 'stomp' : 'enemyDefeat'));
       this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, enemy.boss ? '#ffe082' : '#ff9aa2', enemy.boss ? 24 : 10, enemy.boss ? 130 : 95);
-      // 0〜5枚のコインをランダムにばら撒きドロップ
-      const dropCount = Math.floor(Math.random() * 6);
+      if (this.comboCount >= 2) {
+        const popColor = this.comboCount >= 10 ? '#67e8f9' : (this.comboCount >= 7 ? '#fb7185' : (this.comboCount >= 4 ? '#fb923c' : '#fef08a'));
+        this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 12, `${this.comboCount} COMBO!`, popColor);
+      }
+      // コンボが続くほどコイン出現率・最低枚数・最大枚数が上昇
+      const comboBonus = Math.max(0, this.comboCount - 1);
+      const minDrop = comboBonus >= 1 ? Math.min(5, 1 + Math.floor(comboBonus / 2)) : 0;
+      const maxDrop = Math.min(12, 5 + comboBonus);
+      const dropCount = minDrop + Math.floor(Math.random() * (maxDrop - minDrop + 1));
       for (let i = 0; i < dropCount; i++) {
         const spread = dropCount === 1 ? 0 : ((i / (dropCount - 1)) * 2 - 1);
         this.stage.coins.push({
@@ -8703,7 +8756,14 @@
       ctx.restore();
     },
 
+    hasAliveStageBoss() {
+      const aliveMidBoss = this.stage && this.stage.enemies && this.stage.enemies.some((e) => e.boss && e.alive);
+      const aliveMiniBoss = this.stage && this.stage.miniBoss && !this.stage.miniBoss.defeated;
+      return Boolean(aliveMidBoss || aliveMiniBoss);
+    },
+
     renderGoal() {
+      if (this.hasAliveStageBoss()) return;
       const g = this.stage.goal;
       const pulse = Math.sin(this.time * 4) * 3;
       const cx = g.x + 14;
@@ -9000,18 +9060,40 @@
           const cols = cfg.cols || 3;
           const sw = img.width / cols;
           const sh = img.height;
-          const specialState = !e.alive ||
-            e.hitFlash > 0 ||
-            e.aiState === 'dash' ||
-            e.aiState === 'charge' ||
-            e.aiState === 'dive' ||
-            e.aiState === 'curl' ||
-            e.aiState === 'stomp' ||
-            e.aiState === 'lunge' ||
-            e.aiState === 'windup';
-          const frameIdx = (cols >= 3 && specialState)
-            ? 2
-            : Math.floor(this.time * (isAir ? 7 : 5) + e.phase) % Math.min(2, cols);
+          let frameIdx;
+          if (cols >= 6 && cfg.frames && cfg.frames.walk) {
+            if (!e.alive) {
+              frameIdx = cfg.frames.defeat ?? 5;
+            } else if (
+              e.aiState === 'dash' ||
+              e.aiState === 'charge' ||
+              e.aiState === 'jump' ||
+              e.aiState === 'windup' ||
+              e.aiState === 'lunge' ||
+              e.aiState === 'stomp'
+            ) {
+              const dashFrames = cfg.frames.dash || [3, 4];
+              const dashFps = cfg.dashFps || 8;
+              frameIdx = dashFrames[Math.floor(this.time * dashFps) % dashFrames.length];
+            } else {
+              const walkFrames = cfg.frames.walk;
+              const walkFps = cfg.walkFps || 6;
+              frameIdx = walkFrames[Math.floor(this.time * walkFps) % walkFrames.length];
+            }
+          } else {
+            const specialState = !e.alive ||
+              e.hitFlash > 0 ||
+              e.aiState === 'dash' ||
+              e.aiState === 'charge' ||
+              e.aiState === 'dive' ||
+              e.aiState === 'curl' ||
+              e.aiState === 'stomp' ||
+              e.aiState === 'lunge' ||
+              e.aiState === 'windup';
+            frameIdx = (cols >= 3 && specialState)
+              ? 2
+              : Math.floor(this.time * (isAir ? 7 : 5) + e.phase) % Math.min(2, cols);
+          }
           const drawH = Math.round((cfg.drawHeight || Math.round(e.h * 1.45)) * (e.boss ? 1.85 : 1));
           const drawW = Math.round(drawH * (sw / sh));
           // 画像下端の透過余白分だけ下にずらして接地させる
@@ -9583,18 +9665,88 @@
       // 中ボス（BOSS BEAR）HPバー（画面上部中央に大きく表示）
       const boss = this.stage.enemies.find((e) => e.boss && e.alive);
       if (boss && !this.activeArena && Math.abs(p.x - boss.x) < 260 && Math.abs(p.y - boss.y) < 160) {
-        ctx.fillStyle = 'rgba(12,14,28,0.86)';
-        ctx.fillRect(136, 26, 208, 16);
+        const bx = 136;
+        const by = 26;
+        const bw = 208;
+        const bh = 18;
+        ctx.fillStyle = 'rgba(10,12,24,0.92)';
+        ctx.fillRect(bx, by, bw, bh);
         ctx.strokeStyle = '#ffe066';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(136.5, 26.5, 207, 15);
-        ctx.fillStyle = '#ff385c';
-        ctx.fillRect(140, 30, Math.max(1, Math.round((200 * boss.hp) / boss.maxHp)), 8);
-        ctx.fillStyle = '#ffe066';
-        ctx.font = 'bold 8px monospace';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        const fillW = Math.max(1, Math.round(((bw - 6) * boss.hp) / boss.maxHp));
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(bx + 3, by + 3, fillW, bh - 6);
+        ctx.fillStyle = '#ff6b81';
+        ctx.fillRect(bx + 3, by + 3, fillW, 3);
+        ctx.font = 'bold 10px "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`BOSS ${boss.hp}/${boss.maxHp}`, 240, 37);
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#090b14';
+        ctx.lineWidth = 3;
+        const label = `BOSS  ${boss.hp} / ${boss.maxHp}`;
+        ctx.strokeText(label, 240, by + bh / 2 + 0.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, 240, by + bh / 2 + 0.5);
         ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // コンボ表示（コンボ数が増えるほどサイズ・色・動きが派手に！）
+      if (this.comboCount >= 2 && this.comboTimer > 0) {
+        const c = this.comboCount;
+        const ratio = Math.max(0, Math.min(1, this.comboTimer / 3.0));
+        const tier = c >= 10 ? 4 : (c >= 7 ? 3 : (c >= 4 ? 2 : 1));
+        const hue = Math.floor((this.time * 240) % 360);
+        const mainColor = tier === 4
+          ? `hsl(${hue}, 100%, 70%)`
+          : (tier === 3 ? '#fb7185' : (tier === 2 ? '#fb923c' : '#fef08a'));
+        const borderColor = tier === 4
+          ? `hsl(${(hue + 60) % 360}, 100%, 65%)`
+          : (tier === 3 ? '#ffe4e6' : (tier === 2 ? '#fed7aa' : '#fde047'));
+        const subText = tier === 4
+          ? 'FEVER! コイン超UP!'
+          : (tier === 3 ? 'コイン大UP!' : (tier === 2 ? 'コイン中UP!' : 'コインUP!'));
+        const baseScale = 1 + (tier - 1) * 0.12;
+        const popScale = 1 + (this.comboPopAnim || 0) * (0.28 + tier * 0.06);
+        const pulseScale = tier >= 2 ? 1 + Math.sin(this.time * (6 + tier * 2)) * (0.03 * tier) : 1;
+        const shakeX = tier >= 3 ? (Math.sin(this.time * 48) * (tier === 4 ? 2.2 : 1.1)) : 0;
+        const shakeY = tier >= 4 ? (Math.cos(this.time * 42) * 1.4) : 0;
+
+        ctx.save();
+        ctx.translate(410 + shakeX, 60 + shakeY);
+        ctx.scale(baseScale * popScale * pulseScale, baseScale * popScale * pulseScale);
+
+        ctx.fillStyle = tier === 4 ? 'rgba(20, 8, 38, 0.88)' : 'rgba(10, 14, 28, 0.82)';
+        ctx.fillRect(-48, -18, 96, 34);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = tier >= 3 ? 2 : 1.2;
+        ctx.strokeRect(-48, -18, 96, 34);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.font = '900 13px "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif';
+        ctx.strokeStyle = '#090b14';
+        ctx.lineWidth = 3;
+        const comboStr = `${c} COMBO`;
+        ctx.strokeText(comboStr, 0, -6);
+        ctx.fillStyle = mainColor;
+        ctx.fillText(comboStr, 0, -6);
+
+        ctx.font = '800 7.5px "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif';
+        ctx.strokeText(subText, 0, 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(subText, 0, 6);
+
+        // 残り時間ゲージ（3秒）
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.fillRect(-44, 11, 88, 3);
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(-44, 11, Math.round(88 * ratio), 3);
+
+        ctx.restore();
       }
     },
 

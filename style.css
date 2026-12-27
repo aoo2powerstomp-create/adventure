@@ -3789,18 +3789,40 @@ body.state-shop .touch-controls {
   color: #052e16;
 }
 
+@keyframes shopIconBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
 .shop-slot-icon {
-  font-size: clamp(18px, 3.6vw, 38px);
+  font-size: clamp(28px, 5.6vw, 62px);
   line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: center;
+  animation: shopIconBreathe 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.shop-slot[data-slot="1"] .shop-slot-icon { animation-delay: 0.25s; }
+.shop-slot[data-slot="2"] .shop-slot-icon { animation-delay: 0.50s; }
+.shop-slot[data-slot="3"] .shop-slot-icon { animation-delay: 0.75s; }
+.shop-slot[data-slot="4"] .shop-slot-icon { animation-delay: 1.00s; }
+
+.shop-slot.is-disabled .shop-slot-icon,
+.shop-slot.is-max .shop-slot-icon {
+  animation: none;
 }
 
 .shop-slot-icon svg {
-  width: clamp(22px, 3.8vw, 42px);
-  height: clamp(22px, 3.8vw, 42px);
+  width: clamp(36px, 6.2vw, 72px);
+  height: clamp(36px, 6.2vw, 72px);
   display: block;
 }
 
