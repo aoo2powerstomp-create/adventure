@@ -895,11 +895,8 @@
         ['dog',    2080, 208, 1975, 2260, 1.2],
       ],
       props: [
-        { kind: 'house', x: 140, y: 224 },
         { kind: 'pole',  x: 340, y: 224 },
-        { kind: 'house', x: 680, y: 224 },
         { kind: 'pole',  x: 1060, y: 224 },
-        { kind: 'house', x: 1580, y: 224 },
         { kind: 'pole',  x: 1860, y: 224 },
       ],
     },
@@ -1218,7 +1215,7 @@
     invStep: 0,
     bgmAudio: null,
     bgmSrc: '',
-    bgmVolume: 0.06,
+    bgmVolume: 0.22,
     bgmWanted: false,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -1352,7 +1349,8 @@
         osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
       }
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+      const effVol = Math.min(0.28, volume * 1.75);
+      gain.gain.linearRampToValueAtTime(effVol, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -1762,6 +1760,10 @@
           'チューハハ！また懲りずに来たのか！',
           '何度来ても、わしの勝ちだぞ！',
         ],
+        defeatLines: [
+          'チューッ…！まさかわしが負けるとは…',
+          '覚えておれよ！ここは通してやる！',
+        ],
       },
       2: {
         kind: 'pigeon',
@@ -1774,6 +1776,10 @@
         retryLines: [
           'ポッポー！まだヤラれ足りねぇのかよ？',
           '今度はもっと早くブッ飛ばしてやるぜ！',
+        ],
+        defeatLines: [
+          'ポッポ…っ！早ぇじゃねぇか…！',
+          'くそっ、負けを認めてやるよ。行けよ！',
         ],
       },
       3: {
@@ -1788,6 +1794,10 @@
           'カッカー！悔しくて戻ってきたのか？',
           'お宝はそう簡単には渡さねぇぜ！',
         ],
+        defeatLines: [
+          'カッカーッ！見破られたか…！',
+          'まいったな、このお宝は返してやるよ！',
+        ],
       },
       4: {
         kind: 'tanuki',
@@ -1800,6 +1810,10 @@
         retryLines: [
           'あらら〜？またお金かしに来たの？',
           'しつこいコはキライじゃないわよ♪',
+        ],
+        defeatLines: [
+          'きゃっ…！あんた、なかなかやるじゃん！',
+          '今日は見逃してあげるわ、先に行きな！',
         ],
       },
       5: {
@@ -1814,6 +1828,10 @@
           'ポンポーン！またダマされに来たのかえ？',
           '今度もわしの化け術、見破れるかな？',
         ],
+        defeatLines: [
+          'むむっ…わしの化け術を見破るとは…！',
+          'あっぱれじゃ！道を開けてやるぞ！',
+        ],
       },
       6: {
         kind: 'boar',
@@ -1826,6 +1844,10 @@
         retryLines: [
           '・・・もう一度挑むなんて度胸があるわね',
           'でも次はもっと手厳しいわよ！',
+        ],
+        defeatLines: [
+          '・・・暗号を解読されるなんて完敗ね。',
+          '任務失敗よ、好きに通っていいわ！',
         ],
       },
       7: {
@@ -1840,6 +1862,10 @@
           'ヒヒヒ！自分からおかわりに来るとはな！',
           '今度こそ残さずいただくぞ！',
         ],
+        defeatLines: [
+          'きっ…きさま、計算が速すぎる…！',
+          '今日は腹いっぱいだ、退いてやるよ！',
+        ],
       },
       8: {
         kind: 'boar',
@@ -1852,6 +1878,10 @@
         retryLines: [
           'フガー！懲りねぇヤツだな！',
           '今度こそぶっ飛ばしてやるぞー！',
+        ],
+        defeatLines: [
+          'フガッ…！おれの突進を押し返すとは…！',
+          '完敗だ…先へ進んでいいぞ！',
         ],
       },
       9: {
@@ -1866,6 +1896,10 @@
           'シャーー！命知らずにもまた来たか…',
           '今度こそ毒の底力を見せてやろう！',
         ],
+        defeatLines: [
+          'シャアァ…！このわたしが負けるとは…！',
+          '見事な知恵だ…通り抜けるがいい…！',
+        ],
       },
       10: {
         kind: 'bossBear',
@@ -1877,6 +1911,10 @@
         retryLines: [
           'グォォォ！まだ立ち上がるとはな…！',
           'その根性、最後の全力で受け止めてやろう！',
+        ],
+        defeatLines: [
+          'グォォ…！見事だ、お前たちの勝ちだ…！',
+          '胸を張って最後のゴールへ向かえ！！',
         ],
       },
     };
@@ -1914,6 +1952,7 @@
       portrait: mbInfo.portrait,
       lines: mbInfo.lines || ['クイズで勝負だ！'],
       retryLines: mbInfo.retryLines || null,
+      defeatLines: mbInfo.defeatLines || null,
       line: (mbInfo.lines && mbInfo.lines[0]) || 'クイズで勝負だ！',
       x: mbX,
       y: mbGroundY - mbH,
@@ -1946,29 +1985,25 @@
     const solidsCopy = def.solids.map((s) => ({ ...s }));
     const coinsCopy = def.coins.map(([x, y], i) => ({ x, y, collected: false, phase: i * 0.5 }));
 
-    // 無敵・武器・回復アイテムの出現数をさらに厳格に制限
-    // （無敵: 最大1個 / 武器: 各最大1個 / 回復ハート: ステージ1,4,7,10のみ最大1個）
-    const allowStageHeal = def.id === 1 || def.id === 4 || def.id === 7 || def.id === 10;
+    // 無敵・武器・回復・1UPアイテムの出現数を全ステージで厳格に制限
+    // （無敵: 最大1個 / 武器: 各最大1個 / 1UP: 最大1個 / 回復ハート: 最大2個）
     const rawItems = def.items.map((it, i) => ({ ...it, collected: false, phase: i * 0.7 }));
     const itemsCopy = [];
     let invCount = 0;
     let wACount = 0;
     let wBCount = 0;
     let healCount = 0;
+    let oneupCount = 0;
+    const canAddItem = (kind) => {
+      if (kind === 'invincible') { if (invCount >= 1) return false; invCount += 1; return true; }
+      if (kind === 'weaponA')    { if (wACount >= 1) return false;  wACount += 1;  return true; }
+      if (kind === 'weaponB')    { if (wBCount >= 1) return false;  wBCount += 1;  return true; }
+      if (kind === 'heal')       { if (healCount >= 2) return false; healCount += 1; return true; }
+      if (kind === 'oneup')      { if (oneupCount >= 1) return false; oneupCount += 1; return true; }
+      return true;
+    };
     for (const it of rawItems) {
-      if (it.kind === 'invincible') {
-        if (invCount >= 1) continue;
-        invCount += 1;
-      } else if (it.kind === 'weaponA') {
-        if (wACount >= 1) continue;
-        wACount += 1;
-      } else if (it.kind === 'weaponB') {
-        if (wBCount >= 1) continue;
-        wBCount += 1;
-      } else if (it.kind === 'heal') {
-        if (!allowStageHeal || healCount >= 1) continue;
-        healCount += 1;
-      }
+      if (!canAddItem(it.kind)) continue;
       itemsCopy.push(it);
     }
 
@@ -2008,7 +2043,9 @@
       // 3段目まで楽に登れるように2段目の足場と3段目＋アイテム・コインをセット配置
       solidsCopy.push({ x: t3.x - 84, y: t3.y + 42, w: 72, h: 12, kind: 'platform' });
       solidsCopy.push({ x: t3.x, y: t3.y, w: 78, h: 12, kind: 'platform' });
-      itemsCopy.push({ kind: t3.item, x: t3.x + 39, y: t3.y - 18, collected: false, phase: 1.5 });
+      if (canAddItem(t3.item)) {
+        itemsCopy.push({ kind: t3.item, x: t3.x + 39, y: t3.y - 18, collected: false, phase: 1.5 });
+      }
       coinsCopy.push({ x: t3.x + 10, y: t3.y - 18, collected: false, phase: 0.3 });
       coinsCopy.push({ x: t3.x + 68, y: t3.y - 18, collected: false, phase: 0.9 });
     }
@@ -2071,6 +2108,78 @@
       e.y = bSolid.y - e.h;
     }
 
+    // ステージ2〜10にも強制ロック戦闘（ウェーブ制アリーナ）が未定義なら自動で2か所生成
+    let arenasData = (def.arenas || []).map((a) => ({
+      ...a,
+      active: false,
+      cleared: false,
+      waveIndex: -1,
+      waveEnemies: [],
+      waves: a.waves.map((w) => w.map((e) => [...e])),
+    }));
+    if (arenasData.length === 0) {
+      const stageEnemyPool = {
+        2:  [['mouse', 'mouse', 'pigeon'], ['pigeon', 'mouse', 'mouse']],
+        3:  [['mouse', 'mouse', 'crow'],   ['crow', 'mouse', 'mouse']],
+        4:  [['dog', 'tanuki', 'pigeon'],  ['tanuki', 'crow', 'dog']],
+        5:  [['dog', 'tanuki', 'crow'],    ['tanuki', 'dog', 'dog']],
+        6:  [['tanuki', 'wolf', 'crow'],   ['boar', 'wolf', 'tanuki']],
+        7:  [['tanuki', 'wolf', 'crow'],   ['wolf', 'wolf', 'crow']],
+        8:  [['wolf', 'boar', 'crow'],     ['bear', 'boar', 'wolf']],
+        9:  [['boar', 'wolf', 'crow'],     ['wolf', 'boar', 'bear']],
+        10: [['boar', 'wolf', 'crow'],     ['bear', 'wolf', 'boar']],
+      };
+      const waveKinds = stageEnemyPool[def.id] || [['dog', 'mouse', 'pigeon'], ['tanuki', 'dog', 'mouse']];
+      const groundList = dedupedSolids.filter((s) => s.kind === 'ground' && s.w >= 260);
+      const makeSpanArena = (idx, leftX, rightX, groundY) => {
+        const w = rightX - leftX;
+        const triggerX = leftX + Math.round(w * 0.30);
+        const makeWave = (kinds, offsetPhase) => kinds.map((kind, k) => {
+          const isAir = kind === 'pigeon' || kind === 'crow';
+          const ex = leftX + 36 + Math.round(((w - 72) * k) / Math.max(1, kinds.length - 1));
+          const ey = isAir ? Math.max(66, groundY - 94) : groundY;
+          return [kind, ex, ey, leftX + 10, rightX - 10, offsetPhase + k * 0.6];
+        });
+        return {
+          id: `auto_lock_${def.id}_${idx}`,
+          triggerX,
+          leftX,
+          rightX,
+          label: `LOCK BATTLE ${idx}`,
+          active: false,
+          cleared: false,
+          waveIndex: -1,
+          waveEnemies: [],
+          waves: [
+            makeWave(waveKinds[0], 0.2),
+            makeWave(waveKinds[1], 0.9),
+          ],
+        };
+      };
+      if (groundList.length === 1 && groundList[0].w >= 1400) {
+        // 電車ステージなど1枚の長い床は2区間に分割
+        const s = groundList[0];
+        arenasData.push(makeSpanArena(1, s.x + 520, s.x + 920, s.y));
+        arenasData.push(makeSpanArena(2, s.x + 1500, s.x + 1900, s.y));
+      } else {
+        // 前半・後半でそれぞれ条件に合う広い足場を選択（小ボス・ゴール付近は避ける）
+        const midX = def.width * 0.5;
+        const firstCand = groundList.find((s) => s.x >= 240 && s.x + s.w * 0.5 < midX - 40) || groundList[0];
+        const secondCand = groundList.find((s) => s !== firstCand && s.x >= midX && s.x + 320 < def.goal.x - 160) ||
+          groundList.find((s) => s !== firstCand && s.x > (firstCand ? firstCand.x : 0));
+        if (firstCand) {
+          const lx = firstCand.x + 12;
+          const rx = Math.min(firstCand.x + firstCand.w - 12, lx + 420);
+          if (rx - lx >= 220) arenasData.push(makeSpanArena(1, lx, rx, firstCand.y));
+        }
+        if (secondCand) {
+          const lx = secondCand.x + 12;
+          const rx = Math.min(secondCand.x + secondCand.w - 12, lx + 420, def.goal.x - 140);
+          if (rx - lx >= 220) arenasData.push(makeSpanArena(2, lx, rx, secondCand.y));
+        }
+      }
+    }
+
     return {
       id: def.id,
       name: def.name,
@@ -2085,21 +2194,18 @@
       items: itemsCopy,
       enemies: stageEnemies,
       props: (def.props || []).map((pr) => ({ ...pr })),
-      arenas: (def.arenas || []).map((a) => ({
-        ...a,
-        active: false,
-        cleared: false,
-        waveIndex: -1,
-        waveEnemies: [],
-        waves: a.waves.map((w) => w.map((e) => [...e])),
-      })),
+      arenas: arenasData,
       springs: (def.springs || []).map((sp) => ({ ...sp, w: 28, h: 12, anim: 0 })),
       switches: (def.switches || []).map((sw) => ({ ...sw, w: 22, h: 12, pressed: false })),
       shutters: (def.shutters || []).map((sh) => ({ ...sh, openProgress: 0, open: false })),
-      breakables: (def.breakables || []).map((bw) => ({ ...bw, maxHp: bw.hp, broken: false, hitFlash: 0 })),
-      blocks: blocks.map((bl) => ({
-        ...bl, w: 18, h: 18, broken: false, used: false, bumpAnim: 0,
-      })),
+      breakables: (def.breakables || []).map((bw) => {
+        const drop = (bw.drop && bw.drop !== 'coin' && !canAddItem(bw.drop)) ? 'coin' : bw.drop;
+        return { ...bw, drop, maxHp: bw.hp, broken: false, hitFlash: 0 };
+      }),
+      blocks: blocks.map((bl) => {
+        const drop = (bl.drop && bl.drop !== 'coin' && !canAddItem(bl.drop)) ? 'coin' : bl.drop;
+        return { ...bl, drop, w: 18, h: 18, broken: false, used: false, bumpAnim: 0 };
+      }),
       motes,
     };
   }
@@ -2385,7 +2491,17 @@
     btnDebugCompare: document.getElementById('btn-debug-compare'),
     btnDebugMash: document.getElementById('btn-debug-mash'),
     btnDebugRush: document.getElementById('btn-debug-rush'),
+    btnDebugStory: document.getElementById('btn-debug-story'),
     btnDebugCutin: document.getElementById('btn-debug-cutin'),
+    overlayStory: document.getElementById('overlay-story'),
+    overlayOpening: document.getElementById('overlay-opening'),
+    openingImg: document.getElementById('opening-img'),
+    openingSpeaker: document.getElementById('opening-speaker'),
+    openingText: document.getElementById('opening-text'),
+    btnOpeningSkip: document.getElementById('btn-opening-skip'),
+    storyCanvas: document.getElementById('story-canvas'),
+    storyBadge: document.getElementById('story-badge'),
+    storyCaption: document.getElementById('story-caption'),
     quizUiWrap: document.getElementById('quiz-ui-wrap'),
     mashPanel: document.getElementById('mash-panel'),
     mashStatus: document.getElementById('mash-status'),
@@ -2582,8 +2698,25 @@
         AudioFX.unlock();
         this.requestMobileLandscapeFullscreen();
         AudioFX.play('select');
-        this.setMode('charSelect');
+        this.startOpeningStory();
       });
+
+      if (ui.overlayOpening) {
+        ui.overlayOpening.addEventListener('click', () => {
+          if (this.mode === 'opening') {
+            AudioFX.unlock();
+            this.advanceOpeningStory();
+          }
+        });
+      }
+
+      if (ui.btnOpeningSkip) {
+        ui.btnOpeningSkip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          AudioFX.unlock();
+          this.finishOpeningStory();
+        });
+      }
 
       ui.btnTitleStages.addEventListener('click', () => {
         AudioFX.unlock();
@@ -2668,7 +2801,7 @@
 
       ui.btnGameoverRetry.addEventListener('click', () => {
         AudioFX.unlock();
-        this.startNewGame(this.currentStageIndex);
+        this.startNewGame(this.currentStageIndex, true);
       });
 
       if (ui.btnEndingTitle) {
@@ -2784,6 +2917,28 @@
           }
           this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
           this.startStage10Rush((result) => this.finishMiniGameBattle(result));
+        });
+      }
+
+      if (ui.btnDebugStory) {
+        ui.btnDebugStory.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          const stId = this.stage ? this.stage.id : 1;
+          this.playStoryScene(stId, 'intro', () => {
+            this.playStoryScene(stId, 'outro', () => {
+              this.setMode('playing');
+            });
+          });
+        });
+      }
+
+      if (ui.overlayStory) {
+        ui.overlayStory.addEventListener('click', () => {
+          if (this.mode === 'story') {
+            AudioFX.unlock();
+            this.finishStoryScene();
+          }
         });
       }
 
@@ -2972,13 +3127,392 @@
       ui.charGirl.setAttribute('aria-checked', String(!isBoy));
     },
 
-    startNewGame(stageIndex = 0) {
+    /* =====================================================================
+       オープニング紙芝居ストーリー演出（3枚の1枚絵＋GBA風ウィンドウ）
+       ===================================================================== */
+    stopOpeningTyping() {
+      if (this._openingTypeTimer) {
+        clearInterval(this._openingTypeTimer);
+        this._openingTypeTimer = null;
+      }
+      this._openingTyping = false;
+    },
+
+    startOpeningStory() {
+      this.stopOpeningTyping();
+      if (this._openingFadeTimer) {
+        clearTimeout(this._openingFadeTimer);
+        this._openingFadeTimer = null;
+      }
+      if (ui.overlayOpening) ui.overlayOpening.classList.remove('is-fading');
+      this._openingSlides = [
+        {
+          img: null,
+          speaker: '配達員',
+          text: 'お手紙でーす。',
+          chime: true,
+        },
+        {
+          img: 'assets/background/Opening_1.jpeg',
+          speaker: '天響＆壱織',
+          text: '誰からだろう？',
+        },
+        {
+          img: 'assets/background/Opening_1.jpeg',
+          speaker: '天響＆壱織',
+          text: 'パパだ！',
+        },
+        {
+          img: 'assets/background/Opening_2.jpeg',
+          speaker: 'パパの手紙',
+          text: '202X年 悪の科学者ビール&ゲーツが\n動物たちを狂暴化する薬を世界中にバラまいてしまった。\n動物達を救う為に、パパの作ったマシンを取りに来てくれ！',
+        },
+        {
+          img: 'assets/background/Opening_3.jpeg',
+          speaker: '天響＆壱織',
+          text: '分かった！取りに行ってくる！',
+        },
+      ];
+      this._openingIndex = 0;
+      this.setMode('opening');
+      this.renderOpeningSlide();
+    },
+
+    renderOpeningSlide() {
+      this.stopOpeningTyping();
+      const slide = this._openingSlides && this._openingSlides[this._openingIndex];
+      if (!slide) {
+        this.finishOpeningStory();
+        return;
+      }
+      if (ui.openingImg) {
+        if (slide.img) {
+          if (ui.openingImg.getAttribute('src') !== slide.img) {
+            ui.openingImg.src = slide.img;
+          }
+          ui.openingImg.classList.remove('hidden');
+        } else {
+          ui.openingImg.classList.add('hidden');
+        }
+      }
+      if (ui.openingSpeaker) ui.openingSpeaker.textContent = slide.speaker || '';
+      if (slide.chime) {
+        // チャイム風「ピンポーン」（2音SE）
+        AudioFX.tone(659.25, 659.25, 0.28, 'sine', 0.12, 0);
+        AudioFX.tone(523.25, 523.25, 0.45, 'sine', 0.12, 0.28);
+      }
+
+      const fullText = slide.text || '';
+      this._openingFullText = fullText;
+      this._openingCharIdx = 0;
+      this._openingTyping = fullText.length > 0;
+      if (!ui.openingText) return;
+      ui.openingText.textContent = '';
+
+      this._openingTypeTimer = setInterval(() => {
+        if (this.mode !== 'opening') {
+          this.stopOpeningTyping();
+          return;
+        }
+        this._openingCharIdx += 1;
+        const ch = fullText[this._openingCharIdx - 1];
+        ui.openingText.textContent = fullText.slice(0, this._openingCharIdx);
+        if (ch && !/[\s　\n、。！？・&]/.test(ch)) {
+          const pitch = 520 + (ch.charCodeAt(0) % 6) * 24;
+          AudioFX.tone(pitch, pitch - 50, 0.025, 'triangle', 0.022);
+        }
+        if (this._openingCharIdx >= fullText.length) {
+          this.stopOpeningTyping();
+        }
+      }, 38);
+    },
+
+    advanceOpeningStory() {
+      if (this._openingTyping) {
+        this.stopOpeningTyping();
+        if (ui.openingText) ui.openingText.textContent = this._openingFullText || '';
+        return;
+      }
+      this._openingIndex += 1;
+      if (!this._openingSlides || this._openingIndex >= this._openingSlides.length) {
+        this.finishOpeningStory();
+      } else {
+        AudioFX.play('select');
+        this.renderOpeningSlide();
+      }
+    },
+
+    finishOpeningStory() {
+      this.stopOpeningTyping();
+      if (this._openingFadeTimer) return;
+      if (ui.overlayOpening) ui.overlayOpening.classList.add('is-fading');
+      this._openingFadeTimer = setTimeout(() => {
+        this._openingFadeTimer = null;
+        if (ui.overlayOpening) ui.overlayOpening.classList.remove('is-fading');
+        this.setMode('charSelect');
+      }, 380);
+    },
+
+    startNewGame(stageIndex = 0, skipStory = false) {
       AudioFX.play('start');
       this.lives = CONFIG.PHYSICS.INITIAL_LIVES;
       this.score = 0;
       this.currentStageIndex = stageIndex;
       this.loadStage(stageIndex, true);
-      this.startStageCountdown();
+      if (skipStory) {
+        this.startStageCountdown();
+      } else {
+        this.playStoryScene(this.stage.id, 'intro', () => {
+          this.startStageCountdown();
+        });
+      }
+    },
+
+    /* =====================================================================
+       全10ステージ 入場・退場ストーリー演出（プレイキャラ歩行シーン）
+       ===================================================================== */
+    getStorySceneInfo(stageId, phase) {
+      const table = {
+        1:  { intro: '家の門から出て、冒険のはじまり！',       outro: 'バス停でバスを待っている…' },
+        2:  { intro: 'バス停で到着したバスに乗りこむ！',       outro: '駅前のバス停でバスを降りた！' },
+        3:  { intro: '電車乗り場で電車に乗りこむ！',           outro: '目的地に着いて電車を降りた！' },
+        4:  { intro: '駅から広い草原へ飛び出す！',             outro: '夕暮れの街が見えてきた！' },
+        5:  { intro: 'にぎやかな街の中に入っていく…',         outro: '街を抜けて深い森へ向かう！' },
+        6:  { intro: '木漏れ日の森の中に入っていく…',         outro: '森を抜けて川辺へ出た！' },
+        7:  { intro: 'きらめく川辺を歩いていく…',             outro: '霧の立ちこめる山奥へ入っていく…' },
+        8:  { intro: 'けわしい山奥へ進んでいく！',             outro: 'ついに山のふもとに到着した！' },
+        9:  { intro: '星空を見上げながら山を登っていく！',     outro: 'ついに山の山頂に到着した！' },
+        10: { intro: '不思議な光あふれる山に着いた…！',       outro: '光に包まれてエンディングへ…！' },
+      };
+      const row = table[stageId] || table[1];
+      return { caption: phase === 'outro' ? row.outro : row.intro };
+    },
+
+    playStoryScene(stageId, phase, onComplete) {
+      if (this._storyRaf) { cancelAnimationFrame(this._storyRaf); this._storyRaf = null; }
+      if (this._storyTimer) { clearTimeout(this._storyTimer); this._storyTimer = null; }
+      const info = this.getStorySceneInfo(stageId, phase);
+      this._story = {
+        stageId,
+        phase,
+        startAt: performance.now(),
+        dur: 2800,
+        onComplete: typeof onComplete === 'function' ? onComplete : null,
+      };
+      if (ui.storyBadge) ui.storyBadge.textContent = `ステージ${stageId}`;
+      if (ui.storyCaption) ui.storyCaption.textContent = info.caption;
+      this.setMode('story');
+
+      const loopStory = (now) => {
+        if (this.mode !== 'story' || !this._story) return;
+        const p = Math.min(1, (now - this._story.startAt) / this._story.dur);
+        this.renderStoryScene(this._story.stageId, this._story.phase, p);
+        if (p < 1) {
+          this._storyRaf = requestAnimationFrame(loopStory);
+        } else {
+          this._storyTimer = setTimeout(() => {
+            this.finishStoryScene();
+          }, 180);
+        }
+      };
+      this._storyRaf = requestAnimationFrame(loopStory);
+    },
+
+    finishStoryScene() {
+      if (this._storyRaf) { cancelAnimationFrame(this._storyRaf); this._storyRaf = null; }
+      if (this._storyTimer) { clearTimeout(this._storyTimer); this._storyTimer = null; }
+      const cb = this._story && this._story.onComplete;
+      this._story = null;
+      if (cb) cb();
+    },
+
+    renderStoryScene(stageId, phase, p) {
+      const cv = ui.storyCanvas;
+      if (!cv) return;
+      const sc = cv.getContext('2d');
+      const W = cv.width;
+      const H = cv.height;
+      sc.imageSmoothingEnabled = false;
+      sc.clearRect(0, 0, W, H);
+
+      // 背景：ステージのFar/Mid画像があれば活用＋シーン雰囲気の空グラデーション
+      const farKey = `stage${stageId}Far`;
+      if (Assets.has(farKey)) {
+        sc.drawImage(Assets.images[farKey], 0, 0, W, H);
+        sc.fillStyle = phase === 'outro' ? 'rgba(18, 12, 32, 0.22)' : 'rgba(8, 12, 24, 0.14)';
+        sc.fillRect(0, 0, W, H);
+      } else {
+        const sky = sc.createLinearGradient(0, 0, 0, H);
+        if (stageId <= 2) { sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#e0f2fe'); }
+        else if (stageId <= 5) { sky.addColorStop(0, '#4f46e5'); sky.addColorStop(0.6, '#fb923c'); sky.addColorStop(1, '#fde68a'); }
+        else if (stageId === 6) { sky.addColorStop(0, '#064e3b'); sky.addColorStop(1, '#34d399'); }
+        else if (stageId === 7) { sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#bae6fd'); }
+        else if (stageId <= 9) { sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, '#3b2d54'); }
+        else { sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.55, '#6d28d9'); sky.addColorStop(1, '#fde68a'); }
+        sc.fillStyle = sky;
+        sc.fillRect(0, 0, W, H);
+      }
+
+      const groundY = 212;
+      // 地面レイヤー
+      const groundCol = stageId === 4 ? '#2e7d32'
+        : stageId === 6 ? '#1b4332'
+        : stageId === 7 ? '#2c7a7b'
+        : stageId >= 8 ? '#334155'
+        : '#64748b';
+      const groundTop = stageId === 4 || stageId === 6 ? '#4ade80'
+        : stageId === 7 ? '#38bdf8'
+        : stageId >= 8 ? '#64748b'
+        : '#cbd5e1';
+      sc.fillStyle = groundCol;
+      sc.fillRect(0, groundY, W, H - groundY);
+      sc.fillStyle = groundTop;
+      sc.fillRect(0, groundY, W, 5);
+
+      // ステージごとの固有セットピース（背景・車両・門・木々・山・結晶など）
+      let charX = 80 + p * 300;
+      let charY = groundY;
+      let walking = true;
+      let charVisible = true;
+
+      if (stageId === 1 && phase === 'intro') {
+        // 家の門から出る
+        sc.fillStyle = '#fef3c7'; sc.fillRect(28, 118, 96, 94);
+        sc.fillStyle = '#7c2d12'; sc.beginPath(); sc.moveTo(16, 120); sc.lineTo(76, 78); sc.lineTo(136, 120); sc.closePath(); sc.fill();
+        sc.fillStyle = '#fbbf24'; sc.fillRect(46, 146, 22, 22);
+        sc.fillStyle = '#5c391a'; sc.fillRect(124, 152, 10, 60);
+        sc.fillStyle = '#8b5a32'; sc.fillRect(126, 154, 6, 58);
+        const gateOpen = Math.min(1, p * 3.0);
+        sc.fillStyle = '#92400e'; sc.fillRect(134, 158, Math.round(34 * (1 - gateOpen * 0.7)), 54);
+        charX = 112 + p * 230;
+      } else if ((stageId === 1 && phase === 'outro') || (stageId === 2 && phase === 'intro') || (stageId === 2 && phase === 'outro')) {
+        // バス停 & 到着したバス
+        sc.fillStyle = '#475569'; sc.fillRect(306, 146, 4, 66);
+        sc.fillStyle = '#2563eb'; sc.beginPath(); sc.arc(308, 140, 14, 0, Math.PI * 2); sc.fill();
+        sc.fillStyle = '#fff'; sc.fillRect(298, 136, 20, 7);
+        if (stageId === 1) {
+          // バス停で待つ
+          charX = Math.min(276, 120 + p * 260);
+          walking = charX < 274;
+        } else if (phase === 'intro') {
+          // 到着したバスに乗る
+          const busX = Math.max(210, 480 - p * 460);
+          this._drawStoryBus(sc, Math.round(busX), 140);
+          charX = 130 + p * 180;
+          if (p > 0.62) charVisible = false;
+        } else {
+          // バスを降りる
+          this._drawStoryBus(sc, 118, 140);
+          charX = 210 + Math.max(0, p - 0.18) * 210;
+          walking = p > 0.18;
+        }
+      } else if (stageId === 3) {
+        // 電車乗り場 & 電車
+        sc.fillStyle = '#facc15'; sc.fillRect(0, groundY + 2, W, 3);
+        if (phase === 'intro') {
+          const trainX = Math.max(150, 480 - p * 540);
+          this._drawStoryTrain(sc, Math.round(trainX), 124);
+          charX = 110 + p * 200;
+          if (p > 0.66) charVisible = false;
+        } else {
+          this._drawStoryTrain(sc, 56, 124);
+          charX = 175 + Math.max(0, p - 0.2) * 220;
+          walking = p > 0.2;
+        }
+      } else if (stageId === 6 || (stageId === 5 && phase === 'outro')) {
+        // 森の木々と木漏れ日
+        for (let i = 0; i < 6; i++) {
+          const tx = 40 + i * 82;
+          sc.fillStyle = '#3d2410'; sc.fillRect(tx, 112, 16, 100);
+          sc.fillStyle = '#14532d'; sc.beginPath(); sc.arc(tx + 8, 98, 36, 0, Math.PI * 2); sc.fill();
+          sc.fillStyle = '#22c55e'; sc.beginPath(); sc.arc(tx + 2, 92, 24, 0, Math.PI * 2); sc.fill();
+        }
+        sc.fillStyle = 'rgba(254, 240, 138, 0.14)';
+        for (let k = 0; k < 3; k++) {
+          sc.beginPath(); sc.moveTo(90 + k * 140, 0); sc.lineTo(135 + k * 140, 0); sc.lineTo(75 + k * 140, groundY); sc.lineTo(35 + k * 140, groundY); sc.closePath(); sc.fill();
+        }
+      } else if (stageId === 7 && phase === 'intro') {
+        // きらめく川辺
+        sc.fillStyle = '#0284c7'; sc.fillRect(0, groundY + 12, W, H - groundY - 12);
+        sc.fillStyle = 'rgba(224, 242, 254, 0.65)';
+        for (let k = 0; k < 8; k++) {
+          const wx = ((k * 70 + p * 80) % (W + 40)) - 20;
+          sc.fillRect(wx, groundY + 20 + (k % 3) * 10, 28, 3);
+        }
+      } else if (stageId === 9) {
+        // 山を登る / 山頂
+        if (phase === 'intro') {
+          sc.fillStyle = '#334155';
+          sc.beginPath(); sc.moveTo(0, H); sc.lineTo(0, 224); sc.lineTo(W, 132); sc.lineTo(W, H); sc.closePath(); sc.fill();
+          sc.fillStyle = '#64748b';
+          sc.beginPath(); sc.moveTo(0, 224); sc.lineTo(W, 132); sc.lineTo(W, 138); sc.lineTo(0, 230); sc.closePath(); sc.fill();
+          charX = 80 + p * 280;
+          charY = 224 - ((charX / W) * 92);
+        } else {
+          sc.fillStyle = '#fde68a'; sc.beginPath(); sc.arc(380, 74, 26, 0, Math.PI * 2); sc.fill();
+          charX = Math.min(260, 120 + p * 220);
+          walking = charX < 258;
+        }
+      } else if (stageId === 10) {
+        // 不思議な山 / エンディングへ続く光の門
+        for (let k = 0; k < 14; k++) {
+          const sx = (k * 39 + p * 40) % W;
+          const sy = (k * 27 + p * 90) % (groundY - 10);
+          sc.fillStyle = k % 2 === 0 ? '#fef08a' : '#7dd3fc';
+          sc.fillRect(Math.round(sx), Math.round(sy), 3, 3);
+        }
+        const gx = phase === 'outro' ? 370 : 320;
+        const glow = sc.createRadialGradient(gx, 168, 6, gx, 168, 72);
+        glow.addColorStop(0, 'rgba(255, 251, 235, 0.92)');
+        glow.addColorStop(0.5, 'rgba(125, 211, 252, 0.45)');
+        glow.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        sc.fillStyle = glow;
+        sc.fillRect(gx - 72, 96, 144, 144);
+      }
+
+      // 主人公スプライト歩行描画
+      if (charVisible) {
+        drawCharacterSprite(sc, this.selectedChar, {
+          x: Math.round(charX),
+          y: Math.round(charY),
+          facing: 1,
+          grounded: true,
+          vx: walking ? 110 : 0,
+          vy: 0,
+          animTime: p * 3.8,
+          scale: 1.25,
+          time: p * 4,
+        });
+      }
+
+      // 最初・最後のやわらかいフェード
+      const fade = p < 0.14 ? (1 - p / 0.14) : (p > 0.86 ? (p - 0.86) / 0.14 : 0);
+      if (fade > 0) {
+        sc.fillStyle = `rgba(0, 0, 0, ${fade.toFixed(2)})`;
+        sc.fillRect(0, 0, W, H);
+      }
+    },
+
+    _drawStoryBus(sc, x, y) {
+      sc.fillStyle = '#1e293b'; sc.fillRect(x - 2, y - 2, 164, 62);
+      sc.fillStyle = '#fef3c7'; sc.fillRect(x, y, 160, 58);
+      sc.fillStyle = '#2563eb'; sc.fillRect(x, y + 32, 160, 14);
+      sc.fillStyle = '#38bdf8';
+      for (let i = 0; i < 4; i++) sc.fillRect(x + 12 + i * 32, y + 8, 24, 18);
+      sc.fillStyle = '#0f172a';
+      sc.beginPath(); sc.arc(x + 34, y + 60, 12, 0, Math.PI * 2); sc.arc(x + 126, y + 60, 12, 0, Math.PI * 2); sc.fill();
+      sc.fillStyle = '#94a3b8';
+      sc.beginPath(); sc.arc(x + 34, y + 60, 6, 0, Math.PI * 2); sc.arc(x + 126, y + 60, 6, 0, Math.PI * 2); sc.fill();
+    },
+
+    _drawStoryTrain(sc, x, y) {
+      sc.fillStyle = '#0f172a'; sc.fillRect(x - 2, y - 2, 244, 78);
+      sc.fillStyle = '#e2e8f0'; sc.fillRect(x, y, 240, 74);
+      sc.fillStyle = '#16a34a'; sc.fillRect(x, y + 40, 240, 12);
+      sc.fillStyle = '#bae6fd';
+      for (let i = 0; i < 5; i++) sc.fillRect(x + 14 + i * 44, y + 10, 32, 22);
+      sc.fillStyle = '#1e293b'; sc.fillRect(x + 102, y + 20, 26, 54);
+      sc.fillStyle = '#64748b'; sc.fillRect(x + 105, y + 24, 9, 26); sc.fillRect(x + 116, y + 24, 9, 26);
     },
 
     startStageCountdown() {
@@ -3056,6 +3590,7 @@
       ui.resScore.textContent = '0';
       ui.resDefeated.textContent = '0';
       ui.resDamage.textContent = '0';
+      this._resultReady = false;
       ui.btnClearNext.disabled = true;
       ui.resRankBadge.className = 'result-rank-badge hidden';
       ui.resRankLetter.textContent = rank;
@@ -3078,9 +3613,10 @@
             AudioFX.play(rank === 'S' ? 'oneup' : 'clear');
             this._resultTimer = setTimeout(() => {
               if (this.mode !== 'clear') return;
+              this._resultReady = true;
               ui.btnClearNext.disabled = false;
               ui.btnClearNext.focus();
-            }, 380);
+            }, 480);
           }, 260);
           return;
         }
@@ -3113,10 +3649,14 @@
     },
 
     advanceAfterClear() {
+      // 全項目カウントアップと総合判定表示が完了するまで進まない
+      if (!this._resultReady || (ui.btnClearNext && ui.btnClearNext.disabled)) return;
       if (this.currentStageIndex < STAGES.length - 1) {
         this.currentStageIndex += 1;
         this.loadStage(this.currentStageIndex, false);
-        this.startStageCountdown();
+        this.playStoryScene(this.stage.id, 'intro', () => {
+          this.startStageCountdown();
+        });
       } else {
         this.showEnding();
       }
@@ -3164,6 +3704,20 @@
         return;
       }
 
+      if (this.mode === 'opening') {
+        if (action === 'pause' || action === 'jump') {
+          this.advanceOpeningStory();
+        }
+        return;
+      }
+
+      if (this.mode === 'story') {
+        if (action === 'pause' || action === 'jump') {
+          this.finishStoryScene();
+        }
+        return;
+      }
+
       if (this.mode === 'mash') {
         if (action === 'pause' || action === 'jump' || action === 'action') {
           this.tapMashPush();
@@ -3207,7 +3761,7 @@
         } else if (this.mode === 'clear') {
           this.advanceAfterClear();
         } else if (this.mode === 'gameover') {
-          this.startNewGame(this.currentStageIndex);
+          this.startNewGame(this.currentStageIndex, true);
         }
       } else if (action === 'jump' && this.mode === 'clear') {
         this.advanceAfterClear();
@@ -3224,7 +3778,7 @@
       this.mode = newMode;
       if (newMode === 'title' || newMode === 'gameover' || newMode === 'dying') {
         AudioFX.pauseBGM();
-      } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'cutin' ||
+      } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'story' || newMode === 'cutin' ||
         newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
         newMode === 'whack' || newMode === 'spot' || newMode === 'flash' ||
         newMode === 'compare' || newMode === 'mash' || newMode === 'quiz_battle') {
@@ -3248,6 +3802,8 @@
       if (ui.overlayCountdown) ui.overlayCountdown.classList.toggle('hidden', newMode !== 'countdown');
       if (ui.overlayTransform) ui.overlayTransform.classList.toggle('hidden', newMode !== 'transform');
       if (ui.overlayEnding) ui.overlayEnding.classList.toggle('hidden', newMode !== 'ending');
+      if (ui.overlayStory) ui.overlayStory.classList.toggle('hidden', newMode !== 'story');
+      if (ui.overlayOpening) ui.overlayOpening.classList.toggle('hidden', newMode !== 'opening');
       if (ui.overlayCutin) ui.overlayCutin.classList.toggle('hidden', newMode !== 'cutin');
       if (ui.overlayJanken) ui.overlayJanken.classList.toggle('hidden', newMode !== 'minigame');
       if (ui.overlayQuickdraw) ui.overlayQuickdraw.classList.toggle('hidden', newMode !== 'quickdraw');
@@ -3307,6 +3863,7 @@
       this.projectiles = [];
       this.dashAfterimages = [];
       this.particles = [];
+      this.debris = [];
       this.popups = [];
       this.hudFlyers = [];
       this.hitstopTimer = 0;
@@ -3400,6 +3957,34 @@
     getCurrentWeapon() {
       const charDef = CONFIG.CHARACTERS[this.player.charId];
       return charDef.weapons[this.player.weaponIndex] || charDef.weapons[0];
+    },
+
+    spawnBlockDebris(cx, cy, kind = 'brick', count = 6) {
+      if (!this.debris) this.debris = [];
+      const isWood = kind === 'wood';
+      for (let i = 0; i < count; i++) {
+        const side = (i % 2 === 0 ? -1 : 1);
+        const spread = 0.55 + Math.random() * 0.9;
+        const speedX = side * (48 + Math.random() * 92) * spread;
+        const speedY = -(145 + Math.random() * 145);
+        this.debris.push({
+          x: cx + (Math.random() - 0.5) * 14,
+          y: cy + (Math.random() - 0.5) * 12,
+          vx: speedX,
+          vy: speedY,
+          w: isWood ? (6 + Math.floor(Math.random() * 5)) : (5 + Math.floor(Math.random() * 4)),
+          h: isWood ? (4 + Math.floor(Math.random() * 4)) : (5 + Math.floor(Math.random() * 3)),
+          rot: Math.random() * Math.PI * 2,
+          vrot: side * (6 + Math.random() * 9),
+          color: isWood ? (i % 2 === 0 ? '#a46b39' : '#7c4a21') : (i % 2 === 0 ? '#c86f3f' : '#9e4c28'),
+          hi: isWood ? '#d9a066' : '#eab084',
+          border: isWood ? '#3b210e' : '#3b1c0e',
+          life: 0.95 + Math.random() * 0.4,
+          maxLife: 1.35,
+        });
+      }
+      // 粉じんパーティクルも一緒に拡散
+      this.spawnParticles(cx, cy, isWood ? '#e6ccb2' : '#f4d3b0', count + 4, 130);
     },
 
     spawnParticles(x, y, color, count = 6, speed = 75) {
@@ -3897,16 +4482,20 @@
       }
 
       // 空中レンガ／？アイテムブロック（上から着地・下から頭で叩く！）
+      const blockHeadOff = p.charId === 'girl' ? 20 : 16;
       for (const bl of this.stage.blocks) {
         if (bl.bumpAnim > 0) bl.bumpAnim = Math.max(0, bl.bumpAnim - dt);
         if (bl.broken) continue;
-        if (!this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) continue;
-        if (p.vy >= 0 && prevBottom <= bl.y + 10) {
+        // 上から着地（足元判定）
+        if (p.vy >= 0 && prevBottom <= bl.y + 10 && this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
           p.y = bl.y - p.h;
           p.vy = 0;
           p.grounded = true;
-        } else if (p.vy < 0) {
-          p.y = bl.y + bl.h;
+          continue;
+        }
+        // 下から頭で叩く（見た目の頭頂部に合わせてめり込み防止）
+        if (p.vy < 0 && this.aabb(p.x, p.y - blockHeadOff, p.w, p.h + blockHeadOff, bl.x, bl.y, bl.w, bl.h)) {
+          p.y = bl.y + bl.h + blockHeadOff;
           p.vy = 20; // 軽く下へバウンド
           this.hitBlockFromBelow(bl);
         }
@@ -3945,9 +4534,37 @@
       }
 
       // コイン取得
+      // 破壊した木箱などから飛び出たコインのバウンド散らばり物理（固定配置コインはそのまま）
+      for (const c of this.stage.coins) {
+        if (c.collected || !c.scattered) continue;
+        c.vy += 520 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        // ステージ端からはみ出さない
+        if (c.x < 12) { c.x = 12; c.vx = Math.abs(c.vx) * 0.6; }
+        if (c.x > this.stage.width - 12) { c.x = this.stage.width - 12; c.vx = -Math.abs(c.vx) * 0.6; }
+        // 地面・足場で弾む
+        for (const s of this.stage.solids) {
+          if (c.vy > 0 && c.x >= s.x && c.x <= s.x + s.w && c.y + 6 >= s.y && c.y - 6 <= s.y + 12) {
+            c.y = s.y - 8;
+            if ((c.bounces || 0) < 2) {
+              c.vy = -Math.max(85, Math.abs(c.vy) * 0.52);
+              c.vx *= 0.72;
+              c.bounces = (c.bounces || 0) + 1;
+            } else {
+              c.vy = 0;
+              c.vx = 0;
+              c.scattered = false; // 落ち着いたら通常のゆらゆらコインとして待機
+            }
+            break;
+          }
+        }
+      }
+
+      const coinHeadExt = p.charId === 'girl' ? 24 : 18;
       for (const c of this.stage.coins) {
         if (c.collected) continue;
-        if (this.aabb(p.x - 2, p.y - 2, p.w + 4, p.h + 4, c.x - 6, c.y - 6, 12, 12)) {
+        if (this.aabb(p.x - 4, p.y - coinHeadExt, p.w + 8, p.h + coinHeadExt + 2, c.x - 6, c.y - 6, 12, 12)) {
           c.collected = true;
           this.collectedCoins += 1;
           this.score += 100;
@@ -3968,10 +4585,14 @@
       if (mb && !mb.defeated) {
         mb.phase += dt * 5;
         if (mb.hitFlash > 0) mb.hitFlash -= dt;
-        const dist = Math.abs((p.x + p.w / 2) - (mb.x + mb.w / 2));
-        if (dist < 56 && Math.abs(p.y - mb.y) < 56) {
-          this.startQuizBattle();
-          return;
+        if (mb.reengageCd > 0) {
+          mb.reengageCd = Math.max(0, mb.reengageCd - dt);
+        } else {
+          const dist = Math.abs((p.x + p.w / 2) - (mb.x + mb.w / 2));
+          if (dist < 56 && Math.abs(p.y - mb.y) < 56) {
+            this.startQuizBattle();
+            return;
+          }
         }
       }
 
@@ -4006,9 +4627,13 @@
           AudioFX.play('clear');
           this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
           if (this.currentStageIndex >= STAGES.length - 1) {
-            this.showEnding();
+            this.playStoryScene(this.stage.id, 'outro', () => {
+              this.showEnding();
+            });
           } else {
-            this.setMode('clear');
+            this.playStoryScene(this.stage.id, 'outro', () => {
+              this.setMode('clear');
+            });
           }
           return;
         }
@@ -4021,6 +4646,17 @@
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
         if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+      if (this.debris) {
+        for (let i = this.debris.length - 1; i >= 0; i--) {
+          const d = this.debris[i];
+          d.life -= dt;
+          d.vy += 520 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.rot += d.vrot * dt;
+          if (d.life <= 0 || d.y > CONFIG.STAGE_HEIGHT + 40) this.debris.splice(i, 1);
+        }
       }
       for (let i = this.popups.length - 1; i >= 0; i--) {
         const pop = this.popups[i];
@@ -4042,8 +4678,13 @@
         ? Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, this.activeArena.leftX))
         : (p.x + p.w / 2 + lookAhead - CONFIG.VIRTUAL_WIDTH / 2);
       const clampedCamX = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, targetCamX));
-      this.camera.x += (clampedCamX - this.camera.x) * Math.min(1, dt * 8.5);
-      this.camera.y += (0 - this.camera.y) * Math.min(1, dt * 8.5);
+      if (Math.abs(clampedCamX - this.camera.x) < 0.75) {
+        this.camera.x = clampedCamX;
+      } else {
+        this.camera.x += (clampedCamX - this.camera.x) * Math.min(1, dt * 7.5);
+      }
+      if (Math.abs(this.camera.y) < 0.5) this.camera.y = 0;
+      else this.camera.y += (0 - this.camera.y) * Math.min(1, dt * 8.5);
     },
 
     /* =================================================================
@@ -4124,7 +4765,7 @@
       if (bl.kind === 'brick') {
         bl.broken = true;
         AudioFX.play('breakWall');
-        this.spawnParticles(bl.x + bl.w / 2, bl.y + bl.h / 2, '#c87544', 10, 105);
+        this.spawnBlockDebris(bl.x + bl.w / 2, bl.y + bl.h / 2, 'brick', 8);
         return;
       }
       if (bl.used) {
@@ -4248,12 +4889,22 @@
         this.score += superBreak ? 300 : 150;
         AudioFX.play('breakWall');
         this.hitstopTimer = superBreak ? 0.04 : 0.025;
-        this.spawnParticles(bw.x + bw.w / 2, bw.y + bw.h / 2, '#d4a373', superBreak ? 18 : 12, 125);
-        // ボーナスアイテムを出現
+        this.spawnBlockDebris(bw.x + bw.w / 2, bw.y + bw.h / 2, 'wood', superBreak ? 14 : 10);
+        // ボーナスアイテムを出現（コインは勢いよく散らばって弾む）
         if (bw.drop === 'coin') {
-          for (let i = -1; i <= 1; i++) {
-            this.stage.coins.push({ x: bw.x + bw.w / 2 + i * 18, y: bw.y + bw.h - 24, collected: false, phase: i });
-          }
+          const dirs = [-1, 0, 1];
+          dirs.forEach((dir, idx) => {
+            this.stage.coins.push({
+              x: bw.x + bw.w / 2,
+              y: bw.y + bw.h * 0.45,
+              vx: dir * (78 + Math.random() * 44) + (Math.random() - 0.5) * 32,
+              vy: -(175 + Math.random() * 75),
+              bounces: 0,
+              scattered: true,
+              collected: false,
+              phase: idx * 0.9,
+            });
+          });
           this.spawnPopup(bw.x + bw.w / 2, bw.y - 6, 'BONUS COINS!', '#ffe066');
         } else if (bw.drop) {
           this.stage.items.push({ kind: bw.drop, x: bw.x + bw.w / 2, y: bw.y + bw.h - 22, collected: false, phase: 0 });
@@ -4296,6 +4947,7 @@
       if (this.quiz.cutinTimerId) { clearTimeout(this.quiz.cutinTimerId); this.quiz.cutinTimerId = null; }
 
       // 会話カットイン表示（一度負けた後は再戦セリフへ切替）
+      this._cutinAfterCb = null;
       const lostBefore = !!(this.miniBossLostStages && this.miniBossLostStages[this.stage.id]);
       this.quiz.cutinLines = (lostBefore && Array.isArray(mb.retryLines) && mb.retryLines.length > 0)
         ? mb.retryLines
@@ -4356,6 +5008,25 @@
       }, 45);
     },
 
+    showDefeatCutin(mb, onAfter) {
+      this._cutinAfterCb = typeof onAfter === 'function' ? onAfter : null;
+      this.quiz.cutinLines = (mb && Array.isArray(mb.defeatLines) && mb.defeatLines.length > 0)
+        ? mb.defeatLines
+        : ['ぐぬぬ…！負けたぞ！通っていいぞ！'];
+      this.quiz.cutinLineIdx = 0;
+      if (ui.cutinPlayerImg) {
+        ui.cutinPlayerImg.src = this.selectedChar === 'boy' ? 'assets/pic/boy.png' : 'assets/pic/girl.png';
+        ui.cutinPlayerImg.alt = CONFIG.CHARACTERS[this.selectedChar].name;
+      }
+      if (ui.cutinBossImg && mb) {
+        ui.cutinBossImg.src = mb.portrait || `assets/pic/Stage${this.stage.id}_boss.png`;
+        ui.cutinBossImg.alt = mb.name;
+      }
+      if (ui.cutinBossName && mb) ui.cutinBossName.textContent = mb.name;
+      this.renderCutinLine();
+      this.setMode('cutin');
+    },
+
     advanceCutinDialogue() {
       if (this._cutinTyping) {
         // 文字送り中にタップ/Enterされたら即座に全文表示
@@ -4368,6 +5039,10 @@
         this.quiz.cutinLineIdx += 1;
         this.renderCutinLine();
         AudioFX.play('select');
+      } else if (this._cutinAfterCb) {
+        const cb = this._cutinAfterCb;
+        this._cutinAfterCb = null;
+        cb();
       } else {
         // 共通ミニゲーム呼び出し枠（ステージ1はじゃんけん、2〜10は既存クイズバトルへ）
         const bossId = this.stage.id;
@@ -4407,10 +5082,11 @@
       }
       const p = this.player;
       const mb = this.stage.miniBoss;
-      // どちらの場合も小ボスの足場に着地した安全な状態で本編へ戻す
+      // どちらの場合も小ボスの足場に着地した安全な状態で本編へ戻す（敗北時はエンカウント範囲外へ少し戻す）
       const safeLeft = (mb && typeof mb.groundLeft === 'number' ? mb.groundLeft : 0) + 12;
       const safeRight = (mb && typeof mb.groundRight === 'number' ? mb.groundRight : this.stage.width) - p.w - 12;
-      const desiredX = mb ? (mb.x - p.w - 28) : p.x;
+      const backOffset = result.won ? 28 : 86;
+      const desiredX = mb ? (mb.x - p.w - backOffset) : p.x;
       p.x = safeRight >= safeLeft ? Math.max(safeLeft, Math.min(safeRight, desiredX)) : Math.max(0, desiredX);
       p.y = (mb ? mb.groundY : p.y + p.h) - p.h;
       p.vx = 0;
@@ -4421,27 +5097,30 @@
       this.camera.x = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, p.x - CONFIG.VIRTUAL_WIDTH / 2));
 
       if (result.won && mb) {
-        mb.defeated = true;
-        this.stageDefeated = (this.stageDefeated || 0) + 1;
-        this.score += 1000;
-        AudioFX.play('clear');
-        const roll = Math.random();
-        const dropKind = roll < 0.25 ? 'invincible' : (roll < 0.55 ? 'heal' : 'coin');
-        const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
-        if (dropKind === 'coin') {
-          for (let i = -1; i <= 1; i++) {
-            this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+        this.showDefeatCutin(mb, () => {
+          mb.defeated = true;
+          this.stageDefeated = (this.stageDefeated || 0) + 1;
+          this.score += 1000;
+          AudioFX.play('clear');
+          const roll = Math.random();
+          const dropKind = roll < 0.25 ? 'invincible' : (roll < 0.55 ? 'heal' : 'coin');
+          const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
+          if (dropKind === 'coin') {
+            for (let i = -1; i <= 1; i++) {
+              this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+            }
+          } else {
+            this.stage.items.push({ kind: dropKind, x: mb.x + mb.w / 2, y: mb.groundY - 22, collected: false, phase: 0 });
           }
-        } else {
-          this.stage.items.push({ kind: dropKind, x: mb.x + mb.w / 2, y: mb.groundY - 22, collected: false, phase: 0 });
-        }
-        this.setMode('playing');
-        this.goArrowTimer = 3.0;
-        this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `勝利! ${dropLabel}!`, '#4ade80');
+          this.setMode('playing');
+          this.goArrowTimer = 3.0;
+          this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `勝利! ${dropLabel}!`, '#4ade80');
+        });
       } else {
         // 敗北時：再戦セリフフラグを立ててダメージ1（HP0なら残機減少）で本編へ戻る
         if (!this.miniBossLostStages) this.miniBossLostStages = {};
         this.miniBossLostStages[this.stage.id] = true;
+        if (mb) mb.reengageCd = 2.0;
         p.hp = Math.max(0, p.hp - 1);
         this.stageDamage = (this.stageDamage || 0) + 1;
         if (p.hp <= 0) {
@@ -5833,38 +6512,40 @@
 
           this.quiz.timerId = setTimeout(() => {
             this.quiz.timerId = null;
-            this.camera.y = 0;
-            if (dropKind === 'coin') {
-              for (let i = -1; i <= 1; i++) {
-                this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+            this.showDefeatCutin(mb, () => {
+              this.camera.y = 0;
+              if (dropKind === 'coin') {
+                for (let i = -1; i <= 1; i++) {
+                  this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+                }
+              } else {
+                this.stage.items.push({
+                  kind: dropKind,
+                  x: mb.x + mb.w / 2,
+                  y: mb.groundY - 22,
+                  collected: false,
+                  phase: 0,
+                });
               }
-            } else {
-              this.stage.items.push({
-                kind: dropKind,
-                x: mb.x + mb.w / 2,
-                y: mb.groundY - 22,
-                collected: false,
-                phase: 0,
-              });
-            }
-            // 撃破後は小ボスの足場に着地した安全な状態でリスタート（穴への落下防止）
-            const safeLeft = (typeof mb.groundLeft === 'number' ? mb.groundLeft : 0) + 12;
-            const safeRight = (typeof mb.groundRight === 'number' ? mb.groundRight : this.stage.width) - p.w - 12;
-            const desiredX = mb.x - p.w - 28;
-            const clampedX = safeRight >= safeLeft
-              ? Math.max(safeLeft, Math.min(safeRight, desiredX))
-              : Math.max(0, mb.x - p.w - 16);
-            p.x = clampedX;
-            p.y = mb.groundY - p.h;
-            p.vx = 0;
-            p.vy = 0;
-            p.grounded = true;
-            p.coyoteTimer = 0;
-            p.jumpBufferTimer = 0;
-            this.camera.x = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, p.x - CONFIG.VIRTUAL_WIDTH / 2));
-            this.setMode('playing');
-            this.goArrowTimer = 3.0;
-            this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'invincible' ? '#ffe066' : '#ff80ab');
+              // 撃破後は小ボスの足場に着地した安全な状態でリスタート（穴への落下防止）
+              const safeLeft = (typeof mb.groundLeft === 'number' ? mb.groundLeft : 0) + 12;
+              const safeRight = (typeof mb.groundRight === 'number' ? mb.groundRight : this.stage.width) - p.w - 12;
+              const desiredX = mb.x - p.w - 28;
+              const clampedX = safeRight >= safeLeft
+                ? Math.max(safeLeft, Math.min(safeRight, desiredX))
+                : Math.max(0, mb.x - p.w - 16);
+              p.x = clampedX;
+              p.y = mb.groundY - p.h;
+              p.vx = 0;
+              p.vy = 0;
+              p.grounded = true;
+              p.coyoteTimer = 0;
+              p.jumpBufferTimer = 0;
+              this.camera.x = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, p.x - CONFIG.VIRTUAL_WIDTH / 2));
+              this.setMode('playing');
+              this.goArrowTimer = 3.0;
+              this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'invincible' ? '#ffe066' : '#ff80ab');
+            });
           }, 1000);
         } else {
           this.quiz.selectedIdx = 0;
@@ -5954,9 +6635,10 @@
 
     updateItems() {
       const p = this.player;
+      const itemHeadExt = p.charId === 'girl' ? 24 : 18;
       for (const it of this.stage.items) {
         if (it.collected) continue;
-        if (!this.aabb(p.x - 2, p.y - 2, p.w + 4, p.h + 4, it.x - 8, it.y - 8, 16, 16)) continue;
+        if (!this.aabb(p.x - 4, p.y - itemHeadExt, p.w + 8, p.h + itemHeadExt + 2, it.x - 8, it.y - 8, 16, 16)) continue;
         it.collected = true;
         if (it.kind === 'weaponA') {
           p.weaponIndex = 1;
@@ -6254,15 +6936,22 @@
 
         if (this.aabb(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) {
           if (p.starTimer > 0) {
-            // 変身時の体当たり：ダメージ1固定＋ノックバック
+            // 変身時：壱織のダッシュ攻撃中は大ダメージ(5)、通常の体当たりはダメージ1固定＋ノックバック
             if (!(e.starHitCd > 0)) {
-              e.starHitCd = 0.45;
+              const isBoyDashAttack = p.charId === 'boy' && p.dashTimer > 0;
+              e.starHitCd = isBoyDashAttack ? 0.32 : 0.45;
               const pushDir = (e.x + e.w / 2) >= (p.x + p.w / 2) ? 1 : -1;
-              e.x += pushDir * 14;
-              if (!e.flying) e.vy = -120;
-              e.vx = pushDir * 110;
-              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, p.charId === 'boy' ? '#ffe033' : '#60a5fa', 8, 95);
-              this.hitEnemy(e, 1, 'star');
+              e.x += pushDir * (isBoyDashAttack ? 20 : 14);
+              if (!e.flying) e.vy = isBoyDashAttack ? -150 : -120;
+              e.vx = pushDir * (isBoyDashAttack ? 150 : 110);
+              this.spawnParticles(
+                e.x + e.w / 2,
+                e.y + e.h / 2,
+                isBoyDashAttack ? '#7ae7ff' : (p.charId === 'boy' ? '#ffe033' : '#60a5fa'),
+                isBoyDashAttack ? 14 : 8,
+                isBoyDashAttack ? 130 : 95
+              );
+              this.hitEnemy(e, isBoyDashAttack ? 5 : 1, 'star');
             }
           } else if (p.vy >= -25 && (
             prevBottom <= e.y + Math.max(16, e.h * 0.65) ||
@@ -6420,8 +7109,8 @@
       this.renderAtmosphereVignette(W, H);
       this.renderHudFlyers();
 
-      const showPlayHud = this.mode !== 'title' && this.mode !== 'charSelect' && this.mode !== 'stageSelect' &&
-        this.mode !== 'quiz_battle' && this.mode !== 'cutin' && this.mode !== 'minigame' &&
+      const showPlayHud = this.mode !== 'title' && this.mode !== 'opening' && this.mode !== 'charSelect' && this.mode !== 'stageSelect' &&
+        this.mode !== 'quiz_battle' && this.mode !== 'story' && this.mode !== 'cutin' && this.mode !== 'minigame' &&
         this.mode !== 'quickdraw' && this.mode !== 'shell' && this.mode !== 'whack' &&
         this.mode !== 'spot' && this.mode !== 'flash' && this.mode !== 'compare' &&
         this.mode !== 'mash' && this.mode !== 'ending';
@@ -7971,6 +8660,21 @@
         ctx.fillStyle = pt.color;
         ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
       }
+      if (this.debris && this.debris.length > 0) {
+        for (const d of this.debris) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, d.life / 0.45));
+          ctx.translate(Math.round(d.x), Math.round(d.y));
+          ctx.rotate(d.rot);
+          ctx.fillStyle = d.border;
+          ctx.fillRect(-d.w / 2 - 1, -d.h / 2 - 1, d.w + 2, d.h + 2);
+          ctx.fillStyle = d.color;
+          ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+          ctx.fillStyle = d.hi;
+          ctx.fillRect(-d.w / 2, -d.h / 2, d.w, 1.5);
+          ctx.restore();
+        }
+      }
       ctx.globalAlpha = 1;
     },
 
@@ -8091,7 +8795,7 @@
 
       // 中ボス（BOSS BEAR）HPバー（画面上部中央に大きく表示）
       const boss = this.stage.enemies.find((e) => e.boss && e.alive);
-      if (boss && Math.abs(p.x - boss.x) < 460) {
+      if (boss && !this.activeArena && Math.abs(p.x - boss.x) < 260 && Math.abs(p.y - boss.y) < 160) {
         ctx.fillStyle = 'rgba(12,14,28,0.86)';
         ctx.fillRect(136, 26, 208, 16);
         ctx.strokeStyle = '#ffe066';

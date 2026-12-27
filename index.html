@@ -76,8 +76,35 @@
             <button id="btn-debug-compare" class="debug-action-btn" type="button">大小テスト</button>
             <button id="btn-debug-mash" class="debug-action-btn" type="button">連打テスト</button>
             <button id="btn-debug-rush" class="debug-action-btn" type="button">3連続テスト</button>
+            <button id="btn-debug-story" class="debug-action-btn" type="button">演出テスト</button>
             <button id="btn-debug-cutin" class="debug-action-btn" type="button">会話カットイン</button>
             <button id="btn-debug-quiz" class="debug-action-btn" type="button">クイズテスト</button>
+          </div>
+        </div>
+
+        <!-- オープニング 紙芝居ストーリー演出（state: 'opening'） -->
+        <div id="overlay-opening" class="opening-overlay hidden" role="dialog" aria-modal="true" aria-label="オープニングストーリー">
+          <button id="btn-opening-skip" class="opening-skip-btn" type="button">スキップ ▶</button>
+          <div class="opening-stage">
+            <img id="opening-img" class="opening-img hidden" src="assets/background/Opening_1.jpeg" alt="オープニングシーン">
+          </div>
+          <div class="opening-msg-box">
+            <div id="opening-speaker" class="opening-speaker">配達員</div>
+            <p id="opening-text" class="opening-text"></p>
+            <span class="opening-next">▼</span>
+          </div>
+        </div>
+
+        <!-- ステージ入場・退場シーン演出（state: 'story'） -->
+        <div id="overlay-story" class="story-overlay hidden" role="dialog" aria-label="ステージ演出シーン">
+          <canvas id="story-canvas" width="480" height="270" aria-hidden="true"></canvas>
+          <div class="story-letterbox top" aria-hidden="true"></div>
+          <div class="story-letterbox bottom" aria-hidden="true">
+            <div class="story-caption-wrap">
+              <span id="story-badge" class="story-badge">ステージ1</span>
+              <p id="story-caption" class="story-caption">家の門から出る</p>
+            </div>
+            <span class="story-skip">タップ / Enter でスキップ ▶</span>
           </div>
         </div>
 
