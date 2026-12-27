@@ -149,7 +149,7 @@
         itachi: { enabled: true, src: 'assets/character/enemy_itachi.png', cols: 3, drawHeight: 42, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, dash: 2 } },
         wolf:   { enabled: true, src: 'assets/character/enemy_wolf.png',   cols: 3, drawHeight: 48, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, jump: 2 } },
         sika:   { enabled: true, src: 'assets/character/enemy_sika.png',   cols: 3, drawHeight: 52, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, charge: 2 } },
-        boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 3, drawHeight: 46, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, charge: 2 } },
+        boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 3, drawHeight: 58, bottomPad: 0.19, frames: { walk0: 0, walk1: 1, charge: 2 } },
         snake:  { enabled: true, src: 'assets/character/enemy_snake.png',  cols: 3, drawHeight: 46, bottomPad: 0.21, frames: { walk0: 0, walk1: 1, lunge: 2 } },
         bear:   { enabled: true, src: 'assets/character/enemy_bear.png',   cols: 3, drawHeight: 62, bottomPad: 0.18, frames: { walk0: 0, walk1: 1, stomp: 2 } },
       },
@@ -157,10 +157,10 @@
         1:  { enabled: true, src: 'assets/character/Stage1_boss_stand.png',  cols: 5, drawHeight: 128, bottomPad: 0.026 },
         2:  { enabled: true, src: 'assets/character/Stage2_boss_stand.png',  cols: 5, drawHeight: 136, bottomPad: 0.000 },
         3:  { enabled: true, src: 'assets/character/Stage3_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.007 },
-        4:  { enabled: true, src: 'assets/character/Stage4_boss_stand.png',  cols: 4, drawHeight: 140, bottomPad: 0.017 },
-        5:  { enabled: true, src: 'assets/character/Stage5_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.029 },
-        6:  { enabled: true, src: 'assets/character/Stage6_boss_stand.png',  cols: 5, drawHeight: 144, bottomPad: 0.013 },
-        7:  { enabled: true, src: 'assets/character/Stage7_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.019 },
+        4:  { enabled: true, src: 'assets/character/Stage4_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.017 },
+        5:  { enabled: true, src: 'assets/character/Stage5_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.065 },
+        6:  { enabled: true, src: 'assets/character/Stage6_boss_stand.png',  cols: 5, drawHeight: 144, bottomPad: 0.085 },
+        7:  { enabled: true, src: 'assets/character/Stage7_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.075 },
         8:  { enabled: true, src: 'assets/character/Stage8_boss_stand.png',  cols: 5, drawHeight: 148, bottomPad: 0.006 },
         9:  { enabled: true, src: 'assets/character/Stage9_boss_stand.png',  cols: 5, drawHeight: 156, bottomPad: 0.016 },
         10: { enabled: true, src: 'assets/character/Stage10_boss_stand.png', cols: 5, drawHeight: 108, bottomPad: 0.009 },
@@ -2767,6 +2767,7 @@
         AudioFX.unlock();
         this.requestMobileLandscapeFullscreen();
         AudioFX.play('select');
+        this.currentStageIndex = 0;
         this.startOpeningStory();
       });
 
@@ -2881,6 +2882,7 @@
       ui.btnGameoverRetry.addEventListener('click', () => {
         AudioFX.unlock();
         AudioFX.play('select');
+        this.currentStageIndex = 0;
         this.setMode('title');
       });
 
