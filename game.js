@@ -35,7 +35,8 @@
       HURT_INVINCIBLE_TIME: 1.25, // ダメージ後の無敵時間（秒）
       STAR_INVINCIBLE_TIME: 10.0, // 無敵アイテムの持続時間（秒）
       INITIAL_LIVES: 3,
-      MAX_HP: 3,
+      INITIAL_HP: 3,
+      MAX_HP: 5,
     },
 
     // キャラクター定義（2キャラ × 3武器: 役割・ダメージ差を明確化）
@@ -45,9 +46,9 @@
         label: 'BOY',
         name: '壱織',
         weapons: [
-          { id: 'stick', name: '木の棒', icon: '┃', color: '#c48a47', type: 'melee', duration: 0.16, cooldown: 0.22, damage: 1 },
-          { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#d8dee9', type: 'slingshot', duration: 0.12, cooldown: 0.22, damage: 2 },
-          { id: 'boomerang', name: 'ブーメラン', icon: '◗', color: '#6ce5ff', type: 'boomerang', duration: 0.14, cooldown: 0.30, damage: 3 },
+          { id: 'stick', name: '木の枝', icon: '🌿', color: '#8f6b3d', type: 'melee', duration: 0.38, cooldown: 0.40, damage: 1 },
+          { id: 'colorbat', name: 'カラーバット', icon: '▮', color: '#ff5252', type: 'melee', duration: 0.40, cooldown: 0.42, damage: 2 },
+          { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#facc15', type: 'slingshot', duration: 0.34, cooldown: 0.36, damage: 3 },
         ],
       },
       girl: {
@@ -55,9 +56,9 @@
         label: 'GIRL',
         name: '天響',
         weapons: [
-          { id: 'ribbon', name: 'リボン', icon: '〜', color: '#ff8ec6', type: 'meleeWide', duration: 0.20, cooldown: 0.24, damage: 1 },
-          { id: 'bubble', name: 'しゃぼん玉', icon: '○', color: '#9ef2ff', type: 'bubble', duration: 0.14, cooldown: 0.24, damage: 2 },
-          { id: 'marble', name: 'ビー玉', icon: '∴', color: '#98ffbe', type: 'marble', duration: 0.14, cooldown: 0.32, damage: 2 },
+          { id: 'ribbon', name: 'リボン', icon: '〜', color: '#ff8ec6', type: 'meleeWide', duration: 0.42, cooldown: 0.44, damage: 1 },
+          { id: 'harisen', name: 'ハリセン', icon: '扇', color: '#ffd166', type: 'meleeWide', duration: 0.40, cooldown: 0.42, damage: 2 },
+          { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#facc15', type: 'slingshot', duration: 0.34, cooldown: 0.36, damage: 3 },
         ],
       },
     },
@@ -92,7 +93,7 @@
       },
       girlTransform: {
         enabled: true,
-        src: 'assets/character/amane_change_sheet.png',
+        src: 'assets/character/amane_change_sheet_blue.png',
         cols: 6,
         rows: 5,
         drawHeight: 54,
@@ -1215,6 +1216,72 @@
     unlocked: false,
     invMusicAccum: 0,
     invStep: 0,
+    bgmAudio: null,
+    bgmSrc: '',
+    bgmVolume: 0.25,
+    bgmWanted: false,
+    bgmStageMap: {
+      1: 'assets/sound/bgm/bgm_stage_1.mp3',
+      2: 'assets/sound/bgm/bgm_stage_1.mp3',
+      3: 'assets/sound/bgm/bgm_stage_1.mp3',
+      4: 'assets/sound/bgm/bgm_stage_1.mp3',
+      5: 'assets/sound/bgm/bgm_stage_1.mp3',
+      6: 'assets/sound/bgm/bgm_stage_1.mp3',
+      7: 'assets/sound/bgm/bgm_stage_1.mp3',
+      8: 'assets/sound/bgm/bgm_stage_1.mp3',
+      9: 'assets/sound/bgm/bgm_stage_1.mp3',
+      10: 'assets/sound/bgm/bgm_stage_1.mp3',
+    },
+
+    playStageBGM(stageId) {
+      const src = this.bgmStageMap[stageId] || 'assets/sound/bgm/bgm_stage_1.mp3';
+      this.bgmWanted = true;
+      if (!this.bgmAudio) {
+        this.bgmAudio = new Audio(src);
+        this.bgmAudio.loop = true;
+        this.bgmAudio.volume = this.bgmVolume;
+        this.bgmSrc = src;
+      } else if (this.bgmSrc !== src) {
+        this.bgmAudio.pause();
+        this.bgmAudio.src = src;
+        this.bgmAudio.currentTime = 0;
+        this.bgmSrc = src;
+      }
+      if (!this.enabled) {
+        this.bgmAudio.pause();
+        return;
+      }
+      if (this.bgmAudio.paused) {
+        this.bgmAudio.play().catch(() => {});
+      }
+    },
+
+    stopBGM() {
+      this.bgmWanted = false;
+      if (this.bgmAudio) {
+        this.bgmAudio.pause();
+        this.bgmAudio.currentTime = 0;
+      }
+    },
+
+    pauseBGM() {
+      if (this.bgmAudio && !this.bgmAudio.paused) {
+        this.bgmAudio.pause();
+      }
+    },
+
+    syncBGMForState(isStarActive = false) {
+      if (!this.bgmAudio) return;
+      if (!this.enabled || !this.bgmWanted) {
+        if (!this.bgmAudio.paused) this.bgmAudio.pause();
+        return;
+      }
+      // 無敵BGM中は音量だけ少し下げて重ねて邪魔にならないようにする
+      this.bgmAudio.volume = isStarActive ? this.bgmVolume * 0.25 : this.bgmVolume;
+      if (this.bgmAudio.paused) {
+        this.bgmAudio.play().catch(() => {});
+      }
+    },
 
     unlock() {
       if (this.unlocked) {
@@ -1237,6 +1304,7 @@
         src.start(0);
         this.unlocked = true;
       } catch (_) {}
+      if (this.enabled && this.bgmWanted) this.syncBGMForState(false);
     },
 
     toggle() {
@@ -1244,8 +1312,10 @@
       if (this.enabled) {
         this.unlock();
         this.play('coin');
+        this.syncBGMForState(false);
       } else {
         this.stopSpeech();
+        this.pauseBGM();
       }
       return this.enabled;
     },
@@ -1318,9 +1388,17 @@
           break;
         case 'jump': this.tone(240, 520, 0.11, 'square', 0.06); break;
         case 'stick': this.tone(420, 140, 0.09, 'sawtooth', 0.06); break;
+        case 'colorbat':
+          this.tone(320, 95, 0.11, 'sawtooth', 0.075);
+          this.tone(640, 180, 0.06, 'triangle', 0.06, 0.02);
+          break;
         case 'ribbon':
           this.tone(680, 980, 0.10, 'triangle', 0.065);
           this.tone(920, 520, 0.08, 'sine', 0.05, 0.04);
+          break;
+        case 'harisen':
+          this.tone(860, 180, 0.075, 'square', 0.08);
+          this.tone(540, 120, 0.06, 'sawtooth', 0.055, 0.02);
           break;
         case 'slingshot': this.tone(520, 260, 0.07, 'square', 0.055); break;
         case 'boomerang':
@@ -1670,39 +1748,180 @@
       });
     }
 
-    // ステージごとの小ボス設定（名前・セリフ付き、ゴール手前に配置）
+    // ステージごとの小ボス設定（名前・会話セリフ・会話用立ち絵付き）
     const miniBossMap = {
-      1: { kind: 'mouse',  name: 'ネズミ親分',   line: '「チュー！ ここから先は通さないぞ！」' },
-      2: { kind: 'pigeon', name: 'ハト隊長',     line: '「駅のホームを守るのがオイラの仕事だ！」' },
-      3: { kind: 'crow',   name: 'カラス参謀',   line: '「カーッ！ 電車の勝負、受けてみろ！」' },
-      4: { kind: 'tanuki', name: 'タヌキ番長',   line: '「ポンポコ！ 知恵比べで勝負だ！」' },
-      5: { kind: 'dog',    name: '番犬ボス',     line: '「ワンッ！ 町の通り道は渡さないぞ！」' },
-      6: { kind: 'boar',   name: 'イノシシ頭領', line: '「フゴッ！ 森の試練を越えてみろ！」' },
-      7: { kind: 'wolf',   name: 'オオカミ隊長', line: '「ワオーン！ 頭脳戦と行こうか！」' },
-      8: { kind: 'bear',   name: '大クマ',       line: '「ガオーッ！ 山奥をなめるなよ！」' },
-      9: { kind: 'bossBear', name: 'キング熊',   line: '「山頂の番人はこのオレだ！」' },
-      10: { kind: 'bossBear', name: 'グランド熊',  line: '「最後の試練だ！ 全力でかかってこい！」' },
+      1: {
+        kind: 'mouse',
+        name: 'ネズミ親分',
+        portrait: 'assets/pic/Stage1_boss.png',
+        lines: [
+          'チュー！なんだお前は！わしを誰だと思っている！',
+          'この町のボスだぞ！思い知らせてやる！',
+        ],
+        retryLines: [
+          'チューハハ！また懲りずに来たのか！',
+          '何度来ても、わしの勝ちだぞ！',
+        ],
+      },
+      2: {
+        kind: 'pigeon',
+        name: '非行バト',
+        portrait: 'assets/pic/Stage2_boss.png',
+        lines: [
+          'ポッポー！なまいきなガキんちょだな！',
+          'ちょっと跳ねてみろよ',
+        ],
+        retryLines: [
+          'ポッポー！まだヤラれ足りねぇのかよ？',
+          '今度はもっと早くブッ飛ばしてやるぜ！',
+        ],
+      },
+      3: {
+        kind: 'crow',
+        name: '盗人カラス',
+        portrait: 'assets/pic/Stage3_boss.png',
+        lines: [
+          'カッカー！あんたいいもん持ってるな！',
+          'そいつをいただくとするか',
+        ],
+        retryLines: [
+          'カッカー！悔しくて戻ってきたのか？',
+          'お宝はそう簡単には渡さねぇぜ！',
+        ],
+      },
+      4: {
+        kind: 'tanuki',
+        name: 'ヤンキーウサギ',
+        portrait: 'assets/pic/Stage4_boss.png',
+        lines: [
+          'あらら～こんなジャリガキがこんなところでなにしてるの？',
+          'お金かしてくんない？',
+        ],
+        retryLines: [
+          'あらら〜？またお金かしに来たの？',
+          'しつこいコはキライじゃないわよ♪',
+        ],
+      },
+      5: {
+        kind: 'tanuki',
+        name: '化かしタヌキ',
+        portrait: 'assets/pic/Stage5_boss.png',
+        lines: [
+          'ポンポーン！これは化かし甲斐のある子どもだな',
+          'タヌキの技術をみるがいい',
+        ],
+        retryLines: [
+          'ポンポーン！またダマされに来たのかえ？',
+          '今度もわしの化け術、見破れるかな？',
+        ],
+      },
+      6: {
+        kind: 'boar',
+        name: 'スパイシカ',
+        portrait: 'assets/pic/Stage6_boss.png',
+        lines: [
+          '・・・尾行がバレちゃったら仕方ないわね！',
+          '観念しなさい！',
+        ],
+        retryLines: [
+          '・・・もう一度挑むなんて度胸があるわね',
+          'でも次はもっと手厳しいわよ！',
+        ],
+      },
+      7: {
+        kind: 'wolf',
+        name: '暴君いたち',
+        portrait: 'assets/pic/Stage7_boss.png',
+        lines: [
+          'ヒヒヒ！美味しそうな子供だな',
+          'さっそくいただくとしようか',
+        ],
+        retryLines: [
+          'ヒヒヒ！自分からおかわりに来るとはな！',
+          '今度こそ残さずいただくぞ！',
+        ],
+      },
+      8: {
+        kind: 'boar',
+        name: '暴れイノシシ',
+        portrait: 'assets/pic/Stage8_boss.png',
+        lines: [
+          'フガー！目の前をうろちょろと・・動くなよ',
+          'この牙で料理してやる！',
+        ],
+        retryLines: [
+          'フガー！懲りねぇヤツだな！',
+          '今度こそぶっ飛ばしてやるぞー！',
+        ],
+      },
+      9: {
+        kind: 'bossBear',
+        name: 'ヘビキング',
+        portrait: 'assets/pic/Stage9_boss.png',
+        lines: [
+          'シャーー！気軽に話しかけよって',
+          'わたしを誰だと思っている！毒の威力を思い知るがいい！',
+        ],
+        retryLines: [
+          'シャーー！命知らずにもまた来たか…',
+          '今度こそ毒の底力を見せてやろう！',
+        ],
+      },
+      10: {
+        kind: 'bossBear',
+        name: 'クマキング',
+        portrait: 'assets/pic/Stage10_boss.png',
+        lines: [
+          'グォォォ！生態系ナンバーワンの力を思い知れ！',
+        ],
+        retryLines: [
+          'グォォォ！まだ立ち上がるとはな…！',
+          'その根性、最後の全力で受け止めてやろう！',
+        ],
+      },
     };
-    // 小ボス（クイズバトル）を中盤・チェックポイント手前に配置（撃破でアイテムドロップ→後半戦→中ボス→ゴール）
-    const mbInfo = miniBossMap[def.id] || { kind: 'dog', name: '小ボス', line: '「クイズで勝負だ！」' };
-    const mbX = def.checkpoint ? Math.max(380, def.checkpoint.x - 170) : Math.max(600, def.goal.x - 220);
-    // 小ボス直下の地面高さを探索（なければ224）
-    let mbGroundY = 224;
-    for (const s of def.solids) {
-      if (s.kind === 'ground' && mbX >= s.x && mbX <= s.x + s.w) {
-        mbGroundY = s.y;
-        break;
+    // 小ボス（クイズバトル）を中盤・チェックポイント手前の「足場の上」に配置
+    const mbInfo = miniBossMap[def.id] || {
+      kind: 'dog',
+      name: '小ボス',
+      portrait: 'assets/pic/Stage1_boss.png',
+      lines: ['クイズで勝負だ！'],
+    };
+    const mbW = mbInfo.kind === 'bossBear' ? 46 : 30;
+    const mbH = mbInfo.kind === 'bossBear' ? 42 : 28;
+    const targetMbX = def.checkpoint ? Math.max(380, def.checkpoint.x - 170) : Math.max(600, def.goal.x - 220);
+    const groundSolids = def.solids.filter((s) => (s.kind === 'ground' || s.kind === 'brick') && s.w >= mbW + 24);
+    const candidateSolids = groundSolids.length > 0 ? groundSolids : def.solids.filter((s) => s.w >= mbW + 12);
+    let mbSolid = candidateSolids[0] || { x: 0, y: 224, w: def.width || 480, h: 46, kind: 'ground' };
+    let bestScore = Infinity;
+    for (const s of candidateSolids) {
+      const inside = targetMbX >= s.x && targetMbX + mbW <= s.x + s.w;
+      const dist = inside ? 0 : Math.min(Math.abs(targetMbX - s.x), Math.abs(targetMbX - (s.x + s.w)));
+      // 足場が十分広いほど優先し、穴の上や極端に狭い足場を避ける
+      const score = dist + (s.w < 120 ? 180 : 0) + (s.kind === 'brick' ? 12 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        mbSolid = s;
       }
     }
+    const leftPad = Math.min(96, Math.floor((mbSolid.w - mbW) * 0.45));
+    const rightPad = Math.min(28, Math.floor((mbSolid.w - mbW) * 0.25));
+    const mbX = Math.max(mbSolid.x + leftPad, Math.min(mbSolid.x + mbSolid.w - mbW - rightPad, targetMbX));
+    const mbGroundY = mbSolid.y;
     const mb = {
       kind: mbInfo.kind,
       name: mbInfo.name,
-      line: mbInfo.line,
+      portrait: mbInfo.portrait,
+      lines: mbInfo.lines || ['クイズで勝負だ！'],
+      retryLines: mbInfo.retryLines || null,
+      line: (mbInfo.lines && mbInfo.lines[0]) || 'クイズで勝負だ！',
       x: mbX,
-      y: mbGroundY - 34,
+      y: mbGroundY - mbH,
       groundY: mbGroundY,
-      w: mbInfo.kind === 'bossBear' ? 46 : 30,
-      h: mbInfo.kind === 'bossBear' ? 42 : 28,
+      groundLeft: mbSolid.x,
+      groundRight: mbSolid.x + mbSolid.w,
+      w: mbW,
+      h: mbH,
       facing: -1,
       hp: 5,
       maxHp: 5,
@@ -1790,16 +2009,66 @@
       solidsCopy.push({ x: t3.x - 84, y: t3.y + 42, w: 72, h: 12, kind: 'platform' });
       solidsCopy.push({ x: t3.x, y: t3.y, w: 78, h: 12, kind: 'platform' });
       itemsCopy.push({ kind: t3.item, x: t3.x + 39, y: t3.y - 18, collected: false, phase: 1.5 });
-      coinsCopy.push({ x: t3.x + 18, y: t3.y - 18, collected: false, phase: 0.3 });
-      coinsCopy.push({ x: t3.x + 60, y: t3.y - 18, collected: false, phase: 0.9 });
+      coinsCopy.push({ x: t3.x + 10, y: t3.y - 18, collected: false, phase: 0.3 });
+      coinsCopy.push({ x: t3.x + 68, y: t3.y - 18, collected: false, phase: 0.9 });
     }
 
+    // 上下に重なっている不要な足場を整理（近い高さで重なる場合は下の足場を削除）
+    const dedupedSolids = solidsCopy.filter((s, idx) => {
+      if (s.kind !== 'platform') return true;
+      return !solidsCopy.some((other, j) => {
+        if (j === idx || other.kind !== 'platform') return false;
+        const overlapX = s.x < other.x + other.w && s.x + s.w > other.x;
+        if (!overlapX) return false;
+        // 他の足場がすぐ上（32px以内）にある、または同じ高さで後の要素なら下側を削除
+        return (other.y < s.y && s.y - other.y < 32) || (other.y === s.y && j > idx);
+      });
+    });
+
+    // アイテム同士・アイテムとコインの重なりを全ステージで自動防止（武器・ハートアイコンの視認性確保）
+    for (let i = 0; i < itemsCopy.length; i++) {
+      for (let j = i + 1; j < itemsCopy.length; j++) {
+        const a = itemsCopy[i];
+        const b = itemsCopy[j];
+        if (Math.abs(a.x - b.x) < 34 && Math.abs(a.y - b.y) < 30) {
+          b.x += 36;
+        }
+      }
+    }
+    const cleanCoins = coinsCopy.filter((c) =>
+      !itemsCopy.some((it) => Math.abs(c.x - it.x) < 38 && Math.abs(c.y - it.y) < 34)
+    );
+
     const stageEnemies = def.enemies.map(([kind, x, gy, minX, maxX, phase]) => createAnimalEnemy(kind, x, gy, minX, maxX, phase));
-    // ゴール手前に高HPの中ボス（まだbossBearが居なければ自動配置）
+    // ゴール手前に高HPの中ボス（足場の内側だけで行動するように範囲を厳密に制限）
+    const bossGroundSolids = dedupedSolids.filter((s) => s.kind === 'ground' || s.kind === 'brick');
+    const findBossSolid = (targetX) => {
+      let best = bossGroundSolids.find((s) => targetX >= s.x && targetX <= s.x + s.w);
+      if (best) return best;
+      let bestDist = Infinity;
+      for (const s of bossGroundSolids) {
+        const d = Math.min(Math.abs(targetX - s.x), Math.abs(targetX - (s.x + s.w)));
+        if (d < bestDist) { bestDist = d; best = s; }
+      }
+      return best || { x: 0, y: def.goal.y + def.goal.h, w: def.width, h: 46, kind: 'ground' };
+    };
     if (!stageEnemies.some((e) => e.boss)) {
-      const gGroundY = def.goal.y + def.goal.h;
-      const bossX = Math.max(320, def.goal.x - 180);
-      stageEnemies.push(createAnimalEnemy('bossBear', bossX, gGroundY, Math.max(0, bossX - 220), Math.min(def.width - 40, def.goal.x - 36), 0.0));
+      const bSolid = findBossSolid(def.goal.x);
+      const bMinX = bSolid.x + 8;
+      const bMaxX = Math.max(bMinX + 44, Math.min(bSolid.x + bSolid.w - 8, def.goal.x - 36));
+      const bossX = Math.max(bMinX, Math.min(bMaxX - 40, def.goal.x - 180));
+      stageEnemies.push(createAnimalEnemy('bossBear', bossX, bSolid.y, bMinX, bMaxX, 0.0));
+    }
+    // 既存ステージ定義の中ボスも足場の外（穴の上）へ行かないようクランプ
+    for (const e of stageEnemies) {
+      if (!e.boss) continue;
+      const bSolid = findBossSolid(e.x + e.w / 2);
+      e.minX = Math.max(e.minX, bSolid.x + 6);
+      e.maxX = Math.min(e.maxX, bSolid.x + bSolid.w - 6);
+      if (e.x < e.minX) e.x = e.minX;
+      if (e.x + e.w > e.maxX) e.x = Math.max(e.minX, e.maxX - e.w);
+      e.homeY = bSolid.y;
+      e.y = bSolid.y - e.h;
     }
 
     return {
@@ -1811,8 +2080,8 @@
       checkpoint: def.checkpoint ? { ...def.checkpoint, reached: false } : null,
       goal: { ...def.goal },
       miniBoss: mb,
-      solids: solidsCopy,
-      coins: coinsCopy,
+      solids: dedupedSolids,
+      coins: cleanCoins,
       items: itemsCopy,
       enemies: stageEnemies,
       props: (def.props || []).map((pr) => ({ ...pr })),
@@ -1838,11 +2107,12 @@
   /* =====================================================================
      キャラクター描画ヘルパー
      ===================================================================== */
+  let _spriteTintCanvas = null;
   function drawCharacterSprite(targetCtx, charId, opts) {
     const {
       x = 0, y = 0, facing = 1, grounded = true,
       vx = 0, vy = 0, animTime = 0, attacking = false, attackProgress = 0,
-      hurting = false, transformed = false, starTint = null, scale = 1, time = 0,
+      hurting = false, transformed = false, starTint = null, flashColor = null, scale = 1, time = 0,
     } = opts;
 
     const transformKey = charId === 'boy' ? 'boyTransform' : 'girlTransform';
@@ -1887,11 +2157,32 @@
       targetCtx.imageSmoothingEnabled = false;
       targetCtx.translate(x, y);
       targetCtx.scale(facing * scale, scale);
-      targetCtx.drawImage(
-        img,
-        col * sw, row * sh, sw, sh,
-        -drawW / 2, -drawH * 0.96, drawW, drawH
-      );
+      if (flashColor) {
+        // 透明点滅ではなくキャラのシルエットだけを赤く光らせる
+        const tw = Math.max(1, Math.ceil(drawW));
+        const th = Math.max(1, Math.ceil(drawH));
+        if (!_spriteTintCanvas) _spriteTintCanvas = document.createElement('canvas');
+        if (_spriteTintCanvas.width !== tw || _spriteTintCanvas.height !== th) {
+          _spriteTintCanvas.width = tw;
+          _spriteTintCanvas.height = th;
+        }
+        const tctx = _spriteTintCanvas.getContext('2d');
+        tctx.imageSmoothingEnabled = false;
+        tctx.globalCompositeOperation = 'source-over';
+        tctx.clearRect(0, 0, tw, th);
+        tctx.drawImage(img, col * sw, row * sh, sw, sh, 0, 0, tw, th);
+        tctx.globalCompositeOperation = 'source-atop';
+        tctx.fillStyle = flashColor;
+        tctx.fillRect(0, 0, tw, th);
+        tctx.globalCompositeOperation = 'source-over';
+        targetCtx.drawImage(_spriteTintCanvas, -drawW / 2, -drawH * 0.96, drawW, drawH);
+      } else {
+        targetCtx.drawImage(
+          img,
+          col * sw, row * sh, sw, sh,
+          -drawW / 2, -drawH * 0.96, drawW, drawH
+        );
+      }
       targetCtx.restore();
       return;
     }
@@ -2012,7 +2303,22 @@
     endingScore: document.getElementById('ending-score'),
     btnEndingTitle: document.getElementById('btn-ending-title'),
     overlayCutin: document.getElementById('overlay-cutin'),
+    overlayJanken: document.getElementById('overlay-janken'),
+    jankenBossImg: document.getElementById('janken-boss-img'),
+    jankenBossName: document.getElementById('janken-boss-name'),
+    jankenHint: document.getElementById('janken-hint'),
+    jankenPlayerLabel: document.getElementById('janken-player-label'),
+    jankenPlayerHand: document.getElementById('janken-player-hand'),
+    jankenPlayerText: document.getElementById('janken-player-text'),
+    jankenBossHand: document.getElementById('janken-boss-hand'),
+    jankenBossText: document.getElementById('janken-boss-text'),
+    jankenResult: document.getElementById('janken-result'),
+    jankenButtons: Array.from(document.querySelectorAll('#janken-choices .janken-btn')),
+    jankenHandBoxes: Array.from(document.querySelectorAll('#overlay-janken .janken-hand-box')),
+    cutinPlayerImg: document.getElementById('cutin-player-img'),
+    cutinBossImg: document.getElementById('cutin-boss-img'),
     cutinBossName: document.getElementById('cutin-boss-name'),
+    cutinPage: document.getElementById('cutin-page'),
     cutinBossLine: document.getElementById('cutin-boss-line'),
     overlayQuiz: document.getElementById('overlay-quiz'),
     battleCanvas: document.getElementById('battle-canvas'),
@@ -2022,6 +2328,9 @@
     overlayClear: document.getElementById('overlay-clear'),
     overlayGameover: document.getElementById('overlay-gameover'),
     quizBossName: document.getElementById('quiz-boss-name'),
+    quizComboFx: document.getElementById('quiz-combo-fx'),
+    quizComboCount: document.getElementById('quiz-combo-count'),
+    quizComboBonus: document.getElementById('quiz-combo-bonus'),
     quizProgress: document.getElementById('quiz-progress'),
     quizCategory: document.getElementById('quiz-category'),
     quizTimerText: document.getElementById('quiz-timer-text'),
@@ -2033,7 +2342,30 @@
     quizFeedback: document.getElementById('quiz-feedback'),
     stageGrid: document.getElementById('stage-grid'),
     pauseStageLabel: document.getElementById('pause-stage-label'),
+    playHud: document.getElementById('play-hud'),
+    hudHp: document.getElementById('hud-hp'),
+    hudLives: document.getElementById('hud-lives'),
+    hudCoins: document.getElementById('hud-coins'),
+    hudScore: document.getElementById('hud-score'),
+    hudStage: document.getElementById('hud-stage'),
+    hudWave: document.getElementById('hud-wave'),
+    waveCutin: document.getElementById('wave-cutin'),
+    waveCutinText: document.getElementById('wave-cutin-text'),
+    hudWeapon: document.getElementById('hud-weapon'),
+    hudWeaponBar: document.getElementById('hud-weapon-bar'),
+    hudWeaponIcon: document.getElementById('hud-weapon-icon'),
+    hudWeaponName: document.getElementById('hud-weapon-name'),
     clearKicker: document.getElementById('clear-kicker'),
+    resRowTime: document.getElementById('res-row-time'),
+    resRowScore: document.getElementById('res-row-score'),
+    resRowDefeated: document.getElementById('res-row-defeated'),
+    resRowDamage: document.getElementById('res-row-damage'),
+    resTime: document.getElementById('res-time'),
+    resScore: document.getElementById('res-score'),
+    resDefeated: document.getElementById('res-defeated'),
+    resDamage: document.getElementById('res-damage'),
+    resRankBadge: document.getElementById('res-rank-badge'),
+    resRankLetter: document.getElementById('res-rank-letter'),
     clearTitle: document.getElementById('clear-title'),
     clearSummary: document.getElementById('clear-summary'),
     gameoverSummary: document.getElementById('gameover-summary'),
@@ -2043,6 +2375,80 @@
     previewGirl: document.getElementById('preview-girl'),
     btnCharConfirm: document.getElementById('btn-char-confirm'),
     debugOverlay: document.getElementById('debug-overlay'),
+    debugText: document.getElementById('debug-text'),
+    btnDebugJanken: document.getElementById('btn-debug-janken'),
+    btnDebugQuickdraw: document.getElementById('btn-debug-quickdraw'),
+    btnDebugShell: document.getElementById('btn-debug-shell'),
+    btnDebugWhack: document.getElementById('btn-debug-whack'),
+    btnDebugSpot: document.getElementById('btn-debug-spot'),
+    btnDebugFlash: document.getElementById('btn-debug-flash'),
+    btnDebugCompare: document.getElementById('btn-debug-compare'),
+    btnDebugMash: document.getElementById('btn-debug-mash'),
+    btnDebugRush: document.getElementById('btn-debug-rush'),
+    btnDebugCutin: document.getElementById('btn-debug-cutin'),
+    quizUiWrap: document.getElementById('quiz-ui-wrap'),
+    mashPanel: document.getElementById('mash-panel'),
+    mashStatus: document.getElementById('mash-status'),
+    mashTime: document.getElementById('mash-time'),
+    mashBar: document.getElementById('mash-bar'),
+    btnMashPush: document.getElementById('btn-mash-push'),
+    overlayCompare: document.getElementById('overlay-compare'),
+    compareIntro: document.getElementById('compare-intro'),
+    compareStage: document.getElementById('compare-stage'),
+    compareHint: document.getElementById('compare-hint'),
+    compareProgress: document.getElementById('compare-progress'),
+    compareTime: document.getElementById('compare-time'),
+    compareLeft: document.getElementById('compare-left'),
+    compareRight: document.getElementById('compare-right'),
+    compareStatus: document.getElementById('compare-status'),
+    btnCompareStart: document.getElementById('btn-compare-start'),
+    compareBtns: Array.from(document.querySelectorAll('#overlay-compare .compare-btn')),
+    overlayFlash: document.getElementById('overlay-flash'),
+    flashIntro: document.getElementById('flash-intro'),
+    flashStage: document.getElementById('flash-stage'),
+    flashHint: document.getElementById('flash-hint'),
+    flashTimerBar: document.getElementById('flash-timer-bar'),
+    flashStatus: document.getElementById('flash-status'),
+    btnFlashStart: document.getElementById('btn-flash-start'),
+    flashSlots: Array.from(document.querySelectorAll('#flash-slots .flash-slot')),
+    flashBtns: Array.from(document.querySelectorAll('#flash-pad .flash-btn')),
+    overlaySpot: document.getElementById('overlay-spot'),
+    spotIntro: document.getElementById('spot-intro'),
+    spotStage: document.getElementById('spot-stage'),
+    spotHint: document.getElementById('spot-hint'),
+    spotTime: document.getElementById('spot-time'),
+    spotStatus: document.getElementById('spot-status'),
+    btnSpotStart: document.getElementById('btn-spot-start'),
+    spotItems: Array.from(document.querySelectorAll('#spot-grid .spot-item')),
+    overlayWhack: document.getElementById('overlay-whack'),
+    whackIntro: document.getElementById('whack-intro'),
+    whackStage: document.getElementById('whack-stage'),
+    whackHint: document.getElementById('whack-hint'),
+    whackHits: document.getElementById('whack-hits'),
+    whackTime: document.getElementById('whack-time'),
+    whackStatus: document.getElementById('whack-status'),
+    btnWhackStart: document.getElementById('btn-whack-start'),
+    whackHoles: Array.from(document.querySelectorAll('#whack-grid .whack-hole')),
+    overlayShell: document.getElementById('overlay-shell'),
+    shellIntro: document.getElementById('shell-intro'),
+    shellStage: document.getElementById('shell-stage'),
+    shellHint: document.getElementById('shell-hint'),
+    shellStatus: document.getElementById('shell-status'),
+    btnShellStart: document.getElementById('btn-shell-start'),
+    shellCups: [
+      document.getElementById('shell-cup-0'),
+      document.getElementById('shell-cup-1'),
+      document.getElementById('shell-cup-2'),
+    ],
+    btnDebugQuiz: document.getElementById('btn-debug-quiz'),
+    overlayQuickdraw: document.getElementById('overlay-quickdraw'),
+    qdIntro: document.getElementById('qd-intro'),
+    qdStage: document.getElementById('qd-stage'),
+    btnQdStart: document.getElementById('btn-qd-start'),
+    qdPlayerImg: document.getElementById('qd-player-img'),
+    qdSignal: document.getElementById('qd-signal'),
+    qdStatus: document.getElementById('qd-status'),
+    qdTime: document.getElementById('qd-time'),
   };
 
   const Game = {
@@ -2249,12 +2655,259 @@
         });
       }
 
+      if (ui.btnDebugJanken) {
+        ui.btnDebugJanken.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(0, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startJankenMiniGame();
+        });
+      }
+
+      if (ui.btnDebugQuickdraw) {
+        ui.btnDebugQuickdraw.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(1, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startQuickDrawMiniGame();
+        });
+      }
+
+      if (ui.btnDebugShell) {
+        ui.btnDebugShell.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(2, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startShellGameMiniGame();
+        });
+      }
+
+      if (ui.btnDebugWhack) {
+        ui.btnDebugWhack.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(3, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startWhackMiniGame();
+        });
+      }
+
+      if (ui.btnDebugSpot) {
+        ui.btnDebugSpot.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(4, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startSpotFakeMiniGame();
+        });
+      }
+
+      if (ui.btnDebugFlash) {
+        ui.btnDebugFlash.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(5, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startFlashMemoryMiniGame();
+        });
+      }
+
+      if (ui.btnDebugCompare) {
+        ui.btnDebugCompare.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(6, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startCompareMiniGame();
+        });
+      }
+
+      if (ui.btnDebugMash) {
+        ui.btnDebugMash.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(7, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startMashMiniGame();
+        });
+      }
+
+      if (ui.btnDebugRush) {
+        ui.btnDebugRush.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(9, false);
+          }
+          this._miniGameCallback = (result) => this.finishMiniGameBattle(result);
+          this.startStage10Rush((result) => this.finishMiniGameBattle(result));
+        });
+      }
+
+      if (ui.btnMashPush) {
+        ui.btnMashPush.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          AudioFX.unlock();
+          this.tapMashPush();
+        });
+      }
+
+      if (ui.btnCompareStart) {
+        ui.btnCompareStart.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.beginCompareGame();
+        });
+      }
+
+      if (ui.compareBtns && ui.compareBtns.length > 0) {
+        ui.compareBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            AudioFX.unlock();
+            this.answerCompare(btn.dataset.ans);
+          });
+        });
+      }
+
+      if (ui.btnFlashStart) {
+        ui.btnFlashStart.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.beginFlashMemory();
+        });
+      }
+
+      if (ui.flashBtns && ui.flashBtns.length > 0) {
+        ui.flashBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            AudioFX.unlock();
+            this.pressFlashSymbol(Number(btn.dataset.sym));
+          });
+        });
+      }
+
+      if (ui.btnSpotStart) {
+        ui.btnSpotStart.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.beginSpotFakeGame();
+        });
+      }
+
+      if (ui.spotItems && ui.spotItems.length > 0) {
+        ui.spotItems.forEach((btn, idx) => {
+          btn.addEventListener('click', () => {
+            AudioFX.unlock();
+            this.pickSpotFakeItem(idx);
+          });
+        });
+      }
+
+      if (ui.btnWhackStart) {
+        ui.btnWhackStart.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.beginWhackGame();
+        });
+      }
+
+      if (ui.whackHoles && ui.whackHoles.length > 0) {
+        ui.whackHoles.forEach((btn, idx) => {
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            AudioFX.unlock();
+            this.tapWhackHole(idx);
+          });
+        });
+      }
+
+      if (ui.btnShellStart) {
+        ui.btnShellStart.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.beginShellShuffle();
+        });
+      }
+
+      if (ui.shellCups && ui.shellCups.length === 3) {
+        ui.shellCups.forEach((el, cupId) => {
+          if (!el) return;
+          el.addEventListener('click', () => {
+            AudioFX.unlock();
+            this.pickShellCup(cupId);
+          });
+        });
+      }
+
+      if (ui.btnQdStart) {
+        ui.btnQdStart.addEventListener('click', (e) => {
+          e.stopPropagation();
+          AudioFX.unlock();
+          this.beginQuickDrawDuel();
+        });
+      }
+
+      if (ui.qdStage) {
+        ui.qdStage.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          AudioFX.unlock();
+          this.triggerQuickDrawStrike();
+        });
+      }
+
+      if (ui.btnDebugCutin) {
+        ui.btnDebugCutin.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(this.currentStageIndex, false);
+          }
+          this.startQuizBattle();
+        });
+      }
+
+      if (ui.btnDebugQuiz) {
+        ui.btnDebugQuiz.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
+            this.loadStage(this.currentStageIndex, false);
+          }
+          this.enterQuizBattle();
+        });
+      }
+
       if (ui.overlayCutin) {
         ui.overlayCutin.addEventListener('click', () => {
           if (this.mode === 'cutin') {
             AudioFX.unlock();
-            this.enterQuizBattle();
+            this.advanceCutinDialogue();
           }
+        });
+      }
+
+      if (ui.jankenButtons && ui.jankenButtons.length > 0) {
+        ui.jankenButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (this.mode !== 'minigame') return;
+            AudioFX.unlock();
+            const hand = Number(btn.dataset.hand);
+            this.playJankenHand(hand);
+          });
         });
       }
 
@@ -2336,6 +2989,105 @@
       showStep();
     },
 
+    cancelResultSequence() {
+      if (this._resultRaf) {
+        cancelAnimationFrame(this._resultRaf);
+        this._resultRaf = null;
+      }
+      if (this._resultTimer) {
+        clearTimeout(this._resultTimer);
+        this._resultTimer = null;
+      }
+    },
+
+    formatStageTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const ds = Math.floor((sec % 1) * 10);
+      return `${m}:${String(s).padStart(2, '0')}.${ds}`;
+    },
+
+    calcStageRank(timeSec, stageScore, defeated, damage) {
+      let pts = 0;
+      pts += timeSec <= 35 ? 30 : timeSec <= 55 ? 24 : timeSec <= 80 ? 18 : timeSec <= 110 ? 12 : 6;
+      pts += stageScore >= 3000 ? 30 : stageScore >= 2200 ? 24 : stageScore >= 1500 ? 18 : stageScore >= 800 ? 12 : 6;
+      pts += defeated >= 8 ? 20 : defeated >= 5 ? 15 : defeated >= 3 ? 10 : 5;
+      pts += damage === 0 ? 25 : damage === 1 ? 18 : damage === 2 ? 12 : damage === 3 ? 6 : 0;
+      if (pts >= 90) return 'S';
+      if (pts >= 74) return 'A';
+      if (pts >= 58) return 'B';
+      if (pts >= 42) return 'C';
+      return 'D';
+    },
+
+    startClearResultSequence() {
+      this.cancelResultSequence();
+      const targetTime = this.stageTime || 0;
+      const targetScore = Math.max(0, this.score - (this.stageStartScore || 0));
+      const targetDefeated = this.stageDefeated || 0;
+      const targetDamage = this.stageDamage || 0;
+      const rank = this.calcStageRank(targetTime, targetScore, targetDefeated, targetDamage);
+
+      ui.resTime.textContent = '0:00.0';
+      ui.resScore.textContent = '0';
+      ui.resDefeated.textContent = '0';
+      ui.resDamage.textContent = '0';
+      ui.btnClearNext.disabled = true;
+      ui.resRankBadge.className = 'result-rank-badge hidden';
+      ui.resRankLetter.textContent = rank;
+
+      const rows = [
+        { row: ui.resRowTime,     el: ui.resTime,     target: targetTime,     dur: 620, fmt: (v) => this.formatStageTime(v) },
+        { row: ui.resRowScore,    el: ui.resScore,    target: targetScore,    dur: 650, fmt: (v) => `${Math.round(v)}` },
+        { row: ui.resRowDefeated, el: ui.resDefeated, target: targetDefeated, dur: 480, fmt: (v) => `${Math.round(v)}` },
+        { row: ui.resRowDamage,   el: ui.resDamage,   target: targetDamage,   dur: 420, fmt: (v) => `${Math.round(v)}` },
+      ];
+      for (const r of rows) r.row.classList.remove('is-active', 'is-done');
+
+      let idx = 0;
+      const runNext = () => {
+        if (this.mode !== 'clear') return;
+        if (idx >= rows.length) {
+          this._resultTimer = setTimeout(() => {
+            if (this.mode !== 'clear') return;
+            ui.resRankBadge.className = `result-rank-badge rank-${rank} is-show`;
+            AudioFX.play(rank === 'S' ? 'oneup' : 'clear');
+            this._resultTimer = setTimeout(() => {
+              if (this.mode !== 'clear') return;
+              ui.btnClearNext.disabled = false;
+              ui.btnClearNext.focus();
+            }, 380);
+          }, 260);
+          return;
+        }
+        const item = rows[idx];
+        item.row.classList.add('is-active');
+        const start = performance.now();
+        let lastTick = 0;
+        const tick = (now) => {
+          if (this.mode !== 'clear') return;
+          const t = Math.min(1, (now - start) / item.dur);
+          const eased = 1 - Math.pow(1 - t, 2);
+          item.el.textContent = item.fmt(item.target * eased);
+          if (item.target > 0 && now - lastTick > 55) {
+            lastTick = now;
+            AudioFX.tone(720 + idx * 90 + t * 240, 620, 0.025, 'triangle', 0.02);
+          }
+          if (t < 1) {
+            this._resultRaf = requestAnimationFrame(tick);
+          } else {
+            item.el.textContent = item.fmt(item.target);
+            item.row.classList.remove('is-active');
+            item.row.classList.add('is-done');
+            idx += 1;
+            this._resultTimer = setTimeout(runNext, 160);
+          }
+        };
+        this._resultRaf = requestAnimationFrame(tick);
+      };
+      this._resultTimer = setTimeout(runNext, 240);
+    },
+
     advanceAfterClear() {
       if (this.currentStageIndex < STAGES.length - 1) {
         this.currentStageIndex += 1;
@@ -2388,9 +3140,24 @@
         return;
       }
 
+      if (this.mode === 'mash') {
+        if (action === 'pause' || action === 'jump' || action === 'action') {
+          this.tapMashPush();
+        }
+        return;
+      }
+
+      if (this.mode === 'quickdraw') {
+        if (action === 'pause' || action === 'jump') {
+          if (this._qdState === 'intro') this.beginQuickDrawDuel();
+          else this.triggerQuickDrawStrike();
+        }
+        return;
+      }
+
       if (this.mode === 'cutin') {
         if (action === 'pause' || action === 'jump') {
-          this.enterQuizBattle();
+          this.advanceCutinDialogue();
         }
         return;
       }
@@ -2431,22 +3198,46 @@
 
     setMode(newMode) {
       this.mode = newMode;
+      if (newMode === 'title' || newMode === 'gameover' || newMode === 'dying') {
+        AudioFX.pauseBGM();
+      } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'cutin' ||
+        newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
+        newMode === 'whack' || newMode === 'spot' || newMode === 'flash' ||
+        newMode === 'compare' || newMode === 'mash' || newMode === 'quiz_battle') {
+        AudioFX.playStageBGM(this.stage ? this.stage.id : 1);
+      }
       ui.body.classList.toggle('state-title', newMode === 'title');
       ui.body.classList.toggle('state-charselect', newMode === 'charSelect');
       ui.body.classList.toggle('state-stageselect', newMode === 'stageSelect');
       ui.body.classList.toggle('state-cutin', newMode === 'cutin');
-      ui.body.classList.toggle('state-quiz-battle', newMode === 'quiz_battle');
+      ui.body.classList.toggle('state-quiz-battle', newMode === 'quiz_battle' || newMode === 'mash');
       ui.body.classList.toggle('state-ending', newMode === 'ending');
       ui.overlayTitle.classList.toggle('hidden', newMode !== 'title');
+      if (newMode === 'title') {
+        // タイトル表示のたびに背景フェードイン＋ロゴ落下バウンドを再生
+        ui.overlayTitle.classList.remove('is-entering');
+        void ui.overlayTitle.offsetWidth;
+        ui.overlayTitle.classList.add('is-entering');
+      }
       ui.overlayCharSelect.classList.toggle('hidden', newMode !== 'charSelect');
       ui.overlayStageSelect.classList.toggle('hidden', newMode !== 'stageSelect');
       if (ui.overlayCountdown) ui.overlayCountdown.classList.toggle('hidden', newMode !== 'countdown');
       if (ui.overlayTransform) ui.overlayTransform.classList.toggle('hidden', newMode !== 'transform');
       if (ui.overlayEnding) ui.overlayEnding.classList.toggle('hidden', newMode !== 'ending');
       if (ui.overlayCutin) ui.overlayCutin.classList.toggle('hidden', newMode !== 'cutin');
-      ui.overlayQuiz.classList.toggle('hidden', newMode !== 'quiz_battle');
+      if (ui.overlayJanken) ui.overlayJanken.classList.toggle('hidden', newMode !== 'minigame');
+      if (ui.overlayQuickdraw) ui.overlayQuickdraw.classList.toggle('hidden', newMode !== 'quickdraw');
+      if (ui.overlayShell) ui.overlayShell.classList.toggle('hidden', newMode !== 'shell');
+      if (ui.overlayWhack) ui.overlayWhack.classList.toggle('hidden', newMode !== 'whack');
+      if (ui.overlaySpot) ui.overlaySpot.classList.toggle('hidden', newMode !== 'spot');
+      if (ui.overlayFlash) ui.overlayFlash.classList.toggle('hidden', newMode !== 'flash');
+      if (ui.overlayCompare) ui.overlayCompare.classList.toggle('hidden', newMode !== 'compare');
+      ui.overlayQuiz.classList.toggle('hidden', newMode !== 'quiz_battle' && newMode !== 'mash');
+      if (ui.quizUiWrap) ui.quizUiWrap.classList.toggle('hidden', newMode === 'mash');
+      if (ui.mashPanel) ui.mashPanel.classList.toggle('hidden', newMode !== 'mash');
       ui.overlayPause.classList.toggle('hidden', newMode !== 'paused');
       ui.overlayClear.classList.toggle('hidden', newMode !== 'clear');
+      if (newMode !== 'clear') this.cancelResultSequence();
       ui.overlayGameover.classList.toggle('hidden', newMode !== 'gameover');
       ui.btnPause.classList.toggle('hidden', newMode !== 'playing' && newMode !== 'paused');
       ui.btnSound.textContent = AudioFX.enabled ? '音 ON' : '音 OFF';
@@ -2460,9 +3251,10 @@
       } else if (newMode === 'clear') {
         const isFinal = this.currentStageIndex === STAGES.length - 1;
         ui.clearKicker.textContent = isFinal ? 'ALL STAGES CLEAR!' : `STAGE ${this.stage.id} CLEAR!`;
-        ui.clearTitle.textContent = isFinal ? '全ステージ制覇！' : `${this.stage.name} クリア！`;
-        ui.btnClearNext.textContent = isFinal ? 'はじめから' : 'つぎのステージへ';
-        ui.clearSummary.textContent = `${CONFIG.CHARACTERS[this.selectedChar].name} | コイン ${this.collectedCoins}/${this.stage.coins.length} | SCORE ${this.score}`;
+        ui.clearTitle.textContent = isFinal ? '全ステージ制覇！' : `ステージ${this.stage.id} リザルト`;
+        ui.btnClearNext.textContent = isFinal ? 'はじめから' : 'OK';
+        ui.clearSummary.textContent = `${CONFIG.CHARACTERS[this.selectedChar].name} | コイン ${this.collectedCoins}/${this.stage.coins.length} | 合計スコア ${this.score}`;
+        this.startClearResultSequence();
       } else if (newMode === 'gameover') {
         ui.gameoverSummary.textContent = `STAGE ${this.stage.id} ${this.stage.name} | SCORE ${this.score}`;
       }
@@ -2484,37 +3276,47 @@
       AudioFX.stopSpeech();
       this.stage = buildStageInstance(stageIndex);
       this.collectedCoins = 0;
+      this.stageTime = 0;
+      this.stageStartScore = this.score;
+      this.stageDefeated = 0;
+      this.stageDamage = 0;
       this.projectiles = [];
+      this.dashAfterimages = [];
       this.particles = [];
       this.popups = [];
+      this.hudFlyers = [];
       this.hitstopTimer = 0;
       this.shakeTimer = 0;
 
       const prevWeapon = this.player ? this.player.weaponIndex : 0;
+      const startGroundY = this.findGroundYAt(this.stage.spawn.x + 7, this.stage.spawn.y + 24);
       this.player = {
         charId: this.selectedChar,
         weaponIndex: resetWeapon ? 0 : prevWeapon,
         x: this.stage.spawn.x,
-        y: this.stage.spawn.y,
+        y: startGroundY - 24,
         w: 14,
         h: 24,
         vx: 0,
         vy: 0,
         facing: 1,
-        grounded: false,
+        grounded: true,
         coyoteTimer: 0,
         jumpBufferTimer: 0,
         attackTimer: 0,
         attackCooldown: 0,
+        dashTimer: 0,
+        dashDir: 1,
+        dashAfterimageCd: 0,
         activeMeleeWeapon: null,
         meleeHitSet: new Set(),
         invincibleTimer: 0,
         starTimer: 0,
         isTransformed: false,
-        hp: CONFIG.PHYSICS.MAX_HP,
+        hp: CONFIG.PHYSICS.INITIAL_HP,
         maxHp: CONFIG.PHYSICS.MAX_HP,
         animTime: 0,
-        wasGrounded: false,
+        wasGrounded: true,
       };
       this.camera.x = 0;
       this.camera.y = 0;
@@ -2524,22 +3326,43 @@
       this.enemyProjectiles = [];
     },
 
+    findGroundYAt(x, refY = 224) {
+      let bestY = null;
+      let bestDist = Infinity;
+      for (const s of this.stage.solids) {
+        if (x >= s.x && x <= s.x + s.w && (s.kind === 'ground' || s.kind === 'brick')) {
+          const d = Math.abs(s.y - refY);
+          if (d < bestDist) {
+            bestDist = d;
+            bestY = s.y;
+          }
+        }
+      }
+      return bestY !== null ? bestY : refY;
+    },
+
     respawnAtCheckpointOrStart() {
       const p = this.player;
       const cp = this.stage.checkpoint;
       const rx = cp && cp.reached ? cp.x : this.stage.spawn.x;
-      const ry = cp && cp.reached ? cp.y : this.stage.spawn.y;
+      const refY = cp && cp.reached ? cp.y + 54 : this.stage.spawn.y + p.h;
+      const ry = this.findGroundYAt(rx + p.w / 2, refY) - p.h;
       p.x = rx;
       p.y = ry;
       p.vx = 0;
       p.vy = 0;
       p.facing = 1;
       p.grounded = true;
+      p.wasGrounded = true;
+      p.weaponIndex = 0;
+      p.activeMeleeWeapon = null;
       p.attackTimer = 0;
-      p.hp = p.maxHp;
+      p.hp = CONFIG.PHYSICS.INITIAL_HP;
       p.invincibleTimer = 0.65; // 復活後の短い点滅猶予（ダメージモーションは出さない）
       p.starTimer = 0;
       p.isTransformed = false;
+      p.dashTimer = 0;
+      this.dashAfterimages = [];
       this.projectiles = [];
       if (this.activeArena) {
         this.activeArena.active = false;
@@ -2588,6 +3411,204 @@
       });
     },
 
+    triggerHudPop(el) {
+      if (!el) return;
+      el.classList.remove('hud-pop');
+      void el.offsetWidth;
+      el.classList.add('hud-pop');
+    },
+
+    spawnHudFlyer(worldX, worldY, kind) {
+      if (!this.hudFlyers) this.hudFlyers = [];
+      const sx = worldX - this.camera.x;
+      const sy = worldY - this.camera.y;
+      const targets = {
+        coin:       { x: 118, y: 16, el: ui.hudCoins },
+        heal:       { x: 34,  y: 16, el: ui.hudHp },
+        oneup:      { x: 82,  y: 16, el: ui.hudLives },
+        weaponA:    { x: 38,  y: 38, el: ui.hudWeapon },
+        weaponB:    { x: 38,  y: 38, el: ui.hudWeapon },
+        invincible: { x: 34,  y: 16, el: ui.hudHp },
+      };
+      const t = targets[kind] || targets.coin;
+      this.hudFlyers.push({
+        kind,
+        startX: sx,
+        startY: sy,
+        apexX: sx,
+        apexY: sy - 28,
+        x: sx,
+        y: sy,
+        targetX: t.x,
+        targetY: t.y,
+        el: t.el,
+        age: 0,
+        popDur: 0.24,
+        flyDur: 0.36,
+        dur: 0.60,
+        scale: 1,
+      });
+    },
+
+    updateHudFlyers(dt) {
+      if (!this.hudFlyers || this.hudFlyers.length === 0) return;
+      for (let i = this.hudFlyers.length - 1; i >= 0; i--) {
+        const f = this.hudFlyers[i];
+        f.age += dt;
+        if (f.age <= f.popDur) {
+          // 1段階目：真上にピコーン！と勢いよく上がる
+          const t = Math.min(1, f.age / f.popDur);
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          f.x = f.startX;
+          f.y = f.startY + (f.apexY - f.startY) * easeOut;
+          f.scale = 1.0 + Math.sin(t * Math.PI * 0.5) * 0.28;
+        } else {
+          // 2段階目：頂点から左上HUDへ一気に吸収される
+          const t = Math.min(1, (f.age - f.popDur) / f.flyDur);
+          const easeIn = t * t * t;
+          const u = 1 - easeIn;
+          const ctrlX = (f.apexX + f.targetX) * 0.5;
+          const ctrlY = Math.min(f.apexY, f.targetY) - 18;
+          f.x = u * u * f.apexX + 2 * u * easeIn * ctrlX + easeIn * easeIn * f.targetX;
+          f.y = u * u * f.apexY + 2 * u * easeIn * ctrlY + easeIn * easeIn * f.targetY;
+          f.scale = 1.28 - easeIn * 0.60;
+          if (t >= 1) {
+            this.triggerHudPop(f.el);
+            this.hudFlyers.splice(i, 1);
+          }
+        }
+      }
+    },
+
+    drawWeaponIconOnCanvas(targetCtx, weaponId, x, y, scale = 1) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.scale(scale, scale);
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      if (weaponId === 'colorbat') {
+        // カラーバット（赤×黄の光沢＋黒グリップ）
+        targetCtx.strokeStyle = '#0f172a';
+        targetCtx.lineWidth = 4.2;
+        targetCtx.beginPath(); targetCtx.moveTo(-7, 7); targetCtx.lineTo(-2, 2); targetCtx.stroke();
+        targetCtx.strokeStyle = '#7f1d1d';
+        targetCtx.lineWidth = 7.0;
+        targetCtx.beginPath(); targetCtx.moveTo(-3, 3); targetCtx.lineTo(7, -7); targetCtx.stroke();
+        targetCtx.strokeStyle = '#ef4444';
+        targetCtx.lineWidth = 4.8;
+        targetCtx.beginPath(); targetCtx.moveTo(-3, 3); targetCtx.lineTo(7, -7); targetCtx.stroke();
+        targetCtx.strokeStyle = '#fde047';
+        targetCtx.lineWidth = 5.0;
+        targetCtx.lineCap = 'butt';
+        targetCtx.beginPath(); targetCtx.moveTo(1, -1); targetCtx.lineTo(3.2, -3.2); targetCtx.stroke();
+        targetCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath(); targetCtx.moveTo(-1.5, 0.5); targetCtx.lineTo(5.8, -6.8); targetCtx.stroke();
+      } else if (weaponId === 'harisen') {
+        // ハリセン（蛇腹紙扇＋赤い先端＋黄色ハンドル）
+        targetCtx.fillStyle = '#f8fafc';
+        targetCtx.strokeStyle = '#3b2416';
+        targetCtx.lineWidth = 1.7;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-6, 6); targetCtx.lineTo(0, -8); targetCtx.lineTo(8, 0); targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-1, -6.2); targetCtx.lineTo(6.8, 1.5); targetCtx.lineTo(8.3, 0); targetCtx.lineTo(0, -8.2); targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#94a3b8';
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-4.5, 4.5); targetCtx.lineTo(2.8, -3);
+        targetCtx.moveTo(-4.5, 4.5); targetCtx.lineTo(5.2, -1.2);
+        targetCtx.stroke();
+        targetCtx.strokeStyle = '#fde047';
+        targetCtx.lineWidth = 3.6;
+        targetCtx.beginPath(); targetCtx.moveTo(-7.5, 7.5); targetCtx.lineTo(-4.2, 4.2); targetCtx.stroke();
+      } else if (weaponId === 'slingshot') {
+        // パチンコ（Y字フレーム＋黄色ゴム＋鉄球）
+        targetCtx.strokeStyle = '#3d2410';
+        targetCtx.lineWidth = 4.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, 7.5); targetCtx.lineTo(0, 1); targetCtx.lineTo(-5, -6);
+        targetCtx.moveTo(0, 1); targetCtx.lineTo(5, -6);
+        targetCtx.stroke();
+        targetCtx.strokeStyle = '#b07440';
+        targetCtx.lineWidth = 2.4;
+        targetCtx.stroke();
+        targetCtx.strokeStyle = '#facc15';
+        targetCtx.lineWidth = 1.8;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-4.6, -5.2); targetCtx.lineTo(0, -1.5); targetCtx.lineTo(4.6, -5.2);
+        targetCtx.stroke();
+        targetCtx.fillStyle = '#cbd5e1';
+        targetCtx.strokeStyle = '#0f172a';
+        targetCtx.lineWidth = 1.1;
+        targetCtx.beginPath(); targetCtx.arc(0, -1.5, 2.6, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+      }
+      targetCtx.restore();
+    },
+
+    renderHudFlyers() {
+      if (!this.hudFlyers || this.hudFlyers.length === 0) return;
+      for (const f of this.hudFlyers) {
+        const scale = f.scale || 1;
+        const x = Math.round(f.x);
+        const y = Math.round(f.y);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        if (f.kind === 'coin') {
+          // 枠付き・内側が凹んだゴールドコイン
+          ctx.fillStyle = '#5e3308';
+          ctx.beginPath(); ctx.ellipse(0, 0, 5.8, 6.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.ellipse(0, 0, 4.7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath(); ctx.ellipse(0, 0, 3.3, 4.0, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.ellipse(0.35, 0.4, 2.8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-0.5, -2.2, 1.2, 4.2);
+        } else if (f.kind === 'heal') {
+          ctx.beginPath();
+          ctx.moveTo(0, 5.5);
+          ctx.bezierCurveTo(-1, 4.2, -6.5, 1, -6.5, -2.2);
+          ctx.bezierCurveTo(-6.5, -5, -3.5, -6, -1.2, -4.3);
+          ctx.bezierCurveTo(-0.4, -3.8, 0, -3, 0, -2.6);
+          ctx.bezierCurveTo(0, -3, 0.4, -3.8, 1.2, -4.3);
+          ctx.bezierCurveTo(3.5, -6, 6.5, -5, 6.5, -2.2);
+          ctx.bezierCurveTo(6.5, 1, 1, 4.2, 0, 5.5);
+          ctx.closePath();
+          ctx.strokeStyle = '#4c0519'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fb7185'; ctx.fill();
+        } else if (f.kind === 'oneup') {
+          ctx.fillStyle = '#052e16'; ctx.fillRect(-7, -6, 14, 12);
+          ctx.fillStyle = '#4ade80'; ctx.fillRect(-6, -5, 12, 10);
+          ctx.fillStyle = '#052e16'; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('1U', 0, 2.5); ctx.textAlign = 'left';
+        } else if (f.kind === 'invincible') {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
+            const px = Math.cos(ang) * 7; const py = Math.sin(ang) * 7;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            const ang2 = ang + Math.PI / 5;
+            ctx.lineTo(Math.cos(ang2) * 3, Math.sin(ang2) * 3);
+          }
+          ctx.closePath(); ctx.fill();
+        } else {
+          const charDef = CONFIG.CHARACTERS[this.player.charId];
+          const wObj = charDef.weapons[f.kind === 'weaponA' ? 1 : 2];
+          this.drawWeaponIconOnCanvas(ctx, wObj ? wObj.id : 'slingshot', 0, 0, 0.95);
+        }
+        ctx.restore();
+      }
+    },
+
     spawnPopup(x, y, text, color = '#ffe28a') {
       this.popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
     },
@@ -2607,6 +3628,9 @@
         this.fpsSmooth = this.fpsSmooth * 0.9 + instFps * 0.1;
       }
 
+      // 吸収エフェクトはプレイ中・変身中・ヒットストップ中問わず常に更新
+      this.updateHudFlyers(dt);
+
       if (this.mode === 'playing') {
         this.accumulator += dt;
         while (this.accumulator >= CONFIG.FIXED_DT) {
@@ -2616,7 +3640,7 @@
       } else {
         this.time += dt;
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-      if (this.goArrowTimer > 0) this.goArrowTimer = Math.max(0, this.goArrowTimer - dt);
+        if (this.goArrowTimer > 0) this.goArrowTimer = Math.max(0, this.goArrowTimer - dt);
         if (this.mode === 'title' || this.mode === 'charSelect' || this.mode === 'stageSelect') {
           this.camera.x = Math.sin(this.time * 0.16) * 80 + 90;
         } else if (this.mode === 'dying') {
@@ -2684,9 +3708,9 @@
         c.imageSmoothingEnabled = false;
         c.clearRect(0, 0, cv.width, cv.height);
         drawCharacterSprite(c, charId, {
-          x: cv.width / 2, y: cv.height - 2, facing: 1, grounded: true,
+          x: cv.width / 2, y: cv.height - 6, facing: 1, grounded: true,
           vx: this.selectedChar === charId ? 80 : 0,
-          animTime: this.time * 1.1, scale: 0.68, time: this.time,
+          animTime: this.time * 1.1, scale: 1.65, time: this.time,
         });
       };
       drawOne(ui.previewBoy, 'boy');
@@ -2696,12 +3720,14 @@
     step(dt) {
       Input.update();
       this.time += dt;
+      this.stageTime = (this.stageTime || 0) + dt;
 
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       if (this.goArrowTimer > 0) this.goArrowTimer = Math.max(0, this.goArrowTimer - dt);
 
       const p = this.player;
       AudioFX.updateInvincibleBGM(dt, p.starTimer > 0);
+      AudioFX.syncBGMForState(p.starTimer > 0);
 
       if (this.hitstopTimer > 0) {
         this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
@@ -2718,7 +3744,7 @@
         p.starTimer = Math.max(0, p.starTimer - dt);
         if (p.starTimer <= 0) {
           p.isTransformed = false;
-          this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, p.charId === 'boy' ? '#ffe066' : '#ff9ee0', 10, 75);
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, p.charId === 'boy' ? '#ffe066' : '#60a5fa', 10, 75);
         }
       }
 
@@ -2727,14 +3753,39 @@
 
       if (Input.pressed('action') && p.attackCooldown <= 0) this.fireWeapon();
 
-      const speedMult = p.starTimer > 0 ? 1.18 : 1.0;
-      const targetSpeed = moveDir * (p.attackTimer > 0 && p.activeMeleeWeapon ? P.DASH_SPEED : P.MOVE_SPEED) * speedMult;
-      const accel = p.grounded
-        ? (moveDir !== 0 ? P.GROUND_ACCEL : P.GROUND_DECEL)
-        : (moveDir !== 0 ? P.AIR_ACCEL : P.AIR_DECEL);
+      // 変身中の残像ダッシュ更新（壱織）
+      if (!this.dashAfterimages) this.dashAfterimages = [];
+      for (let i = this.dashAfterimages.length - 1; i >= 0; i--) {
+        this.dashAfterimages[i].life -= dt;
+        if (this.dashAfterimages[i].life <= 0) this.dashAfterimages.splice(i, 1);
+      }
 
-      if (p.vx < targetSpeed) p.vx = Math.min(targetSpeed, p.vx + accel * dt);
-      else if (p.vx > targetSpeed) p.vx = Math.max(targetSpeed, p.vx - accel * dt);
+      if (p.dashTimer > 0) {
+        p.dashTimer = Math.max(0, p.dashTimer - dt);
+        p.vx = p.dashDir * 310;
+        p.vy = Math.min(p.vy, 0);
+        p.dashAfterimageCd = (p.dashAfterimageCd || 0) - dt;
+        if (p.dashAfterimageCd <= 0) {
+          p.dashAfterimageCd = 0.032;
+          this.dashAfterimages.push({
+            x: p.x + p.w / 2,
+            y: p.y + p.h,
+            facing: p.dashDir,
+            grounded: p.grounded,
+            life: 0.26,
+            maxLife: 0.26,
+          });
+        }
+      } else {
+        const speedMult = p.starTimer > 0 ? 1.18 : 1.0;
+        const targetSpeed = moveDir * (p.attackTimer > 0 && p.activeMeleeWeapon ? P.DASH_SPEED : P.MOVE_SPEED) * speedMult;
+        const accel = p.grounded
+          ? (moveDir !== 0 ? P.GROUND_ACCEL : P.GROUND_DECEL)
+          : (moveDir !== 0 ? P.AIR_ACCEL : P.AIR_DECEL);
+
+        if (p.vx < targetSpeed) p.vx = Math.min(targetSpeed, p.vx + accel * dt);
+        else if (p.vx > targetSpeed) p.vx = Math.max(targetSpeed, p.vx - accel * dt);
+      }
 
       if (Input.pressed('jump')) p.jumpBufferTimer = P.JUMP_BUFFER_TIME;
       if (p.jumpBufferTimer > 0 && (p.grounded || p.coyoteTimer > 0)) {
@@ -2850,7 +3901,7 @@
       if (p.isTransformed && p.starTimer > 0 && Math.random() < 0.55) {
         const sparkCol = p.charId === 'boy'
           ? (Math.random() > 0.45 ? '#ffe033' : '#7ae7ff')
-          : (Math.random() > 0.45 ? '#ff9ee0' : '#fff5a6');
+          : (Math.random() > 0.45 ? '#60a5fa' : '#e0f2fe');
         this.spawnParticles(p.x + (Math.random() - 0.1) * (p.w + 8), p.y + Math.random() * p.h, sparkCol, 1, 45);
       }
 
@@ -2876,6 +3927,7 @@
           c.collected = true;
           this.collectedCoins += 1;
           this.score += 100;
+          this.spawnHudFlyer(c.x, c.y, 'coin');
           AudioFX.play('coin');
           this.spawnParticles(c.x, c.y, '#ffe985', 6, 65);
         }
@@ -2893,7 +3945,7 @@
         mb.phase += dt * 5;
         if (mb.hitFlash > 0) mb.hitFlash -= dt;
         const dist = Math.abs((p.x + p.w / 2) - (mb.x + mb.w / 2));
-        if (dist < 115 && Math.abs(p.y - mb.y) < 120) {
+        if (dist < 56 && Math.abs(p.y - mb.y) < 56) {
           this.startQuizBattle();
           return;
         }
@@ -2903,6 +3955,10 @@
       if (p.attackTimer > 0 && p.activeMeleeWeapon) {
         meleeBox = p.activeMeleeWeapon === 'stick'
           ? { x: p.facing === 1 ? p.x + p.w - 2 : p.x - 26, y: p.y + 2, w: 28, h: p.h - 2 }
+          : p.activeMeleeWeapon === 'colorbat'
+          ? { x: p.facing === 1 ? p.x + p.w - 4 : p.x - 34, y: p.y - 4, w: 38, h: p.h + 4 }
+          : p.activeMeleeWeapon === 'harisen'
+          ? { x: p.facing === 1 ? p.x + p.w - 4 : p.x - 36, y: p.y - 10, w: 40, h: p.h + 10 }
           : { x: p.facing === 1 ? p.x + p.w - 6 : p.x - 32, y: p.y - 12, w: 38, h: p.h + 12 };
       }
 
@@ -2916,7 +3972,10 @@
       if (this.aabb(p.x, p.y, p.w, p.h, g.x, g.y, g.w, g.h)) {
         const aliveBoss = this.stage.enemies.find((e) => e.boss && e.alive);
         if (aliveBoss) {
-          this.spawnPopup(g.x + g.w / 2, g.y - 8, '中ボスを倒そう!', '#ff8598');
+          if (!g.bossHintShown) {
+            g.bossHintShown = true;
+            this.spawnPopup(g.x + g.w / 2, g.y - 8, '中ボスを倒そう!', '#ff8598');
+          }
         } else {
           this.score += 500 + this.stage.id * 100;
           AudioFX.updateInvincibleBGM(0, false);
@@ -2977,7 +4036,7 @@
             ar.waveIndex = 0;
             this.spawnArenaWave(ar);
             AudioFX.play('arenaLock');
-            this.triggerShake(0.18, 3.0);
+            this.showWaveCutin(`WAVE 1 / ${ar.waves.length} START!`);
             this.spawnPopup(p.x + p.w / 2, p.y - 16, `${ar.label} 開始!`, '#ff6b7a');
           }
           continue;
@@ -2989,6 +4048,7 @@
           if (ar.waveIndex < ar.waves.length) {
             this.spawnArenaWave(ar);
             AudioFX.play('item');
+            this.showWaveCutin(`WAVE ${ar.waveIndex + 1} / ${ar.waves.length}!`);
             this.spawnPopup((ar.leftX + ar.rightX) / 2, 118, `WAVE ${ar.waveIndex + 1} / ${ar.waves.length}!`, '#ffe066');
           } else {
             ar.cleared = true;
@@ -3000,6 +4060,20 @@
           }
         }
       }
+    },
+
+    showWaveCutin(text) {
+      if (!ui.waveCutin || !ui.waveCutinText) return;
+      if (this._waveCutinTimer) clearTimeout(this._waveCutinTimer);
+      ui.waveCutinText.textContent = text;
+      ui.waveCutin.classList.remove('hidden', 'is-playing');
+      void ui.waveCutin.offsetWidth;
+      ui.waveCutin.classList.add('is-playing');
+      this._waveCutinTimer = setTimeout(() => {
+        ui.waveCutin.classList.add('hidden');
+        ui.waveCutin.classList.remove('is-playing');
+        this._waveCutinTimer = null;
+      }, 1200);
     },
 
     spawnArenaWave(arena) {
@@ -3026,7 +4100,6 @@
       if (bl.kind === 'brick') {
         bl.broken = true;
         AudioFX.play('breakWall');
-        this.triggerShake(0.10, 2.2);
         this.spawnParticles(bl.x + bl.w / 2, bl.y + bl.h / 2, '#c87544', 10, 105);
         return;
       }
@@ -3150,7 +4223,6 @@
         bw.broken = true;
         this.score += superBreak ? 300 : 150;
         AudioFX.play('breakWall');
-        this.triggerShake(superBreak ? 0.22 : 0.14, superBreak ? 4.0 : 2.5);
         this.hitstopTimer = superBreak ? 0.04 : 0.025;
         this.spawnParticles(bw.x + bw.w / 2, bw.y + bw.h / 2, '#d4a373', superBreak ? 18 : 12, 125);
         // ボーナスアイテムを出現
@@ -3199,20 +4271,1216 @@
       if (this.quiz.timerId) { clearTimeout(this.quiz.timerId); this.quiz.timerId = null; }
       if (this.quiz.cutinTimerId) { clearTimeout(this.quiz.cutinTimerId); this.quiz.cutinTimerId = null; }
 
-      // カットイン表示
+      // 会話カットイン表示（一度負けた後は再戦セリフへ切替）
+      const lostBefore = !!(this.miniBossLostStages && this.miniBossLostStages[this.stage.id]);
+      this.quiz.cutinLines = (lostBefore && Array.isArray(mb.retryLines) && mb.retryLines.length > 0)
+        ? mb.retryLines
+        : (Array.isArray(mb.lines) && mb.lines.length > 0 ? mb.lines : [mb.line || 'クイズで勝負だ！']);
+      this.quiz.cutinLineIdx = 0;
+
+      if (ui.cutinPlayerImg) {
+        ui.cutinPlayerImg.src = this.selectedChar === 'boy' ? 'assets/pic/boy.png' : 'assets/pic/girl.png';
+        ui.cutinPlayerImg.alt = CONFIG.CHARACTERS[this.selectedChar].name;
+      }
+      if (ui.cutinBossImg) {
+        ui.cutinBossImg.src = mb.portrait || `assets/pic/Stage${this.stage.id}_boss.png`;
+        ui.cutinBossImg.alt = mb.name;
+      }
       if (ui.cutinBossName) ui.cutinBossName.textContent = mb.name;
-      if (ui.cutinBossLine) ui.cutinBossLine.textContent = mb.line || '「クイズで勝負だ！」';
+      this.renderCutinLine();
       AudioFX.play('quizStart');
       this.setMode('cutin');
+    },
 
-      // 1.8秒後に自動で専用バトル画面へ（タップ/Enterで即スキップ可）
-      this.quiz.cutinTimerId = setTimeout(() => {
-        this.quiz.cutinTimerId = null;
-        if (this.mode === 'cutin') this.enterQuizBattle();
-      }, 1800);
+    stopCutinTyping() {
+      if (this._cutinTypeTimer) {
+        clearInterval(this._cutinTypeTimer);
+        this._cutinTypeTimer = null;
+      }
+      this._cutinTyping = false;
+    },
+
+    renderCutinLine() {
+      this.stopCutinTyping();
+      const lines = this.quiz.cutinLines || [''];
+      const idx = this.quiz.cutinLineIdx || 0;
+      const fullText = lines[idx] || '';
+      this._cutinFullText = fullText;
+      this._cutinCharIdx = 0;
+      this._cutinTyping = fullText.length > 0;
+      if (ui.cutinPage) ui.cutinPage.textContent = `${idx + 1} / ${lines.length}`;
+      if (!ui.cutinBossLine) return;
+      ui.cutinBossLine.textContent = '';
+
+      if (!fullText) return;
+      this._cutinTypeTimer = setInterval(() => {
+        if (this.mode !== 'cutin') {
+          this.stopCutinTyping();
+          return;
+        }
+        this._cutinCharIdx += 1;
+        const ch = fullText[this._cutinCharIdx - 1];
+        ui.cutinBossLine.textContent = fullText.slice(0, this._cutinCharIdx);
+        // 空白・句読点以外のときに軽いタイプ音を鳴らす
+        if (ch && !/[\s　、。！？・…]/.test(ch)) {
+          const pitch = 560 + (ch.charCodeAt(0) % 7) * 28;
+          AudioFX.tone(pitch, pitch - 60, 0.028, 'triangle', 0.028);
+        }
+        if (this._cutinCharIdx >= fullText.length) {
+          this.stopCutinTyping();
+        }
+      }, 45);
+    },
+
+    advanceCutinDialogue() {
+      if (this._cutinTyping) {
+        // 文字送り中にタップ/Enterされたら即座に全文表示
+        this.stopCutinTyping();
+        if (ui.cutinBossLine) ui.cutinBossLine.textContent = this._cutinFullText || '';
+        return;
+      }
+      const lines = this.quiz.cutinLines || [];
+      if (this.quiz.cutinLineIdx + 1 < lines.length) {
+        this.quiz.cutinLineIdx += 1;
+        this.renderCutinLine();
+        AudioFX.play('select');
+      } else {
+        // 共通ミニゲーム呼び出し枠（ステージ1はじゃんけん、2〜10は既存クイズバトルへ）
+        const bossId = this.stage.id;
+        this.startMiniGame(bossId, (result) => this.finishMiniGameBattle(result));
+      }
+    },
+
+    /* =====================================================================
+       共通ミニゲーム管理枠（ステージごとのミニゲームを安全に追加可能）
+       ===================================================================== */
+    startMiniGame(bossId, onComplete) {
+      this._miniGameCallback = typeof onComplete === 'function' ? onComplete : null;
+      const miniGameRegistry = {
+        1: () => this.startJankenMiniGame(),
+        2: () => this.startQuickDrawMiniGame(),
+        3: () => this.startShellGameMiniGame(),
+        4: () => this.startWhackMiniGame(),
+        5: () => this.startSpotFakeMiniGame(),
+        6: () => this.startFlashMemoryMiniGame(),
+        7: () => this.startCompareMiniGame(),
+        8: () => this.startMashMiniGame(),
+        9: () => this.enterQuizBattle(),
+        10: () => this.startStage10Rush(onComplete),
+      };
+      const launcher = miniGameRegistry[bossId];
+      if (launcher) {
+        launcher();
+      } else {
+        this.enterQuizBattle();
+      }
+    },
+
+    finishMiniGameBattle(result = { won: false }) {
+      if (this._jankenTimer) {
+        clearTimeout(this._jankenTimer);
+        this._jankenTimer = null;
+      }
+      const p = this.player;
+      const mb = this.stage.miniBoss;
+      // どちらの場合も小ボスの足場に着地した安全な状態で本編へ戻す
+      const safeLeft = (mb && typeof mb.groundLeft === 'number' ? mb.groundLeft : 0) + 12;
+      const safeRight = (mb && typeof mb.groundRight === 'number' ? mb.groundRight : this.stage.width) - p.w - 12;
+      const desiredX = mb ? (mb.x - p.w - 28) : p.x;
+      p.x = safeRight >= safeLeft ? Math.max(safeLeft, Math.min(safeRight, desiredX)) : Math.max(0, desiredX);
+      p.y = (mb ? mb.groundY : p.y + p.h) - p.h;
+      p.vx = 0;
+      p.vy = 0;
+      p.grounded = true;
+      p.coyoteTimer = 0;
+      p.jumpBufferTimer = 0;
+      this.camera.x = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, p.x - CONFIG.VIRTUAL_WIDTH / 2));
+
+      if (result.won && mb) {
+        mb.defeated = true;
+        this.stageDefeated = (this.stageDefeated || 0) + 1;
+        this.score += 1000;
+        AudioFX.play('clear');
+        const roll = Math.random();
+        const dropKind = roll < 0.25 ? 'invincible' : (roll < 0.55 ? 'heal' : 'coin');
+        const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
+        if (dropKind === 'coin') {
+          for (let i = -1; i <= 1; i++) {
+            this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
+          }
+        } else {
+          this.stage.items.push({ kind: dropKind, x: mb.x + mb.w / 2, y: mb.groundY - 22, collected: false, phase: 0 });
+        }
+        this.setMode('playing');
+        this.goArrowTimer = 3.0;
+        this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `勝利! ${dropLabel}!`, '#4ade80');
+      } else {
+        // 敗北時：再戦セリフフラグを立ててダメージ1（HP0なら残機減少）で本編へ戻る
+        if (!this.miniBossLostStages) this.miniBossLostStages = {};
+        this.miniBossLostStages[this.stage.id] = true;
+        p.hp = Math.max(0, p.hp - 1);
+        this.stageDamage = (this.stageDamage || 0) + 1;
+        if (p.hp <= 0) {
+          this.setMode('playing');
+          this.loseLifeOrGameOver();
+        } else {
+          p.invincibleTimer = CONFIG.PHYSICS.HURT_INVINCIBLE_TIME;
+          this.setMode('playing');
+          this.spawnPopup(p.x + p.w / 2, p.y - 12, 'まけちゃった… -1HP', '#fb7185');
+        }
+      }
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ10「クマキング」ランダム3種の連続バトル
+       --------------------------------------------------------------------- */
+    startStage10Rush(finalCallback) {
+      const pool = [
+        { id: 1, name: 'じゃんけん',     run: () => this.startJankenMiniGame() },
+        { id: 2, name: '早押し',         run: () => this.startQuickDrawMiniGame() },
+        { id: 3, name: 'シャッフル当て', run: () => this.startShellGameMiniGame() },
+        { id: 4, name: 'モグラ叩き',     run: () => this.startWhackMiniGame() },
+        { id: 5, name: '間違い探し',     run: () => this.startSpotFakeMiniGame() },
+        { id: 6, name: '記憶クイズ',     run: () => this.startFlashMemoryMiniGame() },
+        { id: 7, name: '大小当て',       run: () => this.startCompareMiniGame() },
+        { id: 8, name: '連打バトル',     run: () => this.startMashMiniGame() },
+      ];
+      // 重複なしでランダム3種を抽選
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      this._rushQueue = pool.slice(0, 3);
+      this._rushIndex = 0;
+      this._rushFinalCb = typeof finalCallback === 'function' ? finalCallback : (r) => this.finishMiniGameBattle(r);
+      this.runNextRushRound();
+    },
+
+    runNextRushRound() {
+      const item = this._rushQueue && this._rushQueue[this._rushIndex];
+      if (!item) {
+        const cb = this._rushFinalCb;
+        this._rushFinalCb = null;
+        this._rushQueue = null;
+        if (cb) cb({ won: true });
+        return;
+      }
+      const roundNum = this._rushIndex + 1;
+      const total = this._rushQueue.length;
+      const label = roundNum === total ? `最終戦 ${roundNum}/${total}：${item.name}` : `第${roundNum}戦 ${roundNum}/${total}：${item.name}`;
+      this.showWaveCutin(label);
+      AudioFX.play('quizStart');
+
+      this._miniGameCallback = (result) => {
+        if (!result || !result.won) {
+          const cb = this._rushFinalCb;
+          this._rushFinalCb = null;
+          this._rushQueue = null;
+          if (cb) cb({ won: false });
+          return;
+        }
+        this._rushIndex += 1;
+        this.runNextRushRound();
+      };
+      item.run();
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ8「暴れイノシシ」連打バトル（クイズバトル画面を流用）
+       --------------------------------------------------------------------- */
+    clearMashTimers() {
+      if (this._mashTickTimer) { clearInterval(this._mashTickTimer); this._mashTickTimer = null; }
+      if (this._mashEndTimer) { clearTimeout(this._mashEndTimer); this._mashEndTimer = null; }
+    },
+
+    startMashMiniGame() {
+      this.stopCutinTyping();
+      this.clearMashTimers();
+      this._mashActive = true;
+      this._mashPower = 38; // 0: ボス勝利, 100: プレイヤー勝利
+      this._mashTimeLeft = 10.0;
+      const mb = this.stage.miniBoss;
+      if (ui.battlePlayerName) ui.battlePlayerName.textContent = CONFIG.CHARACTERS[this.selectedChar].name;
+      if (ui.quizBossName && mb) ui.quizBossName.textContent = mb.name;
+      if (ui.quizProgress) ui.quizProgress.textContent = '連打勝負！';
+      if (ui.battleBossBar) ui.battleBossBar.style.width = '100%';
+      if (ui.mashBar) ui.mashBar.style.width = `${this._mashPower}%`;
+      if (ui.mashTime) ui.mashTime.textContent = `残り：${this._mashTimeLeft.toFixed(1)}s`;
+      if (ui.mashStatus) {
+        ui.mashStatus.textContent = 'ボタン連打で押し返せ！！';
+        ui.mashStatus.className = 'mash-status';
+      }
+      if (ui.btnMashPush) ui.btnMashPush.disabled = false;
+      this.quiz.playerAttackAnim = 0;
+      this.quiz.bossAttackAnim = 0;
+      this.quiz.arenaShake = 0;
+      this.quiz.particles = [];
+      this.setMode('mash');
+      this.renderBattleArena();
+
+      this._mashTickTimer = setInterval(() => {
+        if (this.mode !== 'mash' || !this._mashActive) {
+          this.clearMashTimers();
+          return;
+        }
+        const dt = 0.05;
+        this._mashTimeLeft = Math.max(0, this._mashTimeLeft - dt);
+        // 暴れイノシシの突進押し戻し（強め）
+        this._mashPower = Math.max(0, this._mashPower - 26 * dt);
+        if (ui.mashBar) ui.mashBar.style.width = `${this._mashPower.toFixed(1)}%`;
+        if (ui.mashTime) ui.mashTime.textContent = `残り：${this._mashTimeLeft.toFixed(1)}s`;
+        if (ui.battleBossBar) ui.battleBossBar.style.width = `${Math.max(0, 100 - this._mashPower).toFixed(1)}%`;
+        if (this.quiz.playerAttackAnim > 0) this.quiz.playerAttackAnim = Math.max(0, this.quiz.playerAttackAnim - dt);
+        if (this.quiz.bossAttackAnim > 0) this.quiz.bossAttackAnim = Math.max(0, this.quiz.bossAttackAnim - dt);
+        if (this.quiz.arenaShake > 0) this.quiz.arenaShake = Math.max(0, this.quiz.arenaShake - dt);
+        this.renderBattleArena();
+
+        if (this._mashPower <= 0 || this._mashTimeLeft <= 0) {
+          this.finishMashGame(false);
+        }
+      }, 50);
+    },
+
+    tapMashPush() {
+      if (this.mode !== 'mash' || !this._mashActive) return;
+      this._mashPower = Math.min(100, this._mashPower + 6.0);
+      this.quiz.playerAttackAnim = 0.25;
+      this.quiz.arenaShake = 0.08;
+      this.spawnBattleParticles(240, 62, '#fde047', 6, 95);
+      if (ui.mashBar) ui.mashBar.style.width = `${this._mashPower.toFixed(1)}%`;
+      if (ui.battleBossBar) ui.battleBossBar.style.width = `${Math.max(0, 100 - this._mashPower).toFixed(1)}%`;
+      AudioFX.tone(420 + this._mashPower * 4.2, 520 + this._mashPower * 4.2, 0.04, 'square', 0.045);
+
+      if (this._mashPower >= 100) {
+        this.finishMashGame(true);
+      }
+    },
+
+    finishMashGame(won) {
+      this._mashActive = false;
+      this.clearMashTimers();
+      if (ui.btnMashPush) ui.btnMashPush.disabled = true;
+      if (won) {
+        AudioFX.play('clear');
+        this.spawnBattleParticles(350, 56, '#fde047', 22, 130);
+        if (ui.mashStatus) {
+          ui.mashStatus.textContent = '押し返した！！ かち！！';
+          ui.mashStatus.className = 'mash-status win';
+        }
+      } else {
+        AudioFX.play('wrong');
+        this.quiz.bossAttackAnim = 0.5;
+        if (ui.mashStatus) {
+          ui.mashStatus.textContent = '押し負けちゃった… ダメージ1';
+          ui.mashStatus.className = 'mash-status lose';
+        }
+      }
+      this.renderBattleArena();
+      this._mashEndTimer = setTimeout(() => {
+        this._mashEndTimer = null;
+        if (this.mode !== 'mash') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1300);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ7「暴君いたち」大小当て（数字と漢字のスピード勝負）
+       --------------------------------------------------------------------- */
+    clearCompareTimers() {
+      if (this._compareTickTimer) { clearInterval(this._compareTickTimer); this._compareTickTimer = null; }
+      if (this._compareEndTimer) { clearTimeout(this._compareEndTimer); this._compareEndTimer = null; }
+    },
+
+    makeCompareQuestion() {
+      // 最大は「万」まで（算用数字と漢字表記のペアをランダム生成）
+      const pool = [
+        { val: 10,     num: '10',     kanji: '十' },
+        { val: 50,     num: '50',     kanji: '五十' },
+        { val: 100,    num: '100',    kanji: '百' },
+        { val: 300,    num: '300',    kanji: '三百' },
+        { val: 500,    num: '500',    kanji: '五百' },
+        { val: 1000,   num: '1000',   kanji: '千' },
+        { val: 2000,   num: '2000',   kanji: '二千' },
+        { val: 5000,   num: '5000',   kanji: '五千' },
+        { val: 10000,  num: '10000',  kanji: '一万' },
+        { val: 30000,  num: '30000',  kanji: '3万' },
+        { val: 50000,  num: '50000',  kanji: '五万' },
+        { val: 100000, num: '100000', kanji: '10万' },
+        { val: 500000, num: '500000', kanji: '50万' },
+        { val: 900000, num: '900000', kanji: '90万' },
+      ];
+      const aIdx = Math.floor(Math.random() * pool.length);
+      let bIdx = Math.floor(Math.random() * pool.length);
+      while (bIdx === aIdx) bIdx = Math.floor(Math.random() * pool.length);
+      const a = pool[aIdx];
+      const b = pool[bIdx];
+      const leftIsKanji = Math.random() < 0.5;
+      return {
+        leftText: leftIsKanji ? a.kanji : a.num,
+        rightText: leftIsKanji ? b.num : b.kanji,
+        leftVal: a.val,
+        rightVal: b.val,
+        answer: a.val > b.val ? 'big' : 'small',
+      };
+    },
+
+    renderCompareQuestion() {
+      this._compareQ = this.makeCompareQuestion();
+      if (ui.compareLeft) ui.compareLeft.textContent = this._compareQ.leftText;
+      if (ui.compareRight) ui.compareRight.textContent = this._compareQ.rightText;
+      if (ui.compareProgress) ui.compareProgress.textContent = `正解：${this._compareCount} / ${this._compareGoal}`;
+      if (ui.compareStatus) {
+        ui.compareStatus.textContent = 'どっちだ！？';
+        ui.compareStatus.className = 'janken-result';
+      }
+      ui.compareBtns.forEach((btn) => { btn.disabled = false; });
+    },
+
+    startCompareMiniGame() {
+      this.stopCutinTyping();
+      this.clearCompareTimers();
+      this._compareActive = false;
+      this._compareCount = 0;
+      this._compareGoal = 5;
+      if (ui.compareHint) ui.compareHint.textContent = '「ヒヒヒ！ 数字と漢字、どっちが大きいか見抜けるか？」';
+      if (ui.compareIntro) ui.compareIntro.classList.remove('hidden');
+      if (ui.compareStage) ui.compareStage.classList.add('hidden');
+      this.setMode('compare');
+    },
+
+    beginCompareGame() {
+      this.clearCompareTimers();
+      this._compareActive = true;
+      this._compareCount = 0;
+      this._compareTimeLeft = 15.0;
+      if (ui.compareIntro) ui.compareIntro.classList.add('hidden');
+      if (ui.compareStage) ui.compareStage.classList.remove('hidden');
+      if (ui.compareTime) ui.compareTime.textContent = `残り：${this._compareTimeLeft.toFixed(1)}s`;
+      this.renderCompareQuestion();
+      AudioFX.play('select');
+
+      this._compareTickTimer = setInterval(() => {
+        if (this.mode !== 'compare' || !this._compareActive) {
+          this.clearCompareTimers();
+          return;
+        }
+        this._compareTimeLeft = Math.max(0, this._compareTimeLeft - 0.1);
+        if (ui.compareTime) ui.compareTime.textContent = `残り：${this._compareTimeLeft.toFixed(1)}s`;
+        if (this._compareTimeLeft <= 0) {
+          this.finishCompareGame(false, '時間切れ…！');
+        }
+      }, 100);
+    },
+
+    answerCompare(ans) {
+      if (this.mode !== 'compare' || !this._compareActive || !this._compareQ) return;
+      const q = this._compareQ;
+      if (ans !== q.answer) {
+        this.finishCompareGame(
+          false,
+          `ハズレ！ ${q.leftText}(${q.leftVal}) は ${q.rightText}(${q.rightVal}) より「${q.answer === 'big' ? '大きい' : '小さい'}」`
+        );
+        return;
+      }
+      this._compareCount += 1;
+      AudioFX.tone(620 + this._compareCount * 85, 760 + this._compareCount * 85, 0.07, 'triangle', 0.06);
+      if (this._compareCount >= this._compareGoal) {
+        this.finishCompareGame(true, '5問連続正解！！ かち！');
+        return;
+      }
+      this.renderCompareQuestion();
+    },
+
+    finishCompareGame(won, statusText) {
+      this._compareActive = false;
+      this.clearCompareTimers();
+      ui.compareBtns.forEach((btn) => { btn.disabled = true; });
+      if (won) {
+        AudioFX.play('clear');
+        if (ui.compareHint) ui.compareHint.textContent = '「きっ…きさま、頭が回るな！」';
+        if (ui.compareStatus) {
+          ui.compareStatus.textContent = statusText;
+          ui.compareStatus.className = 'janken-result win';
+        }
+      } else {
+        AudioFX.play('wrong');
+        if (ui.compareHint) ui.compareHint.textContent = '「ヒヒヒ！ ゼロの数にダマされたな！」';
+        if (ui.compareStatus) {
+          ui.compareStatus.textContent = statusText;
+          ui.compareStatus.className = 'janken-result lose';
+        }
+      }
+      this._compareEndTimer = setTimeout(() => {
+        this._compareEndTimer = null;
+        if (this.mode !== 'compare') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1500);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ6「スパイシカ」記憶力クイズ（フラッシュ暗号）
+       --------------------------------------------------------------------- */
+    clearFlashTimers() {
+      if (this._flashTimer) { clearInterval(this._flashTimer); this._flashTimer = null; }
+      if (this._flashEndTimer) { clearTimeout(this._flashEndTimer); this._flashEndTimer = null; }
+    },
+
+    startFlashMemoryMiniGame() {
+      this.stopCutinTyping();
+      this.clearFlashTimers();
+      this._flashSymbols = ['🔑', '💎', '💣', '⭐', '❤️'];
+      this._flashCode = Array.from({ length: 4 }, () => Math.floor(Math.random() * 5));
+      this._flashInput = [];
+      this._flashState = 'intro';
+      ui.flashSlots.forEach((el) => {
+        el.textContent = '？';
+        el.className = 'flash-slot';
+      });
+      ui.flashBtns.forEach((btn) => { btn.disabled = true; });
+      if (ui.flashTimerBar) ui.flashTimerBar.style.width = '100%';
+      if (ui.flashHint) ui.flashHint.textContent = '「・・・この暗号の並び、覚えられるかしら？」';
+      if (ui.flashIntro) ui.flashIntro.classList.remove('hidden');
+      if (ui.flashStage) ui.flashStage.classList.add('hidden');
+      if (ui.flashStatus) {
+        ui.flashStatus.textContent = 'しっかり覚えろ！';
+        ui.flashStatus.className = 'janken-result';
+      }
+      this.setMode('flash');
+    },
+
+    beginFlashMemory() {
+      this.clearFlashTimers();
+      this._flashState = 'memorize';
+      if (ui.flashIntro) ui.flashIntro.classList.add('hidden');
+      if (ui.flashStage) ui.flashStage.classList.remove('hidden');
+      ui.flashSlots.forEach((el, i) => {
+        el.textContent = this._flashSymbols[this._flashCode[i]];
+        el.className = 'flash-slot is-filled';
+      });
+      ui.flashBtns.forEach((btn) => { btn.disabled = true; });
+      if (ui.flashStatus) {
+        ui.flashStatus.textContent = '暗号を記憶しろ！';
+        ui.flashStatus.className = 'janken-result';
+      }
+      AudioFX.play('item');
+
+      const totalMs = 1800;
+      const start = performance.now();
+      this._flashTimer = setInterval(() => {
+        if (this.mode !== 'flash' || this._flashState !== 'memorize') {
+          this.clearFlashTimers();
+          return;
+        }
+        const elapsed = performance.now() - start;
+        const ratio = Math.max(0, 1 - elapsed / totalMs);
+        if (ui.flashTimerBar) ui.flashTimerBar.style.width = `${(ratio * 100).toFixed(1)}%`;
+        if (elapsed >= totalMs) {
+          this.clearFlashTimers();
+          this._flashState = 'input';
+          ui.flashSlots.forEach((el) => {
+            el.textContent = '？';
+            el.className = 'flash-slot';
+          });
+          ui.flashBtns.forEach((btn) => { btn.disabled = false; });
+          if (ui.flashStatus) ui.flashStatus.textContent = '同じ順番で入力せよ！';
+          AudioFX.tone(660, 440, 0.08, 'triangle', 0.05);
+        }
+      }, 60);
+    },
+
+    pressFlashSymbol(symIdx) {
+      if (this.mode !== 'flash' || this._flashState !== 'input') return;
+      const pos = this._flashInput.length;
+      if (pos >= this._flashCode.length) return;
+      this._flashInput.push(symIdx);
+      const slotEl = ui.flashSlots[pos];
+      if (slotEl) slotEl.textContent = this._flashSymbols[symIdx];
+
+      if (symIdx !== this._flashCode[pos]) {
+        // 1つでも間違えたら失敗（正解も表示）
+        this._flashState = 'done';
+        ui.flashBtns.forEach((btn) => { btn.disabled = true; });
+        if (slotEl) slotEl.classList.add('is-wrong');
+        ui.flashSlots.forEach((el, i) => {
+          if (i !== pos) {
+            el.textContent = this._flashSymbols[this._flashCode[i]];
+            el.classList.add('is-correct');
+          }
+        });
+        AudioFX.play('wrong');
+        if (ui.flashHint) ui.flashHint.textContent = '「フフッ、まだまだね！」';
+        if (ui.flashStatus) {
+          ui.flashStatus.textContent = `ミス！ 正解は ${this._flashCode.map((c) => this._flashSymbols[c]).join(' ')}`;
+          ui.flashStatus.className = 'janken-result lose';
+        }
+        this._flashEndTimer = setTimeout(() => {
+          this._flashEndTimer = null;
+          if (this.mode !== 'flash') return;
+          const cb = this._miniGameCallback;
+          this._miniGameCallback = null;
+          if (cb) cb({ won: false });
+        }, 1600);
+        return;
+      }
+
+      if (slotEl) slotEl.classList.add('is-correct');
+      AudioFX.tone(540 + pos * 110, 620 + pos * 110, 0.07, 'triangle', 0.055);
+
+      if (this._flashInput.length >= this._flashCode.length) {
+        this._flashState = 'done';
+        ui.flashBtns.forEach((btn) => { btn.disabled = true; });
+        AudioFX.play('clear');
+        if (ui.flashHint) ui.flashHint.textContent = '「・・・やるわね！ 解読されちゃった！」';
+        if (ui.flashStatus) {
+          ui.flashStatus.textContent = '解読成功！！ かち！！';
+          ui.flashStatus.className = 'janken-result win';
+        }
+        this._flashEndTimer = setTimeout(() => {
+          this._flashEndTimer = null;
+          if (this.mode !== 'flash') return;
+          const cb = this._miniGameCallback;
+          this._miniGameCallback = null;
+          if (cb) cb({ won: true });
+        }, 1350);
+      }
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ5「化かしタヌキ」間違い探し（プレイキャラの顔5枚中1枚だけ変化）
+       --------------------------------------------------------------------- */
+    clearSpotTimers() {
+      if (this._spotTickTimer) { clearInterval(this._spotTickTimer); this._spotTickTimer = null; }
+      if (this._spotEndTimer) { clearTimeout(this._spotEndTimer); this._spotEndTimer = null; }
+    },
+
+    drawSpotFaceCards() {
+      const src = this.selectedChar === 'boy' ? 'assets/pic/boy.png' : 'assets/pic/girl.png';
+      // パッと見では気づきにくい絶妙な微差パターン（A:色味 / B:角度・位置・拡大 / C:隠しパーツ）
+      const variants = [
+        { id: 'hue',      label: '色合いが少し違う',   filter: 'hue-rotate(15deg)' },
+        { id: 'saturate', label: '彩度が少し薄い',     filter: 'saturate(0.72)' },
+        { id: 'bright',   label: '明るさが少し違う',   filter: 'brightness(1.13)' },
+        { id: 'rotate',   label: '少し傾いている',     transform: 'rotate(4deg)' },
+        { id: 'scale',    label: '少し拡大されている', transform: 'scale(1.07)' },
+        { id: 'shift',    label: '少し横にズレている', transform: 'translateX(5px)' },
+        { id: 'dot',      label: 'ほっぺ付近に小さな点', extra: 'dot' },
+        { id: 'leafTip',  label: '髪の際に葉っぱの端っこ', extra: 'leafTip' },
+      ];
+      const chosen = variants[Math.floor(Math.random() * variants.length)];
+      this._spotVariantLabel = chosen.label;
+
+      const img = new Image();
+      img.onload = () => {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const cropSize = Math.min(iw, ih) * 0.48;
+        const sx = (iw - cropSize) * 0.5;
+        const sy = ih * 0.04;
+
+        ui.spotItems.forEach((btn, i) => {
+          const cv = btn.querySelector('canvas');
+          if (!cv) return;
+          const c = cv.getContext('2d');
+          const W = cv.width;
+          const H = cv.height;
+          const isFake = i === this._spotFakeIdx;
+
+          // 前回のCSSフィルター・変形をリセットしてから偽物のみ適用
+          cv.style.filter = isFake && chosen.filter ? chosen.filter : '';
+          cv.style.transform = isFake && chosen.transform ? chosen.transform : '';
+
+          c.clearRect(0, 0, W, H);
+          c.save();
+          c.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, W, H);
+          c.restore();
+
+          if (isFake && chosen.extra === 'dot') {
+            // 小さな黒い点（ほくろ／ホコリ）を顔の隅・頬付近に描画
+            c.save();
+            c.fillStyle = 'rgba(24, 18, 16, 0.92)';
+            c.beginPath();
+            c.arc(W * 0.62, H * 0.60, 2.2, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          } else if (isFake && chosen.extra === 'leafTip') {
+            // 髪の際の隅に小さな緑色の葉っぱの端っこだけ覗かせる
+            c.save();
+            c.translate(W * 0.74, H * 0.14);
+            c.rotate(-0.48);
+            c.fillStyle = '#4ade80';
+            c.strokeStyle = '#14532d';
+            c.lineWidth = 1.6;
+            c.beginPath();
+            c.ellipse(0, 0, 6.5, 3.2, 0, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+            c.restore();
+          }
+        });
+      };
+      img.src = src;
+    },
+
+    startSpotFakeMiniGame() {
+      this.stopCutinTyping();
+      this.clearSpotTimers();
+      this._spotActive = false;
+      this._spotFakeIdx = Math.floor(Math.random() * ui.spotItems.length);
+      ui.spotItems.forEach((btn) => {
+        btn.disabled = false;
+        btn.classList.remove('is-correct', 'is-wrong');
+      });
+      if (ui.spotHint) ui.spotHint.textContent = '「ポンポーン！ 9枚のうち1枚だけ化けておるぞ！」';
+      if (ui.spotIntro) ui.spotIntro.classList.remove('hidden');
+      if (ui.spotStage) ui.spotStage.classList.add('hidden');
+      if (ui.spotStatus) {
+        ui.spotStatus.textContent = 'よーく見比べて選べ！';
+        ui.spotStatus.className = 'janken-result';
+      }
+      this.drawSpotFaceCards();
+      this.setMode('spot');
+    },
+
+    beginSpotFakeGame() {
+      this.clearSpotTimers();
+      this._spotActive = true;
+      this._spotTimeLeft = 10.0;
+      if (ui.spotIntro) ui.spotIntro.classList.add('hidden');
+      if (ui.spotStage) ui.spotStage.classList.remove('hidden');
+      if (ui.spotTime) ui.spotTime.textContent = `残り：${this._spotTimeLeft.toFixed(1)}s`;
+      AudioFX.play('select');
+
+      this._spotTickTimer = setInterval(() => {
+        if (this.mode !== 'spot' || !this._spotActive) {
+          this.clearSpotTimers();
+          return;
+        }
+        this._spotTimeLeft = Math.max(0, this._spotTimeLeft - 0.1);
+        if (ui.spotTime) ui.spotTime.textContent = `残り：${this._spotTimeLeft.toFixed(1)}s`;
+        if (this._spotTimeLeft <= 0) {
+          this.finishSpotFakeGame(false, -1);
+        }
+      }, 100);
+    },
+
+    pickSpotFakeItem(idx) {
+      if (this.mode !== 'spot' || !this._spotActive) return;
+      this.finishSpotFakeGame(idx === this._spotFakeIdx, idx);
+    },
+
+    finishSpotFakeGame(won, pickedIdx) {
+      this._spotActive = false;
+      this.clearSpotTimers();
+      ui.spotItems.forEach((btn) => { btn.disabled = true; });
+      const fakeBtn = ui.spotItems[this._spotFakeIdx];
+      if (fakeBtn) fakeBtn.classList.add('is-correct');
+      if (!won && pickedIdx >= 0 && ui.spotItems[pickedIdx]) {
+        ui.spotItems[pickedIdx].classList.add('is-wrong');
+      }
+
+      if (won) {
+        AudioFX.play('correct');
+        if (ui.spotHint) ui.spotHint.textContent = '「むむっ！ わしの化けを見破るとは…！」';
+        if (ui.spotStatus) {
+          ui.spotStatus.textContent = `見破った！ 正解は ${this._spotFakeIdx + 1}番（${this._spotVariantLabel}）！`;
+          ui.spotStatus.className = 'janken-result win';
+        }
+      } else {
+        AudioFX.play('wrong');
+        if (ui.spotHint) ui.spotHint.textContent = '「ポンポーン！ 見事にダマされたな！」';
+        if (ui.spotStatus) {
+          ui.spotStatus.textContent = pickedIdx < 0
+            ? `時間切れ… 正解は ${this._spotFakeIdx + 1}番（${this._spotVariantLabel}）`
+            : `ハズレ… 正解は ${this._spotFakeIdx + 1}番（${this._spotVariantLabel}）`;
+          ui.spotStatus.className = 'janken-result lose';
+        }
+      }
+
+      this._spotEndTimer = setTimeout(() => {
+        this._spotEndTimer = null;
+        if (this.mode !== 'spot') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1600);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ4「ヤンキーウサギ」モグラ叩き（フェイント付き）
+       --------------------------------------------------------------------- */
+    clearWhackTimers() {
+      if (this._whackSpawnTimer) { clearTimeout(this._whackSpawnTimer); this._whackSpawnTimer = null; }
+      if (this._whackTickTimer) { clearInterval(this._whackTickTimer); this._whackTickTimer = null; }
+      if (this._whackEndTimer) { clearTimeout(this._whackEndTimer); this._whackEndTimer = null; }
+    },
+
+    resetWhackHoles() {
+      this._whackTypes = ['none', 'none', 'none', 'none', 'none', 'none'];
+      ui.whackHoles.forEach((btn) => {
+        btn.classList.remove('is-rabbit', 'is-feint', 'is-hit', 'is-bad');
+        const t = btn.querySelector('.whack-target');
+        if (t) t.textContent = '';
+      });
+    },
+
+    startWhackMiniGame() {
+      this.stopCutinTyping();
+      this.clearWhackTimers();
+      this._whackActive = false;
+      this.resetWhackHoles();
+      if (ui.whackHint) ui.whackHint.textContent = '「あらら〜あたしを捕まえられるかな？」';
+      if (ui.whackIntro) ui.whackIntro.classList.remove('hidden');
+      if (ui.whackStage) ui.whackStage.classList.add('hidden');
+      if (ui.whackStatus) {
+        ui.whackStatus.textContent = 'ねらって叩け！';
+        ui.whackStatus.className = 'janken-result';
+      }
+      this.setMode('whack');
+    },
+
+    beginWhackGame() {
+      this.clearWhackTimers();
+      this.resetWhackHoles();
+      this._whackActive = true;
+      this._whackHitCount = 0;
+      this._whackGoal = 5;
+      this._whackTimeLeft = 15.0;
+      if (ui.whackIntro) ui.whackIntro.classList.add('hidden');
+      if (ui.whackStage) ui.whackStage.classList.remove('hidden');
+      if (ui.whackHits) ui.whackHits.textContent = `ヒット：0 / ${this._whackGoal}`;
+      if (ui.whackTime) ui.whackTime.textContent = `残り：${this._whackTimeLeft.toFixed(1)}s`;
+      AudioFX.play('select');
+
+      this._whackTickTimer = setInterval(() => {
+        if (this.mode !== 'whack' || !this._whackActive) {
+          this.clearWhackTimers();
+          return;
+        }
+        this._whackTimeLeft = Math.max(0, this._whackTimeLeft - 0.1);
+        if (ui.whackTime) ui.whackTime.textContent = `残り：${this._whackTimeLeft.toFixed(1)}s`;
+        if (this._whackTimeLeft <= 0) {
+          this.finishWhackGame(false);
+        }
+      }, 100);
+
+      this.spawnWhackTarget();
+    },
+
+    spawnWhackTarget() {
+      if (this.mode !== 'whack' || !this._whackActive) return;
+      this.resetWhackHoles();
+      const idx = Math.floor(Math.random() * 6);
+      const isFeint = Math.random() < 0.34;
+      this._whackTypes[idx] = isFeint ? 'feint' : 'rabbit';
+      const btn = ui.whackHoles[idx];
+      if (btn) {
+        btn.classList.add(isFeint ? 'is-feint' : 'is-rabbit');
+        const t = btn.querySelector('.whack-target');
+        if (t) t.textContent = isFeint ? '💣' : '🐰';
+      }
+      // フェイントと本物の出現時間を少し短めにテンポよく
+      const stayMs = isFeint ? (650 + Math.random() * 250) : (680 + Math.random() * 300);
+      this._whackSpawnTimer = setTimeout(() => {
+        if (this.mode !== 'whack' || !this._whackActive) return;
+        this.resetWhackHoles();
+        this._whackSpawnTimer = setTimeout(() => this.spawnWhackTarget(), 180 + Math.random() * 220);
+      }, stayMs);
+    },
+
+    tapWhackHole(idx) {
+      if (this.mode !== 'whack' || !this._whackActive) return;
+      const kind = this._whackTypes[idx];
+      if (kind === 'none') return;
+      this._whackTypes[idx] = 'none';
+      const btn = ui.whackHoles[idx];
+
+      if (kind === 'rabbit') {
+        this._whackHitCount += 1;
+        AudioFX.play('correct');
+        if (btn) { btn.classList.remove('is-rabbit'); btn.classList.add('is-hit'); }
+        if (ui.whackHits) ui.whackHits.textContent = `ヒット：${this._whackHitCount} / ${this._whackGoal}`;
+        if (ui.whackStatus) {
+          ui.whackStatus.textContent = 'ナイス！ ヒット！';
+          ui.whackStatus.className = 'janken-result win';
+        }
+        if (this._whackHitCount >= this._whackGoal) {
+          this.finishWhackGame(true);
+          return;
+        }
+      } else {
+        this._whackHitCount = Math.max(0, this._whackHitCount - 1);
+        AudioFX.play('wrong');
+        if (btn) { btn.classList.remove('is-feint'); btn.classList.add('is-bad'); }
+        if (ui.whackHits) ui.whackHits.textContent = `ヒット：${this._whackHitCount} / ${this._whackGoal}`;
+        if (ui.whackStatus) {
+          ui.whackStatus.textContent = 'フェイント！ 爆弾 -1！';
+          ui.whackStatus.className = 'janken-result lose';
+        }
+      }
+
+      if (this._whackSpawnTimer) clearTimeout(this._whackSpawnTimer);
+      this._whackSpawnTimer = setTimeout(() => {
+        if (this.mode !== 'whack' || !this._whackActive) return;
+        this.spawnWhackTarget();
+      }, 220);
+    },
+
+    finishWhackGame(won) {
+      this._whackActive = false;
+      this.clearWhackTimers();
+      this.resetWhackHoles();
+      if (won) {
+        AudioFX.play('clear');
+        if (ui.whackHint) ui.whackHint.textContent = '「きゃっ！ やるじゃん！」';
+        if (ui.whackStatus) {
+          ui.whackStatus.textContent = '5回ヒット！ かち！！';
+          ui.whackStatus.className = 'janken-result win';
+        }
+      } else {
+        AudioFX.play('wrong');
+        if (ui.whackHint) ui.whackHint.textContent = '「あはは！ おっせーな！」';
+        if (ui.whackStatus) {
+          ui.whackStatus.textContent = '時間切れ… ダメージ1';
+          ui.whackStatus.className = 'janken-result lose';
+        }
+      }
+      this._whackEndTimer = setTimeout(() => {
+        this._whackEndTimer = null;
+        if (this.mode !== 'whack') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1250);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ3「盗人カラス」シャッフル当て（3つのコップ）ミニゲーム
+       --------------------------------------------------------------------- */
+    clearShellTimers() {
+      if (this._shellTimer) { clearTimeout(this._shellTimer); this._shellTimer = null; }
+    },
+
+    positionShellCups() {
+      const offsets = [-132, 0, 132];
+      for (let slot = 0; slot < 3; slot++) {
+        const cupId = this._shellOrder[slot];
+        const el = ui.shellCups[cupId];
+        if (el) el.style.transform = `translateX(${offsets[slot]}px)`;
+      }
+    },
+
+    startShellGameMiniGame() {
+      this.stopCutinTyping();
+      this.clearShellTimers();
+      this._shellState = 'intro';
+      this._shellOrder = [0, 1, 2]; // slot -> cupId
+      this._shellGemCup = Math.floor(Math.random() * 3);
+      ui.shellCups.forEach((el, id) => {
+        if (!el) return;
+        el.classList.remove('is-lifted', 'is-pickable', 'is-correct', 'is-wrong');
+        el.classList.toggle('has-gem', id === this._shellGemCup);
+      });
+      this.positionShellCups();
+      if (ui.shellHint) ui.shellHint.textContent = '「カッカー！ お宝がどのコップか当ててみな！」';
+      if (ui.shellIntro) ui.shellIntro.classList.remove('hidden');
+      if (ui.shellStage) ui.shellStage.classList.add('hidden');
+      if (ui.shellStatus) {
+        ui.shellStatus.textContent = 'お宝をかくすぞ…';
+        ui.shellStatus.className = 'janken-result';
+      }
+      this.setMode('shell');
+    },
+
+    beginShellShuffle() {
+      this.clearShellTimers();
+      this._shellState = 'reveal';
+      if (ui.shellIntro) ui.shellIntro.classList.add('hidden');
+      if (ui.shellStage) ui.shellStage.classList.remove('hidden');
+      this.positionShellCups();
+      const gemEl = ui.shellCups[this._shellGemCup];
+      if (gemEl) gemEl.classList.add('is-lifted');
+      if (ui.shellStatus) ui.shellStatus.textContent = 'お宝はここだ！ よく見ろよ！';
+      AudioFX.play('item');
+
+      this._shellTimer = setTimeout(() => {
+        if (this.mode !== 'shell') return;
+        if (gemEl) gemEl.classList.remove('is-lifted');
+        if (ui.shellStatus) ui.shellStatus.textContent = 'シャッフル開始！';
+        this._shellTimer = setTimeout(() => {
+          this.runShellSwapStep(6);
+        }, 420);
+      }, 1150);
+    },
+
+    runShellSwapStep(remaining) {
+      if (this.mode !== 'shell') return;
+      if (remaining <= 0) {
+        this._shellState = 'pick';
+        ui.shellCups.forEach((el) => { if (el) el.classList.add('is-pickable'); });
+        if (ui.shellStatus) ui.shellStatus.textContent = 'お宝はどのコップだ？ タップして選べ！';
+        if (ui.shellHint) ui.shellHint.textContent = '「さあ、どれだと思う？ 1回勝負だ！」';
+        return;
+      }
+      // 異なる2つのスロットを選んで入れ替え
+      const a = Math.floor(Math.random() * 3);
+      let b = Math.floor(Math.random() * 2);
+      if (b >= a) b += 1;
+      const tmp = this._shellOrder[a];
+      this._shellOrder[a] = this._shellOrder[b];
+      this._shellOrder[b] = tmp;
+      this.positionShellCups();
+      AudioFX.tone(420 + (6 - remaining) * 55, 320, 0.06, 'triangle', 0.045);
+
+      this._shellTimer = setTimeout(() => {
+        this.runShellSwapStep(remaining - 1);
+      }, 420);
+    },
+
+    pickShellCup(cupId) {
+      if (this.mode !== 'shell' || this._shellState !== 'pick') return;
+      this._shellState = 'done';
+      this.clearShellTimers();
+      ui.shellCups.forEach((el) => { if (el) el.classList.remove('is-pickable'); });
+
+      const won = cupId === this._shellGemCup;
+      const chosenEl = ui.shellCups[cupId];
+      const gemEl = ui.shellCups[this._shellGemCup];
+      if (chosenEl) chosenEl.classList.add('is-lifted', won ? 'is-correct' : 'is-wrong');
+      if (!won && gemEl) gemEl.classList.add('is-lifted', 'is-correct');
+
+      if (won) {
+        AudioFX.play('correct');
+        if (ui.shellHint) ui.shellHint.textContent = '「カッカーッ！ 見抜かれたか！」';
+        if (ui.shellStatus) {
+          ui.shellStatus.textContent = 'みつけた！！ かち！';
+          ui.shellStatus.className = 'janken-result win';
+        }
+      } else {
+        AudioFX.play('wrong');
+        if (ui.shellHint) ui.shellHint.textContent = '「カッカー！ ハズレだな！ いただき！」';
+        if (ui.shellStatus) {
+          ui.shellStatus.textContent = 'ハズレ… ダメージ1';
+          ui.shellStatus.className = 'janken-result lose';
+        }
+      }
+
+      this._shellTimer = setTimeout(() => {
+        this._shellTimer = null;
+        if (this.mode !== 'shell') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1350);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ2「非行バト」早押し（刹那の見切り）ミニゲーム
+       --------------------------------------------------------------------- */
+    clearQuickDrawTimers() {
+      if (this._qdWaitTimer) { clearTimeout(this._qdWaitTimer); this._qdWaitTimer = null; }
+      if (this._qdLoseTimer) { clearTimeout(this._qdLoseTimer); this._qdLoseTimer = null; }
+      if (this._qdEndTimer) { clearTimeout(this._qdEndTimer); this._qdEndTimer = null; }
+    },
+
+    startQuickDrawMiniGame() {
+      this.stopCutinTyping();
+      this.clearQuickDrawTimers();
+      this._qdState = 'intro';
+      if (ui.qdPlayerImg) {
+        ui.qdPlayerImg.src = this.selectedChar === 'boy' ? 'assets/pic/boy.png' : 'assets/pic/girl.png';
+        ui.qdPlayerImg.classList.remove('is-dash');
+      }
+      const bossImg = ui.overlayQuickdraw ? ui.overlayQuickdraw.querySelector('.qd-portrait.boss') : null;
+      if (bossImg) bossImg.classList.remove('is-dash');
+      if (ui.qdIntro) ui.qdIntro.classList.remove('hidden');
+      if (ui.qdStage) ui.qdStage.classList.add('hidden');
+      if (ui.qdTime) ui.qdTime.textContent = '';
+      this.setMode('quickdraw');
+    },
+
+    beginQuickDrawDuel() {
+      this.clearQuickDrawTimers();
+      this._qdState = 'waiting';
+      if (ui.qdIntro) ui.qdIntro.classList.add('hidden');
+      if (ui.qdStage) ui.qdStage.classList.remove('hidden');
+      if (ui.qdSignal) {
+        ui.qdSignal.textContent = '…';
+        ui.qdSignal.className = 'qd-signal';
+      }
+      if (ui.qdStatus) ui.qdStatus.textContent = 'メンチを切り合っている… じっと待て！';
+      if (ui.qdTime) ui.qdTime.textContent = '';
+      AudioFX.play('select');
+
+      // 1.6〜4.0秒のランダム後に「！」を点灯
+      const delay = 1600 + Math.random() * 2400;
+      this._qdWaitTimer = setTimeout(() => {
+        this._qdWaitTimer = null;
+        if (this.mode !== 'quickdraw' || this._qdState !== 'waiting') return;
+        this._qdState = 'flash';
+        this._qdFlashAt = performance.now();
+        if (ui.qdSignal) {
+          ui.qdSignal.textContent = '！';
+          ui.qdSignal.className = 'qd-signal is-flash';
+        }
+        if (ui.qdStatus) ui.qdStatus.textContent = '今だッ！！ タップ！！';
+        AudioFX.tone(1320, 1760, 0.14, 'square', 0.085);
+
+        // 0.72秒以内に押せなければボスの先制で負け
+        this._qdLoseTimer = setTimeout(() => {
+          this._qdLoseTimer = null;
+          if (this.mode !== 'quickdraw' || this._qdState !== 'flash') return;
+          this.resolveQuickDraw(false, 'おそかった…！ 非行バトの勝ち！', '');
+        }, 720);
+      }, delay);
+    },
+
+    triggerQuickDrawStrike() {
+      if (this.mode !== 'quickdraw') return;
+      if (this._qdState === 'waiting') {
+        this.clearQuickDrawTimers();
+        this.resolveQuickDraw(false, 'フライング！ お手つき負け！', '早押しすぎた…');
+        return;
+      }
+      if (this._qdState === 'flash') {
+        const reactSec = (performance.now() - this._qdFlashAt) / 1000;
+        this.clearQuickDrawTimers();
+        const label = reactSec < 0.25 ? '神速！！' : (reactSec < 0.42 ? 'はやい！' : 'せーフ！');
+        this.resolveQuickDraw(true, `見切った！ ${label}`, `反応速度：${reactSec.toFixed(2)}秒`);
+      }
+    },
+
+    resolveQuickDraw(won, statusText, timeText) {
+      this._qdState = 'done';
+      if (ui.qdSignal) {
+        ui.qdSignal.textContent = won ? '勝' : '敗';
+        ui.qdSignal.className = `qd-signal ${won ? 'is-win' : 'is-lose'}`;
+      }
+      if (ui.qdStatus) ui.qdStatus.textContent = statusText;
+      if (ui.qdTime) ui.qdTime.textContent = timeText;
+      const bossImg = ui.overlayQuickdraw ? ui.overlayQuickdraw.querySelector('.qd-portrait.boss') : null;
+      if (won) {
+        AudioFX.play('correct');
+        if (ui.qdPlayerImg) ui.qdPlayerImg.classList.add('is-dash');
+      } else {
+        AudioFX.play('wrong');
+        if (bossImg) bossImg.classList.add('is-dash');
+      }
+      this._qdEndTimer = setTimeout(() => {
+        this._qdEndTimer = null;
+        if (this.mode !== 'quickdraw') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1300);
+    },
+
+    /* ---------------------------------------------------------------------
+       ステージ1「ネズミ親分」じゃんけんミニゲーム（1回勝負・あいこ再戦）
+       --------------------------------------------------------------------- */
+    startJankenMiniGame() {
+      this.stopCutinTyping();
+      if (this._jankenTimer) {
+        clearTimeout(this._jankenTimer);
+        this._jankenTimer = null;
+      }
+      const mb = this.stage.miniBoss;
+      this._jankenLocked = false;
+      if (ui.jankenBossImg && mb) ui.jankenBossImg.src = mb.portrait || 'assets/pic/Stage1_boss.png';
+      if (ui.jankenBossName && mb) ui.jankenBossName.textContent = mb.name;
+      if (ui.jankenPlayerLabel) ui.jankenPlayerLabel.textContent = CONFIG.CHARACTERS[this.selectedChar].name;
+      if (ui.jankenHint) ui.jankenHint.textContent = '「チュー！ 1回勝負だ！ グー・チョキ・パーをえらべ！」';
+      if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = '？';
+      if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = '手を選択';
+      if (ui.jankenBossHand) ui.jankenBossHand.textContent = '？';
+      if (ui.jankenBossText) ui.jankenBossText.textContent = '準備中';
+      if (ui.jankenResult) {
+        ui.jankenResult.textContent = 'じゃんけん…';
+        ui.jankenResult.className = 'janken-result';
+      }
+      if (ui.jankenHandBoxes) ui.jankenHandBoxes.forEach((b) => b.classList.remove('is-win', 'is-lose'));
+      if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = false; });
+      this.setMode('minigame');
+    },
+
+    playJankenHand(playerHand) {
+      if (this._jankenLocked || this.mode !== 'minigame') return;
+      this._jankenLocked = true;
+      if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = true; });
+      AudioFX.play('select');
+
+      const hands = [
+        { icon: '✊', label: 'グー' },
+        { icon: '✌️', label: 'チョキ' },
+        { icon: '🖐️', label: 'パー' },
+      ];
+      const bossHand = Math.floor(Math.random() * 3);
+      const outcome = (playerHand - bossHand + 3) % 3; // 0:あいこ, 1:負け, 2:勝ち
+
+      if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = hands[playerHand].icon;
+      if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = hands[playerHand].label;
+      if (ui.jankenBossHand) ui.jankenBossHand.textContent = hands[bossHand].icon;
+      if (ui.jankenBossText) ui.jankenBossText.textContent = hands[bossHand].label;
+
+      if (outcome === 0) {
+        AudioFX.play('jump');
+        if (ui.jankenHint) ui.jankenHint.textContent = '「チューッ！ あいこか！ もういっかいだ！」';
+        if (ui.jankenResult) {
+          ui.jankenResult.textContent = 'あいこ！ もういっかい！';
+          ui.jankenResult.className = 'janken-result draw';
+        }
+        this._jankenTimer = setTimeout(() => {
+          this._jankenTimer = null;
+          if (this.mode !== 'minigame') return;
+          this._jankenLocked = false;
+          if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = false; });
+          if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = '？';
+          if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = '手を選択';
+          if (ui.jankenBossHand) ui.jankenBossHand.textContent = '？';
+          if (ui.jankenBossText) ui.jankenBossText.textContent = '準備中';
+          if (ui.jankenResult) {
+            ui.jankenResult.textContent = 'あいこで…';
+            ui.jankenResult.className = 'janken-result';
+          }
+        }, 900);
+        return;
+      }
+
+      const won = outcome === 2;
+      if (won) {
+        AudioFX.play('correct');
+        if (ui.jankenHint) ui.jankenHint.textContent = '「ぐぬぬ…チュー！ やられたぞ！」';
+        if (ui.jankenResult) {
+          ui.jankenResult.textContent = 'かち！！ 報酬ゲット！';
+          ui.jankenResult.className = 'janken-result win';
+        }
+        if (ui.jankenHandBoxes[0]) ui.jankenHandBoxes[0].classList.add('is-win');
+        if (ui.jankenHandBoxes[1]) ui.jankenHandBoxes[1].classList.add('is-lose');
+      } else {
+        AudioFX.play('wrong');
+        if (ui.jankenHint) ui.jankenHint.textContent = '「チューハハ！ わしの勝ちだ！」';
+        if (ui.jankenResult) {
+          ui.jankenResult.textContent = 'まけ… ダメージ1';
+          ui.jankenResult.className = 'janken-result lose';
+        }
+        if (ui.jankenHandBoxes[0]) ui.jankenHandBoxes[0].classList.add('is-lose');
+        if (ui.jankenHandBoxes[1]) ui.jankenHandBoxes[1].classList.add('is-win');
+      }
+
+      this._jankenTimer = setTimeout(() => {
+        this._jankenTimer = null;
+        if (this.mode !== 'minigame') return;
+        const cb = this._miniGameCallback;
+        this._miniGameCallback = null;
+        if (cb) cb({ won });
+      }, 1250);
     },
 
     enterQuizBattle() {
+      this.stopCutinTyping();
       if (this.quiz.cutinTimerId) {
         clearTimeout(this.quiz.cutinTimerId);
         this.quiz.cutinTimerId = null;
@@ -3229,6 +5497,8 @@
       this.quiz.bossAttackAnim = 0;
       this.quiz.arenaShake = 0;
       this.quiz.particles = [];
+      this.quiz.speedCombo = 0;
+      if (ui.quizComboFx) ui.quizComboFx.classList.add('hidden');
 
       if (ui.battlePlayerName) {
         ui.battlePlayerName.textContent = CONFIG.CHARACTERS[this.selectedChar].name;
@@ -3332,7 +5602,7 @@
       bctx.fillRect(0, 82, W, 2);
 
       // 自キャラ（左）
-      const pLunge = qz.playerAttackAnim > 0 ? Math.sin((qz.playerAttackAnim / 0.35) * Math.PI) * 78 : 0;
+      const pLunge = qz.playerAttackAnim > 0 ? Math.sin((qz.playerAttackAnim / 0.6) * Math.PI) * 78 : 0;
       const pRecoil = qz.playerHurtAnim > 0 ? -Math.sin((qz.playerHurtAnim / 0.35) * Math.PI) * 14 : 0;
       const px = Math.round(118 + pLunge + pRecoil);
       const py = 86;
@@ -3343,7 +5613,7 @@
           vx: qz.playerAttackAnim > 0 ? 120 : 0,
           animTime: this.time * 1.2,
           attacking: qz.playerAttackAnim > 0,
-          attackProgress: qz.playerAttackAnim > 0 ? (1 - qz.playerAttackAnim / 0.35) : 0,
+          attackProgress: qz.playerAttackAnim > 0 ? (1 - qz.playerAttackAnim / 0.6) : 0,
           hurting: qz.playerHurtAnim > 0,
           scale: 1.38, time: this.time,
         });
@@ -3352,7 +5622,7 @@
       // 小ボス（右）
       const mb = this.stage.miniBoss;
       if (mb && !mb.defeated) {
-        const bLunge = qz.bossAttackAnim > 0 ? -Math.sin((qz.bossAttackAnim / 0.35) * Math.PI) * 78 : 0;
+        const bLunge = qz.bossAttackAnim > 0 ? -Math.sin((qz.bossAttackAnim / 0.6) * Math.PI) * 78 : 0;
         const bRecoil = qz.bossHitAnim > 0 ? Math.sin((qz.bossHitAnim / 0.35) * Math.PI) * 14 : 0;
         const bx = Math.round(356 + bLunge + bRecoil);
         const by = 86 + Math.round(Math.sin(this.time * 5) * 2);
@@ -3453,18 +5723,50 @@
 
       if (isCorrect) {
         AudioFX.play('correct');
+        const elapsed = Math.max(0, this.quiz.timeLimit - this.quiz.timeLeft);
+        const speedRatio = Math.max(0, Math.min(1, this.quiz.timeLeft / this.quiz.timeLimit));
+        const basePts = 150;
+        const speedBonus = Math.round(speedRatio * 200);
+        let comboBonus = 0;
+        if (elapsed <= 3.0) {
+          this.quiz.speedCombo = (this.quiz.speedCombo || 0) + 1;
+          comboBonus = 100 * this.quiz.speedCombo;
+        } else {
+          this.quiz.speedCombo = 0;
+        }
+        const totalPts = basePts + speedBonus + comboBonus;
+        this.score += totalPts;
+
         mb.hp = Math.max(0, mb.hp - 1);
-        this.quiz.playerAttackAnim = 0.35;
+        this.quiz.playerAttackAnim = 0.6;
         this.quiz.bossHitAnim = 0.35;
         this.quiz.arenaShake = 0.16;
-        this.spawnBattleParticles(350, 56, '#ffe28a', 16, 110);
+        this.spawnBattleParticles(350, 56, '#ffe28a', this.quiz.speedCombo > 0 ? 24 : 16, this.quiz.speedCombo > 0 ? 135 : 110);
+        if (this.quiz.speedCombo > 0) {
+          this.spawnBattleParticles(240, 52, '#7dd3fc', 16, 120);
+          if (ui.quizComboFx && ui.quizComboCount && ui.quizComboBonus) {
+            ui.quizComboCount.textContent = `⚡ ${this.quiz.speedCombo} COMBO! (${elapsed.toFixed(1)}s)`;
+            ui.quizComboBonus.textContent = `+${totalPts} PTS`;
+            ui.quizComboFx.classList.remove('hidden', 'is-pop');
+            void ui.quizComboFx.offsetWidth;
+            ui.quizComboFx.classList.add('is-pop');
+          }
+          AudioFX.tone(880 + this.quiz.speedCombo * 90, 1240 + this.quiz.speedCombo * 90, 0.12, 'triangle', 0.06, 0.06);
+        } else if (ui.quizComboFx) {
+          ui.quizComboFx.classList.add('hidden');
+        }
         this.updateBattleHUD();
-        ui.quizFeedback.textContent = '〇 せいかい！ こうげきヒット！';
+        ui.quizFeedback.textContent = this.quiz.speedCombo > 0
+          ? `〇 せいかい！ +${totalPts} (速さ+${speedBonus} / ⚡${this.quiz.speedCombo}コンボ+${comboBonus})`
+          : `〇 せいかい！ +${totalPts} (速さボーナス+${speedBonus})`;
         if (q.speakText) AudioFX.speakEnglish(q.speakText);
       } else {
+        this.quiz.speedCombo = 0;
+        if (ui.quizComboFx) ui.quizComboFx.classList.add('hidden');
         AudioFX.play('wrong');
         p.hp = Math.max(0, p.hp - 1);
-        this.quiz.bossAttackAnim = 0.35;
+        this.stageDamage = (this.stageDamage || 0) + 1;
+        this.quiz.bossAttackAnim = 0.6;
         this.quiz.playerHurtAnim = 0.35;
         this.quiz.arenaShake = 0.24;
         this.spawnBattleParticles(124, 56, '#ff6b7a', 14, 95);
@@ -3480,6 +5782,8 @@
         if (this.mode !== 'quiz_battle') return;
 
         if (p.hp <= 0) {
+          if (!this.miniBossLostStages) this.miniBossLostStages = {};
+          this.miniBossLostStages[this.stage.id] = true;
           mb.hp = mb.maxHp;
           AudioFX.stopSpeech();
           this.setMode('playing');
@@ -3491,6 +5795,7 @@
         if (this.quiz.qIndex >= this.quiz.questions.length) {
           // 5問終了＆ライフ1以上 → 小ボス撃破！50%/50%で変身アイテムか回復ハートをドロップして続行
           mb.defeated = true;
+          this.stageDefeated = (this.stageDefeated || 0) + 1;
           this.score += 1000;
           AudioFX.stopSpeech();
           AudioFX.play('clear');
@@ -3518,6 +5823,21 @@
                 phase: 0,
               });
             }
+            // 撃破後は小ボスの足場に着地した安全な状態でリスタート（穴への落下防止）
+            const safeLeft = (typeof mb.groundLeft === 'number' ? mb.groundLeft : 0) + 12;
+            const safeRight = (typeof mb.groundRight === 'number' ? mb.groundRight : this.stage.width) - p.w - 12;
+            const desiredX = mb.x - p.w - 28;
+            const clampedX = safeRight >= safeLeft
+              ? Math.max(safeLeft, Math.min(safeRight, desiredX))
+              : Math.max(0, mb.x - p.w - 16);
+            p.x = clampedX;
+            p.y = mb.groundY - p.h;
+            p.vx = 0;
+            p.vy = 0;
+            p.grounded = true;
+            p.coyoteTimer = 0;
+            p.jumpBufferTimer = 0;
+            this.camera.x = Math.max(0, Math.min(this.stage.width - CONFIG.VIRTUAL_WIDTH, p.x - CONFIG.VIRTUAL_WIDTH / 2));
             this.setMode('playing');
             this.goArrowTimer = 3.0;
             this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'invincible' ? '#ffe066' : '#ff80ab');
@@ -3533,11 +5853,51 @@
     fireWeapon() {
       const p = this.player;
       const w = this.getCurrentWeapon();
+      const ox = p.x + p.w / 2 + p.facing * 10;
+      const oy = p.y + p.h * 0.48;
+
+      // 変身時のキャラ固有攻撃
+      if (p.isTransformed && p.starTimer > 0) {
+        p.meleeHitSet.clear();
+        p.activeMeleeWeapon = null;
+        if (p.charId === 'girl') {
+          // 天響：進行方向に魔法ビーム（貫通）
+          p.attackTimer = 0.42;
+          p.attackCooldown = 0.48;
+          AudioFX.play('item');
+          this.spawnParticles(ox, oy, '#60a5fa', 10, 95);
+          this.projectiles.push({
+            kind: 'beam',
+            x: p.x + p.w / 2 + p.facing * 8,
+            y: oy,
+            dir: p.facing,
+            vx: 0,
+            vy: 0,
+            w: 220,
+            h: 14,
+            damage: 3,
+            life: 0.34,
+            maxLife: 0.34,
+            age: 0,
+            hitMap: new Map(),
+          });
+          return;
+        }
+        // 壱織：残像が出る高速電撃ダッシュ
+        p.dashTimer = 0.28;
+        p.dashDir = p.facing;
+        p.dashAfterimageCd = 0;
+        p.vx = p.facing * 310;
+        p.attackTimer = 0.36;
+        p.attackCooldown = 0.42;
+        AudioFX.play('stick');
+        this.spawnParticles(ox, oy, '#ffe033', 10, 120);
+        return;
+      }
+
       p.attackTimer = w.duration;
       p.attackCooldown = w.cooldown;
       p.meleeHitSet.clear();
-      const ox = p.x + p.w / 2 + p.facing * 10;
-      const oy = p.y + p.h * 0.48;
 
       if (w.type === 'melee' || w.type === 'meleeWide') {
         p.activeMeleeWeapon = w.id;
@@ -3550,19 +5910,21 @@
       p.activeMeleeWeapon = null;
       if (w.type === 'slingshot') {
         AudioFX.play('slingshot');
-        this.projectiles.push({ kind: 'slingshot', x: ox, y: oy, vx: p.facing * 290, vy: 0, w: 6, h: 6, damage: w.damage, life: 1.0, age: 0, hitMap: new Map() });
-      } else if (w.type === 'boomerang') {
-        if (this.projectiles.filter((pr) => pr.kind === 'boomerang').length >= 2) { p.attackCooldown = 0.08; return; }
-        AudioFX.play('boomerang');
-        this.projectiles.push({ kind: 'boomerang', x: ox, y: oy, vx: p.facing * 245, vy: 0, w: 10, h: 10, damage: w.damage, life: 2.2, age: 0, dir: p.facing, returning: false, hitMap: new Map() });
-      } else if (w.type === 'bubble') {
-        AudioFX.play('bubble');
-        this.projectiles.push({ kind: 'bubble', x: ox, y: oy - 2, vx: p.facing * 128, vy: -8, baseY: oy - 2, w: 10, h: 10, damage: w.damage, life: 1.9, age: 0, hitMap: new Map() });
-      } else if (w.type === 'marble') {
-        AudioFX.play('marble');
-        for (const a of [-0.24, 0, 0.24]) {
-          this.projectiles.push({ kind: 'marble', x: ox, y: oy, vx: Math.cos(a) * 250 * p.facing, vy: Math.sin(a) * 250, w: 6, h: 6, damage: w.damage, life: 0.9, age: 0, hitMap: new Map() });
-        }
+        this.spawnParticles(ox, oy, '#facc15', 4, 48);
+        this.projectiles.push({
+          kind: 'slingshot',
+          x: ox,
+          y: oy - 3,
+          vx: p.facing * 245,
+          vy: -115,
+          gravity: 420,
+          w: 7,
+          h: 7,
+          damage: w.damage,
+          life: 1.4,
+          age: 0,
+          hitMap: new Map(),
+        });
       }
     },
 
@@ -3575,22 +5937,25 @@
         if (it.kind === 'weaponA') {
           p.weaponIndex = 1;
           AudioFX.play('item');
+          this.spawnHudFlyer(it.x, it.y, 'weaponA');
           this.spawnPopup(it.x, it.y - 8, `${this.getCurrentWeapon().name}!`, '#7cd6ff');
           this.spawnParticles(it.x, it.y, '#7cd6ff', 10, 80);
         } else if (it.kind === 'weaponB') {
           p.weaponIndex = 2;
           AudioFX.play('item');
+          this.spawnHudFlyer(it.x, it.y, 'weaponB');
           this.spawnPopup(it.x, it.y - 8, `${this.getCurrentWeapon().name}!`, '#a0ffbf');
           this.spawnParticles(it.x, it.y, '#a0ffbf', 10, 80);
         } else if (it.kind === 'invincible') {
           // 変身演出（state: 'transform'、約0.8秒停止→10秒無敵モード）
           if (this.transformTimerId) clearTimeout(this.transformTimerId);
           p.vx = 0;
+          this.spawnHudFlyer(it.x, it.y, 'invincible');
           if (ui.transformLabel) {
             ui.transformLabel.textContent = p.charId === 'boy' ? 'DOCTOR YELLOW!' : 'STAR MAGIC!';
           }
           AudioFX.play('transform');
-          this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, p.charId === 'boy' ? '#ffe066' : '#ff9ee0', 22, 130);
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, p.charId === 'boy' ? '#ffe066' : '#60a5fa', 22, 130);
           this.setMode('transform');
           this.transformTimerId = setTimeout(() => {
             this.transformTimerId = null;
@@ -3602,10 +5967,12 @@
         } else if (it.kind === 'heal') {
           if (p.hp < p.maxHp) { p.hp += 1; this.spawnPopup(it.x, it.y - 8, 'HP+1', '#ff80ab'); }
           else { this.score += 300; this.spawnPopup(it.x, it.y - 8, '+300', '#ff80ab'); }
+          this.spawnHudFlyer(it.x, it.y, 'heal');
           AudioFX.play('heal');
           this.spawnParticles(it.x, it.y, '#ff80ab', 10, 75);
         } else if (it.kind === 'oneup') {
           this.lives += 1;
+          this.spawnHudFlyer(it.x, it.y, 'oneup');
           AudioFX.play('oneup');
           this.spawnPopup(it.x, it.y - 10, '1UP!', '#8dff9a');
           this.spawnParticles(it.x, it.y, '#8dff9a', 14, 95);
@@ -3619,7 +5986,10 @@
         const pr = this.projectiles[i];
         pr.age += dt;
         pr.life -= dt;
-        if (pr.kind === 'boomerang') {
+        if (pr.kind === 'beam') {
+          pr.x = p.x + p.w / 2 + pr.dir * 8;
+          pr.y = p.y + p.h * 0.48;
+        } else if (pr.kind === 'boomerang') {
           if (!pr.returning) {
             pr.vx -= pr.dir * 380 * dt;
             if (pr.vx * pr.dir <= 0 || pr.age > 0.58) pr.returning = true;
@@ -3636,15 +6006,19 @@
           pr.x += pr.vx * dt;
           pr.y = pr.baseY + Math.sin(pr.age * 7) * 9 - pr.age * 16;
         } else {
+          if (pr.gravity) pr.vy += pr.gravity * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
         }
 
-        let dead = pr.life <= 0 || pr.x < this.camera.x - 40 || pr.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 60;
+        const isBeam = pr.kind === 'beam';
+        const hitX = isBeam ? (pr.dir === 1 ? pr.x : pr.x - pr.w) : pr.x - pr.w / 2;
+        const hitY = pr.y - pr.h / 2;
+        let dead = pr.life <= 0 || (!isBeam && (pr.x < this.camera.x - 40 || pr.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 60));
         if (!dead && (pr.kind === 'slingshot' || pr.kind === 'marble')) {
           for (const s of this.stage.solids) {
             if (s.kind === 'platform') continue;
-            if (this.aabb(pr.x - pr.w / 2, pr.y - pr.h / 2, pr.w, pr.h, s.x, s.y, s.w, s.h)) {
+            if (this.aabb(hitX, hitY, pr.w, pr.h, s.x, s.y, s.w, s.h)) {
               this.spawnParticles(pr.x, pr.y, '#e2e8f0', 4, 45);
               dead = true;
               break;
@@ -3654,16 +6028,16 @@
         if (!dead) {
           for (const bw of this.stage.breakables) {
             if (bw.broken) continue;
-            if (this.aabb(pr.x - pr.w / 2, pr.y - pr.h / 2, pr.w, pr.h, bw.x, bw.y, bw.w, bw.h)) {
+            if (this.aabb(hitX, hitY, pr.w, pr.h, bw.x, bw.y, bw.w, bw.h)) {
               this.damageBreakable(bw, pr.damage, this.player.isTransformed);
-              if (pr.kind !== 'boomerang') { dead = true; break; }
+              if (pr.kind !== 'boomerang' && !isBeam) { dead = true; break; }
             }
           }
         }
         if (!dead) {
           for (const sw of this.stage.switches) {
             if (sw.pressed) continue;
-            if (this.aabb(pr.x - pr.w / 2, pr.y - pr.h / 2, pr.w, pr.h, sw.x, sw.y, sw.w, sw.h)) {
+            if (this.aabb(hitX, hitY, pr.w, pr.h, sw.x, sw.y, sw.w, sw.h)) {
               sw.pressed = true;
               AudioFX.play('switch');
               this.spawnParticles(sw.x + sw.w / 2, sw.y, sw.color, 12, 85);
@@ -3676,12 +6050,12 @@
         if (!dead) {
           for (const e of this.stage.enemies) {
             if (!e.alive) continue;
-            if (!this.aabb(pr.x - pr.w / 2, pr.y - pr.h / 2, pr.w, pr.h, e.x, e.y, e.w, e.h)) continue;
+            if (!this.aabb(hitX, hitY, pr.w, pr.h, e.x, e.y, e.w, e.h)) continue;
             const lastHit = pr.hitMap.get(e) ?? -99;
-            if (pr.age - lastHit < 0.25) continue;
+            if (pr.age - lastHit < (isBeam ? 0.35 : 0.25)) continue;
             pr.hitMap.set(e, pr.age);
-            this.hitEnemy(e, pr.damage, 'weapon');
-            if (pr.kind !== 'boomerang') { dead = true; break; }
+            this.hitEnemy(e, pr.damage, isBeam ? 'star' : 'weapon');
+            if (pr.kind !== 'boomerang' && !isBeam) { dead = true; break; }
           }
         }
         if (dead) this.projectiles.splice(i, 1);
@@ -3699,6 +6073,7 @@
           continue;
         }
         if (e.hitFlash > 0) e.hitFlash -= dt;
+        if (e.starHitCd > 0) e.starHitCd -= dt;
 
         e.phase += dt * 6;
         const ecx = e.x + e.w / 2;
@@ -3855,8 +6230,20 @@
 
         if (this.aabb(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) {
           if (p.starTimer > 0) {
-            this.hitEnemy(e, e.boss ? 5 : 99, 'star');
-          } else if (p.vy > 0 && prevBottom <= e.y + 12) {
+            // 変身時の体当たり：ダメージ1固定＋ノックバック
+            if (!(e.starHitCd > 0)) {
+              e.starHitCd = 0.45;
+              const pushDir = (e.x + e.w / 2) >= (p.x + p.w / 2) ? 1 : -1;
+              e.x += pushDir * 14;
+              if (!e.flying) e.vy = -120;
+              e.vx = pushDir * 110;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, p.charId === 'boy' ? '#ffe033' : '#60a5fa', 8, 95);
+              this.hitEnemy(e, 1, 'star');
+            }
+          } else if (p.vy >= -25 && (
+            prevBottom <= e.y + Math.max(16, e.h * 0.65) ||
+            (p.vy > 40 && p.y + p.h <= e.y + e.h * 0.85)
+          )) {
             p.vy = CONFIG.PHYSICS.STOMP_BOUNCE_VELOCITY;
             p.grounded = false;
             p.coyoteTimer = 0;
@@ -3888,6 +6275,10 @@
 
       if (enemy.hp <= 0) this.defeatEnemy(enemy, method);
       else {
+        if (method === 'weapon') {
+          const stopDur = damage >= 2 ? 0.055 : 0.038;
+          this.hitstopTimer = Math.max(this.hitstopTimer, stopDur);
+        }
         AudioFX.play(method === 'stomp' ? 'stomp' : 'enemyHit');
         this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#ffd1dc', 5, 65);
       }
@@ -3896,6 +6287,7 @@
     defeatEnemy(enemy, method) {
       enemy.alive = false;
       enemy.deadTimer = 0.35;
+      this.stageDefeated = (this.stageDefeated || 0) + 1;
       this.score += enemy.scoreValue;
       this.hitstopTimer = enemy.boss ? 0.08 : (method === 'star' ? 0.025 : 0.045);
       this.triggerShake(enemy.boss ? 0.28 : 0.10, enemy.boss ? 4.8 : 2.0);
@@ -3934,9 +6326,9 @@
         this.respawnAtCheckpointOrStart();
         this.startStageCountdown();
       } else {
-        // 中間地点未通過 → ステージ最初から即リスタート（カウントダウンなし）
-        this.loadStage(this.currentStageIndex, false);
-        this.setMode('playing');
+        // 中間地点未通過 → ステージ最初から（武器リセット＋3カウントダウン）でリスタート
+        this.loadStage(this.currentStageIndex, true);
+        this.startStageCountdown();
       }
     },
 
@@ -3945,6 +6337,7 @@
       if (p.invincibleTimer > 0 || p.starTimer > 0) return;
 
       p.hp -= 1;
+      this.stageDamage = (this.stageDamage || 0) + 1;
       AudioFX.play('hurt');
       this.triggerShake(0.18, 3.2);
       this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ff6b6b', 10, 90);
@@ -4001,8 +6394,15 @@
       ctx.restore();
 
       this.renderAtmosphereVignette(W, H);
+      this.renderHudFlyers();
 
-      if (this.mode !== 'title' && this.mode !== 'charSelect' && this.mode !== 'stageSelect') {
+      const showPlayHud = this.mode !== 'title' && this.mode !== 'charSelect' && this.mode !== 'stageSelect' &&
+        this.mode !== 'quiz_battle' && this.mode !== 'cutin' && this.mode !== 'minigame' &&
+        this.mode !== 'quickdraw' && this.mode !== 'shell' && this.mode !== 'whack' &&
+        this.mode !== 'spot' && this.mode !== 'flash' && this.mode !== 'compare' &&
+        this.mode !== 'mash' && this.mode !== 'ending';
+      if (ui.playHud) ui.playHud.classList.toggle('hidden', !showPlayHud);
+      if (showPlayHud) {
         this.renderCanvasHUD();
       }
     },
@@ -4024,8 +6424,9 @@
           const midImg = Assets.images[midKey];
           const midW = W;
           const midShift = -((Math.round(camX * 0.50) % midW) + midW) % midW;
+          const midY = this.stage.id === 2 ? 0 : -20;
           for (let x = midShift; x < W; x += midW) {
-            ctx.drawImage(midImg, x, -20, midW, H);
+            ctx.drawImage(midImg, x, midY, midW, H);
           }
         }
         return;
@@ -4307,46 +6708,156 @@
       for (const pr of this.stage.props) {
         if (pr.x < camX - 64 || pr.x > camX + W + 64) continue;
         if (pr.kind === 'busstop') {
-          ctx.fillStyle = '#cbd5e0';
-          ctx.fillRect(pr.x, pr.y - 44, 3, 44);
-          ctx.fillStyle = '#2b6cb0';
-          ctx.beginPath(); ctx.arc(pr.x + 1, pr.y - 46, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(pr.x - 4, pr.y - 48, 10, 4);
+          // 影
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(pr.x - 5, pr.y - 2, 14, 3);
+          // 台座
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pr.x - 3, pr.y - 4, 9, 4);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(pr.x - 2, pr.y - 4, 7, 1);
+          // ポール（立体ハイライト）
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(pr.x, pr.y - 46, 3, 42);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(pr.x, pr.y - 46, 1, 42);
+          // 時刻表ボード
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pr.x - 4, pr.y - 28, 11, 12);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pr.x - 3, pr.y - 27, 9, 10);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(pr.x - 2, pr.y - 25, 7, 1);
+          ctx.fillRect(pr.x - 2, pr.y - 22, 7, 1);
+          ctx.fillRect(pr.x - 2, pr.y - 19, 5, 1);
+          // 丸看板（外枠＋内円＋帯）
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(pr.x + 1.5, pr.y - 47, 10.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath(); ctx.arc(pr.x + 1.5, pr.y - 47, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#60a5fa';
+          ctx.beginPath(); ctx.arc(pr.x + 1.5, pr.y - 47, 9, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pr.x - 6, pr.y - 50, 15, 6);
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(pr.x - 4, pr.y - 48, 11, 2);
         } else if (pr.kind === 'streetlight') {
-          ctx.fillStyle = '#2d3748';
-          ctx.fillRect(pr.x, pr.y - 52, 3, 52);
-          ctx.fillRect(pr.x, pr.y - 52, 12, 3);
-          ctx.fillStyle = 'rgba(255, 240, 170, 0.35)';
-          ctx.beginPath(); ctx.arc(pr.x + 10, pr.y - 46, 12, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff6c2';
-          ctx.fillRect(pr.x + 8, pr.y - 49, 5, 4);
+          ctx.fillStyle = 'rgba(0,0,0,0.20)';
+          ctx.fillRect(pr.x - 4, pr.y - 2, 11, 3);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pr.x - 2, pr.y - 8, 7, 8);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pr.x, pr.y - 54, 3, 46);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(pr.x, pr.y - 54, 1, 46);
+          // アーム
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pr.x, pr.y - 54, 14, 3);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(pr.x + 1, pr.y - 54, 12, 1);
+          // 傘
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pr.x + 8, pr.y - 52, 9, 3);
+          // 光のグラデーション
+          const lampGlow = ctx.createRadialGradient(pr.x + 12.5, pr.y - 47, 1, pr.x + 12.5, pr.y - 47, 20);
+          lampGlow.addColorStop(0, 'rgba(255, 245, 180, 0.52)');
+          lampGlow.addColorStop(0.5, 'rgba(255, 224, 130, 0.18)');
+          lampGlow.addColorStop(1, 'rgba(255, 224, 130, 0)');
+          ctx.fillStyle = lampGlow;
+          ctx.fillRect(pr.x - 8, pr.y - 67, 40, 40);
+          ctx.fillStyle = '#fff9d6';
+          ctx.fillRect(pr.x + 9, pr.y - 49, 7, 3);
         } else if (pr.kind === 'stationsign') {
-          ctx.fillStyle = '#4a5568';
-          ctx.fillRect(pr.x - 16, pr.y - 38, 3, 38);
-          ctx.fillRect(pr.x + 13, pr.y - 38, 3, 38);
-          ctx.fillStyle = '#edf2f7';
-          ctx.fillRect(pr.x - 20, pr.y - 48, 40, 14);
-          ctx.fillStyle = '#38a169';
-          ctx.fillRect(pr.x - 20, pr.y - 38, 40, 4);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(pr.x - 20, pr.y - 2, 40, 3);
+          // 支柱
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pr.x - 16, pr.y - 38, 4, 38);
+          ctx.fillRect(pr.x + 12, pr.y - 38, 4, 38);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(pr.x - 15, pr.y - 38, 1, 38);
+          ctx.fillRect(pr.x + 13, pr.y - 38, 1, 38);
+          // 看板本体
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pr.x - 22, pr.y - 50, 44, 17);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pr.x - 21, pr.y - 49, 42, 15);
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(pr.x - 21, pr.y - 39, 42, 5);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(pr.x - 21, pr.y - 39, 42, 1);
+          // 駅名風バー
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(pr.x - 12, pr.y - 46, 24, 3);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(pr.x - 7, pr.y - 42, 14, 1);
         } else if (pr.kind === 'house') {
-          ctx.fillStyle = '#e8dcc4';
-          ctx.fillRect(pr.x - 24, pr.y - 34, 48, 34);
-          ctx.fillStyle = '#7c3f32';
-          ctx.beginPath(); ctx.moveTo(pr.x - 30, pr.y - 34); ctx.lineTo(pr.x, pr.y - 54); ctx.lineTo(pr.x + 30, pr.y - 34); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#f6d58e';
-          ctx.fillRect(pr.x - 12, pr.y - 24, 10, 10);
-          ctx.fillStyle = '#6b4226';
-          ctx.fillRect(pr.x + 6, pr.y - 18, 10, 18);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(pr.x - 27, pr.y - 2, 54, 3);
+          // 壁面
+          ctx.fillStyle = '#2b1d14';
+          ctx.fillRect(pr.x - 25, pr.y - 35, 50, 35);
+          ctx.fillStyle = '#efe2c6';
+          ctx.fillRect(pr.x - 24, pr.y - 34, 48, 33);
+          // 下部腰壁
+          ctx.fillStyle = '#8b6a50';
+          ctx.fillRect(pr.x - 24, pr.y - 10, 48, 9);
+          ctx.fillStyle = '#a88365';
+          ctx.fillRect(pr.x - 24, pr.y - 10, 48, 1);
+          // 屋根（立体縁取り＋ハイライト）
+          ctx.fillStyle = '#3b1c16';
+          ctx.beginPath(); ctx.moveTo(pr.x - 32, pr.y - 33); ctx.lineTo(pr.x, pr.y - 57); ctx.lineTo(pr.x + 32, pr.y - 33); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#8c3f32';
+          ctx.beginPath(); ctx.moveTo(pr.x - 29, pr.y - 34); ctx.lineTo(pr.x, pr.y - 54); ctx.lineTo(pr.x + 29, pr.y - 34); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#b85c4b';
+          ctx.beginPath(); ctx.moveTo(pr.x - 26, pr.y - 35); ctx.lineTo(pr.x, pr.y - 52); ctx.lineTo(pr.x - 2, pr.y - 35); ctx.closePath(); ctx.fill();
+          // 窓（格子＋明かり）
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(pr.x - 16, pr.y - 26, 13, 12);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(pr.x - 15, pr.y - 25, 11, 10);
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(pr.x - 14, pr.y - 24, 3, 4);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(pr.x - 10, pr.y - 25, 1, 10);
+          ctx.fillRect(pr.x - 15, pr.y - 20, 11, 1);
+          // ドア
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(pr.x + 6, pr.y - 21, 12, 20);
+          ctx.fillStyle = '#7c4a28';
+          ctx.fillRect(pr.x + 7, pr.y - 20, 10, 19);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(pr.x + 14, pr.y - 11, 2, 2);
         } else if (pr.kind === 'pole') {
-          ctx.fillStyle = '#4b433c';
-          ctx.fillRect(pr.x, pr.y - 68, 4, 68);
-          ctx.fillRect(pr.x - 10, pr.y - 62, 24, 3);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.fillRect(pr.x - 2, pr.y - 2, 9, 3);
+          ctx.fillStyle = '#2e2722';
+          ctx.fillRect(pr.x, pr.y - 70, 5, 70);
+          ctx.fillStyle = '#63564c';
+          ctx.fillRect(pr.x + 1, pr.y - 70, 2, 70);
+          // 腕木＋碍子
+          ctx.fillStyle = '#3a322c';
+          ctx.fillRect(pr.x - 11, pr.y - 63, 27, 3);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(pr.x - 9, pr.y - 66, 2, 3);
+          ctx.fillRect(pr.x + 12, pr.y - 66, 2, 3);
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(pr.x - 1, pr.y - 54, 7, 10);
         } else if (pr.kind === 'seat') {
-          ctx.fillStyle = '#2c5282';
-          ctx.fillRect(pr.x, pr.y - 14, 72, 14);
-          ctx.fillStyle = '#4299e1';
-          ctx.fillRect(pr.x + 2, pr.y - 12, 68, 6);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(pr.x + 1, pr.y - 2, 70, 3);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(pr.x - 1, pr.y - 16, 74, 15);
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(pr.x, pr.y - 15, 72, 13);
+          ctx.fillStyle = '#3b82f6';
+          ctx.fillRect(pr.x + 2, pr.y - 14, 68, 7);
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillRect(pr.x + 4, pr.y - 13, 64, 1);
+          // クッション区切り
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(pr.x + 24, pr.y - 14, 1, 11);
+          ctx.fillRect(pr.x + 48, pr.y - 14, 1, 11);
         }
       }
     },
@@ -4358,24 +6869,41 @@
       for (const sp of this.stage.springs) {
         const compress = sp.anim > 0 ? Math.sin((sp.anim / 0.28) * Math.PI) * 5 : 0;
         const topY = sp.y - compress;
-        // バネのコイル
-        ctx.strokeStyle = '#cbd5e0';
-        ctx.lineWidth = 2;
+        // バネのコイル（アウトライン＋ハイライト）
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(sp.x + 6, sp.y + sp.h);
-        ctx.lineTo(sp.x + 22, sp.y + sp.h - 4);
-        ctx.lineTo(sp.x + 6, topY + 4);
-        ctx.lineTo(sp.x + 22, topY + 2);
+        ctx.moveTo(sp.x + 6, sp.y + sp.h - 2);
+        ctx.lineTo(sp.x + sp.w - 6, sp.y + sp.h - 5);
+        ctx.lineTo(sp.x + 6, topY + 5);
+        ctx.lineTo(sp.x + sp.w - 6, topY + 3);
         ctx.stroke();
-        // 台座
-        ctx.fillStyle = '#2d3748';
-        ctx.fillRect(sp.x + 2, sp.y + sp.h - 3, sp.w - 4, 3);
-        // 上のジャンプ板（黄色＆赤ストライプで視認性高く）
-        ctx.fillStyle = '#ff4d6d';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        // 台座（金属プレート＋リベット）
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sp.x + 1, sp.y + sp.h - 4, sp.w - 2, 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(sp.x + 2, sp.y + sp.h - 3, sp.w - 4, 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sp.x + 4, sp.y + sp.h - 3, 2, 1);
+        ctx.fillRect(sp.x + sp.w - 6, sp.y + sp.h - 3, 2, 1);
+        // 上のジャンプ板（縁取り＋立体グラデーション＋ハイライト）
+        ctx.fillStyle = '#3b0a1a';
+        ctx.fillRect(sp.x - 1, topY - 1, sp.w + 2, 7);
+        ctx.fillStyle = '#e11d48';
         ctx.fillRect(sp.x, topY, sp.w, 5);
-        ctx.fillStyle = '#ffe066';
-        ctx.fillRect(sp.x + 3, topY, sp.w - 6, 3);
-        ctx.fillStyle = '#fff9d6';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(sp.x + 3, topY, sp.w - 6, 4);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(sp.x + 4, topY, sp.w - 8, 2);
+        ctx.fillStyle = '#ffffff';
         ctx.fillRect(sp.x + 6, topY, sp.w - 12, 1);
       }
     },
@@ -4398,14 +6926,27 @@
         }
 
         const pressOffset = sw.pressed ? 6 : 0;
-        ctx.fillStyle = '#2d3748';
+        // ベース台座（立体金属フレーム）
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sw.x - 3, sw.y + sw.h - 4, sw.w + 6, 6);
+        ctx.fillStyle = '#475569';
         ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 4);
-        ctx.fillStyle = sw.pressed ? '#5ee678' : sw.color;
-        ctx.fillRect(sw.x, sw.y + pressOffset, sw.w, sw.h - pressOffset);
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 1);
+        // ボタン本体（縁取り＋ハイライト）
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sw.x - 1, sw.y + pressOffset - 1, sw.w + 2, sw.h - pressOffset + 1);
+        ctx.fillStyle = sw.pressed ? '#22c55e' : sw.color;
+        ctx.fillRect(sw.x, sw.y + pressOffset, sw.w, sw.h - pressOffset - 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(sw.x + 2, sw.y + pressOffset + 1, sw.w - 4, 2);
+        // ラベル
         ctx.font = 'bold 7px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(sw.pressed ? 'ON' : (sw.label || 'SW'), sw.x + sw.w / 2, sw.y + pressOffset - 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillText(sw.pressed ? 'ON' : (sw.label || 'SW'), sw.x + sw.w / 2 + 1, sw.y + pressOffset - 2);
+        ctx.fillStyle = sw.pressed ? '#bbf7d0' : '#ffffff';
+        ctx.fillText(sw.pressed ? 'ON' : (sw.label || 'SW'), sw.x + sw.w / 2, sw.y + pressOffset - 3);
         ctx.textAlign = 'left';
       }
 
@@ -4413,22 +6954,36 @@
       for (const sh of this.stage.shutters) {
         const currH = Math.round(sh.h * (1 - sh.openProgress));
         if (currH <= 2) continue;
-        // 外枠レール
-        ctx.fillStyle = '#1f2433';
+        // 外枠レール＋リベット
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sh.x - 3, sh.y - 3, sh.w + 6, sh.h + 4);
+        ctx.fillStyle = '#334155';
         ctx.fillRect(sh.x - 2, sh.y - 2, sh.w + 4, sh.h + 2);
-        // シャッター本体
-        ctx.fillStyle = '#58627a';
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(sh.x - 2, sh.y - 2, 1, sh.h + 2);
+        ctx.fillRect(sh.x + sh.w + 1, sh.y - 2, 1, sh.h + 2);
+        // シャッター本体（コルゲート鋼板）
+        ctx.fillStyle = '#475569';
         ctx.fillRect(sh.x, sh.y, sh.w, currH);
-        ctx.fillStyle = '#3c4457';
-        for (let y = sh.y + 8; y < sh.y + currH; y += 10) {
+        for (let y = sh.y + 4; y < sh.y + currH; y += 8) {
+          ctx.fillStyle = '#64748b';
           ctx.fillRect(sh.x, y, sh.w, 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(sh.x, y + 4, sh.w, 2);
         }
-        // スイッチと同色のマーク帯
+        // スイッチと同色のロック帯＋縁取り
+        const bandY = sh.y + Math.max(0, currH - 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sh.x, bandY - 1, sh.w, 12);
         ctx.fillStyle = sh.color;
-        ctx.fillRect(sh.x, sh.y + Math.max(0, currH - 14), sh.w, 10);
-        ctx.fillStyle = '#fff';
+        ctx.fillRect(sh.x, bandY, sh.w, 10);
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(sh.x, bandY, sh.w, 2);
         ctx.font = 'bold 7px monospace';
         ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillText('LOCK', sh.x + sh.w / 2 + 1, sh.y + Math.max(8, currH - 5));
+        ctx.fillStyle = '#fff';
         ctx.fillText('LOCK', sh.x + sh.w / 2, sh.y + Math.max(8, currH - 6));
         ctx.textAlign = 'left';
       }
@@ -4438,9 +6993,22 @@
       for (const bw of this.stage.breakables) {
         if (bw.broken) continue;
         const flash = bw.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
-        ctx.fillStyle = flash ? '#fff' : '#8c5a32';
+        // 外枠
+        ctx.fillStyle = '#2b180b';
+        ctx.fillRect(bw.x - 1, bw.y - 1, bw.w + 2, bw.h + 2);
+        // 木地
+        ctx.fillStyle = flash ? '#fff' : '#9c6234';
         ctx.fillRect(bw.x, bw.y, bw.w, bw.h);
-        // 木箱/バリケードのクロス枠
+        // 木目板
+        if (!flash) {
+          ctx.fillStyle = '#b47843';
+          ctx.fillRect(bw.x + 2, bw.y + 2, bw.w - 4, 3);
+          ctx.fillStyle = '#73421e';
+          for (let py = bw.y + 7; py < bw.y + bw.h - 2; py += 6) {
+            ctx.fillRect(bw.x + 2, py, bw.w - 4, 1);
+          }
+        }
+        // クロス枠＋ハイライト
         ctx.strokeStyle = flash ? '#ffe28a' : '#4a2c16';
         ctx.lineWidth = 2;
         ctx.strokeRect(bw.x + 1, bw.y + 1, bw.w - 2, bw.h - 2);
@@ -4450,6 +7018,17 @@
         ctx.moveTo(bw.x + bw.w - 3, bw.y + 3);
         ctx.lineTo(bw.x + 3, bw.y + bw.h - 3);
         ctx.stroke();
+        // 四隅の鉄鋲
+        if (!flash) {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(bw.x + 1, bw.y + 1, 3, 3);
+          ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 3, 3);
+          ctx.fillRect(bw.x + 1, bw.y + bw.h - 4, 3, 3);
+          ctx.fillRect(bw.x + bw.w - 4, bw.y + bw.h - 4, 3, 3);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(bw.x + 1, bw.y + 1, 1, 1);
+          ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 1, 1);
+        }
 
         // ダメージに応じたヒビ描画
         if (bw.hp < bw.maxHp) {
@@ -4464,11 +7043,13 @@
           }
           ctx.stroke();
         }
-        // 変身中は「1HIT」ヒント表示
+        // 変身中は「SMASH!」ヒント表示
         if (this.player.isTransformed) {
-          ctx.fillStyle = '#ffe066';
           ctx.font = 'bold 7px monospace';
           ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillText('SMASH!', bw.x + bw.w / 2 + 1, bw.y - 3);
+          ctx.fillStyle = '#ffe066';
           ctx.fillText('SMASH!', bw.x + bw.w / 2, bw.y - 4);
           ctx.textAlign = 'left';
         }
@@ -4483,39 +7064,56 @@
         const y = Math.round(bl.y + bump);
 
         if (bl.kind === 'brick') {
+          ctx.fillStyle = '#3b1c0e';
+          ctx.fillRect(x, y, bl.w, bl.h);
           ctx.fillStyle = '#a85a32';
-          ctx.fillRect(x, y, bl.w, bl.h);
+          ctx.fillRect(x + 1, y + 1, bl.w - 2, bl.h - 2);
+          // レンガ目地とハイライト・影
           ctx.fillStyle = '#5c2d18';
-          ctx.fillRect(x, y + 8, bl.w, 2);
-          ctx.fillRect(x + 8, y, 2, 9);
-          ctx.fillRect(x + 4, y + 9, 2, 9);
-          ctx.fillRect(x + 13, y + 9, 2, 9);
-          ctx.fillStyle = '#d99164';
-          ctx.fillRect(x + 1, y + 1, bl.w - 2, 2);
-          ctx.strokeStyle = '#3b1c0e';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
+          ctx.fillRect(x + 1, y + 8, bl.w - 2, 2);
+          ctx.fillRect(x + 8, y + 1, 2, 8);
+          ctx.fillRect(x + 4, y + 10, 2, bl.h - 11);
+          ctx.fillRect(x + 13, y + 10, 2, bl.h - 11);
+          ctx.fillStyle = '#e0a070';
+          ctx.fillRect(x + 1, y + 1, 6, 1);
+          ctx.fillRect(x + 11, y + 1, bl.w - 12, 1);
+          ctx.fillRect(x + 1, y + 10, 2, 1);
+          ctx.fillRect(x + 7, y + 10, 5, 1);
         } else if (bl.used) {
-          ctx.fillStyle = '#6b5344';
+          ctx.fillStyle = '#1e1612';
           ctx.fillRect(x, y, bl.w, bl.h);
-          ctx.strokeStyle = '#2d211a';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
+          ctx.fillStyle = '#6b5344';
+          ctx.fillRect(x + 1, y + 1, bl.w - 2, bl.h - 2);
+          ctx.fillStyle = '#8b715f';
+          ctx.fillRect(x + 1, y + 1, bl.w - 2, 1);
+          ctx.fillStyle = '#4a382d';
+          ctx.fillRect(x + 3, y + 3, 2, 2);
+          ctx.fillRect(x + bl.w - 5, y + 3, 2, 2);
+          ctx.fillRect(x + 3, y + bl.h - 5, 2, 2);
+          ctx.fillRect(x + bl.w - 5, y + bl.h - 5, 2, 2);
         } else {
           const pulse = Math.floor(this.time * 4) % 2 === 0 ? '#ffc93c' : '#ffae24';
-          ctx.fillStyle = pulse;
+          ctx.fillStyle = '#5c2d08';
           ctx.fillRect(x, y, bl.w, bl.h);
+          ctx.fillStyle = pulse;
+          ctx.fillRect(x + 1, y + 1, bl.w - 2, bl.h - 2);
           ctx.fillStyle = '#fff3b0';
           ctx.fillRect(x + 2, y + 2, bl.w - 4, 2);
-          ctx.strokeStyle = '#66380a';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, bl.w - 1, bl.h - 1);
-          ctx.fillStyle = '#66380a';
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(x + 2, y + bl.h - 3, bl.w - 4, 2);
+          // 鋲
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x + 2, y + 2, 2, 2);
+          ctx.fillRect(x + bl.w - 4, y + 2, 2, 2);
+          ctx.fillRect(x + 2, y + bl.h - 4, 2, 2);
+          ctx.fillRect(x + bl.w - 4, y + bl.h - 4, 2, 2);
+          // ？マーク
           ctx.font = '900 11px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('?', x + bl.w / 2, y + 13);
+          ctx.fillStyle = '#66380a';
+          ctx.fillText('?', x + bl.w / 2 + 1, y + 13);
           ctx.fillStyle = '#fffbe6';
-          ctx.fillText('?', x + bl.w / 2 - 1, y + 12);
+          ctx.fillText('?', x + bl.w / 2, y + 12);
           ctx.textAlign = 'left';
         }
       }
@@ -4536,15 +7134,54 @@
     renderCheckpoint() {
       const cp = this.stage.checkpoint;
       if (!cp) return;
-      ctx.fillStyle = '#cbd5e0';
-      ctx.fillRect(cp.x - 1, cp.y, 3, 54);
-      ctx.fillStyle = cp.reached ? '#5ee678' : '#718096';
+      const wave = Math.sin(this.time * 5.5) * 2;
+      // 到達時のソフト発光オーラ
+      if (cp.reached) {
+        const g = ctx.createRadialGradient(cp.x + 8, cp.y + 11, 2, cp.x + 8, cp.y + 11, 22);
+        g.addColorStop(0, 'rgba(94, 230, 120, 0.45)');
+        g.addColorStop(1, 'rgba(94, 230, 120, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cp.x - 14, cp.y - 11, 44, 44);
+      }
+      // 台座
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(cp.x - 5, cp.y + 50, 11, 5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cp.x - 4, cp.y + 51, 9, 3);
+      // 支柱（立体感）
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cp.x - 2, cp.y - 1, 5, 52);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cp.x - 1, cp.y, 3, 51);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(cp.x - 1, cp.y, 1, 51);
+      // 旗（なびき＋縁取り＋ハイライト）
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(cp.x + 2, cp.y + 2);
+      ctx.lineTo(cp.x + 21, cp.y + 9 + wave);
+      ctx.lineTo(cp.x + 2, cp.y + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = cp.reached ? '#22c55e' : '#64748b';
       ctx.beginPath();
       ctx.moveTo(cp.x + 2, cp.y + 4);
-      ctx.lineTo(cp.x + 18, cp.y + 10);
+      ctx.lineTo(cp.x + 18, cp.y + 9 + wave);
       ctx.lineTo(cp.x + 2, cp.y + 16);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = cp.reached ? '#86efac' : '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(cp.x + 2, cp.y + 4);
+      ctx.lineTo(cp.x + 18, cp.y + 9 + wave);
+      ctx.lineTo(cp.x + 2, cp.y + 9);
+      ctx.closePath();
+      ctx.fill();
+      // 頂部の球飾り
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(cp.x + 0.5, cp.y - 1, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cp.reached ? '#fde047' : '#e2e8f0';
+      ctx.beginPath(); ctx.arc(cp.x + 0.5, cp.y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
     },
 
     renderMiniBoss() {
@@ -4599,29 +7236,70 @@
     renderGoal() {
       const g = this.stage.goal;
       const pulse = Math.sin(this.time * 4) * 3;
-      ctx.fillStyle = '#494f6e';
-      ctx.fillRect(g.x - 4, g.y + g.h - 10, g.w + 8, 10);
-      ctx.fillStyle = '#8b95bf';
-      ctx.fillRect(g.x - 4, g.y + g.h - 10, g.w + 8, 2);
-      ctx.fillStyle = '#d9dee8';
-      ctx.fillRect(g.x + 12, g.y + 4, 4, g.h - 14);
-
       const cx = g.x + 14;
       const cy = g.y + 10 + pulse;
-      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
-      glow.addColorStop(0, 'rgba(255, 246, 178, 0.95)');
-      glow.addColorStop(0.5, 'rgba(116, 232, 255, 0.45)');
-      glow.addColorStop(1, 'rgba(116, 232, 255, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(cx - 24, cy - 24, 48, 48);
 
-      ctx.fillStyle = '#6ce5ff';
+      // 影
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(g.x - 7, g.y + g.h - 2, g.w + 14, 4);
+      // 階段状台座（アウトライン＋ハイライト）
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(g.x - 6, g.y + g.h - 11, g.w + 12, 12);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(g.x - 5, g.y + g.h - 10, g.w + 10, 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(g.x - 5, g.y + g.h - 10, g.w + 10, 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(g.x - 2, g.y + g.h - 6, g.w + 4, 2);
+      // 支柱（メタリックグラデ）
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(g.x + 11, g.y + 4, 6, g.h - 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(g.x + 12, g.y + 4, 4, g.h - 14);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(g.x + 12, g.y + 4, 1.5, g.h - 14);
+
+      // 発光オーラ
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 30);
+      glow.addColorStop(0, 'rgba(255, 249, 196, 0.95)');
+      glow.addColorStop(0.45, 'rgba(108, 229, 255, 0.5)');
+      glow.addColorStop(1, 'rgba(108, 229, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 30, cy - 30, 60, 60);
+
+      // 回転する光の粒
+      for (let k = 0; k < 3; k++) {
+        const ang = this.time * 3 + (k * Math.PI * 2) / 3;
+        const sx = cx + Math.cos(ang) * 14;
+        const sy = cy + Math.sin(ang) * 9;
+        ctx.fillStyle = k === 0 ? '#fff9d6' : '#a5f3fc';
+        ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2);
+      }
+
+      // ゴールクリスタル（外枠＋多面カット＋光沢）
+      ctx.fillStyle = '#0c4a6e';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx, cy + 12); ctx.lineTo(cx - 10, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
       ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 8, cy); ctx.lineTo(cx, cy + 10); ctx.lineTo(cx - 8, cy);
       ctx.closePath();
       ctx.fill();
+
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 2); ctx.lineTo(cx - 8, cy);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.fillStyle = '#fff9d6';
-      ctx.fillRect(cx - 2, cy - 4, 3, 5);
+      ctx.beginPath();
+      ctx.moveTo(cx - 2, cy - 7); ctx.lineTo(cx + 1, cy - 2); ctx.lineTo(cx - 4, cy - 1);
+      ctx.closePath();
+      ctx.fill();
     },
 
     renderCoins() {
@@ -4630,14 +7308,34 @@
         const bob = Math.round(Math.sin(this.time * 4.5 + c.phase) * 2.5);
         const x = Math.round(c.x);
         const y = Math.round(c.y + bob);
-        const spinW = Math.max(2, Math.round(Math.abs(Math.cos(this.time * 4 + c.phase)) * 6));
-        ctx.fillStyle = 'rgba(255, 224, 102, 0.25)';
-        ctx.fillRect(x - 6, y - 6, 12, 12);
-        ctx.fillStyle = '#d4861e';
-        ctx.fillRect(x - Math.floor(spinW / 2) - 1, y - 5, spinW + 2, 10);
-        ctx.fillStyle = '#ffe56e';
-        ctx.fillRect(x - Math.floor(spinW / 2), y - 4, spinW, 8);
-        if (spinW >= 4) { ctx.fillStyle = '#fff9cc'; ctx.fillRect(x - 1, y - 3, 1, 5); }
+        const rx = Math.max(1.8, Math.abs(Math.cos(this.time * 4 + c.phase)) * 5.2);
+        // やわらかい円形グロー
+        const g = ctx.createRadialGradient(x, y, 1, x, y, 9);
+        g.addColorStop(0, 'rgba(255, 228, 102, 0.45)');
+        g.addColorStop(1, 'rgba(255, 228, 102, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 9, y - 9, 18, 18);
+        // 外周アウトライン（濃い茶）
+        ctx.fillStyle = '#4a2606';
+        ctx.beginPath(); ctx.ellipse(x, y, rx + 1.1, 6.4, 0, 0, Math.PI * 2); ctx.fill();
+        // 盛り上がった外リム（明るい金枠）
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.ellipse(x, y, rx, 5.3, 0, 0, Math.PI * 2); ctx.fill();
+        // リム下側シャドウ（立体感）
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.ellipse(x + 0.15, y + 0.35, Math.max(0.8, rx * 0.92), 4.7, 0, 0, Math.PI * 2); ctx.fill();
+        // 内側の凹み（上側に濃い影が落ちる）
+        if (rx > 2.0) {
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath(); ctx.ellipse(x, y, rx * 0.72, 3.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.ellipse(x + 0.25, y + 0.35, rx * 0.62, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+          // 中央の縦ライン（レリーフ）
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(x - 0.6, y - 2.1, 1.4, 4.4);
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(x - 0.2, y - 1.9, 0.9, 4.0);
+        }
       }
     },
 
@@ -4646,24 +7344,34 @@
         if (it.collected) continue;
         const x = Math.round(it.x);
         const y = Math.round(it.y + Math.sin(this.time * 4 + it.phase) * 3);
-        ctx.fillStyle = it.kind === 'invincible' ? 'rgba(255,241,118,0.34)'
-          : it.kind === 'oneup' ? 'rgba(141,255,154,0.3)'
-          : it.kind === 'heal' ? 'rgba(255,128,171,0.3)'
-          : 'rgba(124,214,255,0.28)';
-        ctx.fillRect(x - 9, y - 9, 18, 18);
+        const glowColor = it.kind === 'invincible' ? 'rgba(255,241,118,0.52)'
+          : it.kind === 'oneup' ? 'rgba(94,230,120,0.45)'
+          : it.kind === 'heal' ? 'rgba(255,105,165,0.48)'
+          : 'rgba(110,214,255,0.45)';
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 13);
+        g.addColorStop(0, glowColor);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 13, y - 13, 26, 26);
 
         if (it.kind === 'weaponA' || it.kind === 'weaponB') {
-          ctx.fillStyle = '#182438';
-          ctx.fillRect(x - 7, y - 7, 14, 14);
-          ctx.fillStyle = it.kind === 'weaponA' ? '#4fc3f7' : '#69f0ae';
-          ctx.fillRect(x - 6, y - 6, 12, 12);
-          ctx.fillStyle = '#102030';
-          ctx.font = 'bold 8px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(it.kind === 'weaponA' ? '1' : '2', x, y + 3);
-          ctx.textAlign = 'left';
+          const charDef = CONFIG.CHARACTERS[this.player.charId];
+          const wObj = charDef.weapons[it.kind === 'weaponA' ? 1 : 2];
+          this.drawWeaponIconOnCanvas(ctx, wObj ? wObj.id : 'slingshot', x, y, 1.08);
         } else if (it.kind === 'invincible') {
-          ctx.fillStyle = Math.floor(this.time * 12) % 2 === 0 ? '#fff176' : '#80f5ff';
+          const outerCol = Math.floor(this.time * 12) % 2 === 0 ? '#fde047' : '#7dd3fc';
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
+            const px = x + Math.cos(ang) * 8.5;
+            const py = y + Math.sin(ang) * 8.5;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            const ang2 = ang + Math.PI / 5;
+            ctx.lineTo(x + Math.cos(ang2) * 3.8, y + Math.sin(ang2) * 3.8);
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#5c2d08';
+          ctx.fill();
           ctx.beginPath();
           for (let k = 0; k < 5; k++) {
             const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
@@ -4674,19 +7382,50 @@
             ctx.lineTo(x + Math.cos(ang2) * 3, y + Math.sin(ang2) * 3);
           }
           ctx.closePath();
+          ctx.fillStyle = outerCol;
           ctx.fill();
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(x - 1, y - 3, 2, 2);
         } else if (it.kind === 'heal') {
-          ctx.fillStyle = '#331220'; ctx.fillRect(x - 6, y - 5, 12, 10);
-          ctx.fillStyle = '#ff5c8a';
-          ctx.fillRect(x - 5, y - 5, 4, 4); ctx.fillRect(x + 1, y - 5, 4, 4);
-          ctx.fillRect(x - 5, y - 2, 10, 4); ctx.fillRect(x - 3, y + 2, 6, 2); ctx.fillRect(x - 1, y + 4, 2, 1);
-          ctx.fillStyle = '#ffc2d4'; ctx.fillRect(x - 4, y - 4, 2, 2);
+          // 滑らかな一体型ベジェ曲線ハート（真ん中の切れ目なし）
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x, y + 6.5);
+          ctx.bezierCurveTo(x - 1, y + 5.2, x - 7.8, y + 1.2, x - 7.8, y - 2.6);
+          ctx.bezierCurveTo(x - 7.8, y - 6.0, x - 4.2, y - 7.2, x - 1.4, y - 5.2);
+          ctx.bezierCurveTo(x - 0.5, y - 4.6, x, y - 3.6, x, y - 3.2);
+          ctx.bezierCurveTo(x, y - 3.6, x + 0.5, y - 4.6, x + 1.4, y - 5.2);
+          ctx.bezierCurveTo(x + 4.2, y - 7.2, x + 7.8, y - 6.0, x + 7.8, y - 2.6);
+          ctx.bezierCurveTo(x + 7.8, y + 1.2, x + 1, y + 5.2, x, y + 6.5);
+          ctx.closePath();
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#4c0519';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          ctx.fillStyle = '#fb7185';
+          ctx.fill();
+          // ハイライト（上部ツヤ）
+          ctx.fillStyle = '#fda4af';
+          ctx.beginPath();
+          ctx.ellipse(x - 3.2, y - 3.0, 2.0, 1.3, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff1f2';
+          ctx.fillRect(x - 4, y - 4, 1.5, 1.5);
+          ctx.restore();
         } else if (it.kind === 'oneup') {
-          ctx.fillStyle = '#12331b'; ctx.fillRect(x - 7, y - 6, 14, 12);
-          ctx.fillStyle = '#5ee678'; ctx.fillRect(x - 6, y - 5, 12, 10);
-          ctx.fillStyle = '#0e2915';
+          ctx.fillStyle = '#052e16';
+          ctx.fillRect(x - 8, y - 7, 16, 14);
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(x - 7, y - 6, 14, 12);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(x - 6, y - 5, 12, 8);
+          ctx.fillStyle = '#dcfce7';
+          ctx.fillRect(x - 6, y - 5, 12, 2);
           ctx.font = 'bold 7px monospace';
           ctx.textAlign = 'center';
+          ctx.fillStyle = '#052e16';
+          ctx.fillText('1U', x + 1, y + 4);
+          ctx.fillStyle = '#ffffff';
           ctx.fillText('1U', x, y + 3);
           ctx.textAlign = 'left';
         }
@@ -4712,8 +7451,22 @@
         const x = Math.round(pr.x);
         const y = Math.round(pr.y);
         if (pr.kind === 'slingshot') {
-          ctx.fillStyle = '#3d4559'; ctx.fillRect(x - 3, y - 3, 6, 6);
-          ctx.fillStyle = '#d8dee9'; ctx.fillRect(x - 2, y - 2, 4, 4);
+          // 軌跡ライン（放物線に沿った速度ベクトル）
+          ctx.save();
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - pr.vx * 0.032, y - pr.vy * 0.032);
+          ctx.stroke();
+          // 外枠＋光沢のあるパチンコ玉（鉄球＋黄色ハイライト）
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath(); ctx.arc(x, y, 3.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(x - 1.0, y - 1.0, 1.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         } else if (pr.kind === 'boomerang') {
           ctx.save(); ctx.translate(x, y); ctx.rotate(this.time * 18);
           ctx.fillStyle = '#256b8c'; ctx.fillRect(-6, -2, 12, 4);
@@ -4728,6 +7481,31 @@
           ctx.fillStyle = '#247a52'; ctx.fillRect(x - 3, y - 3, 6, 6);
           ctx.fillStyle = '#98ffbe'; ctx.fillRect(x - 2, y - 2, 4, 4);
           ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 2, 1, 1);
+        } else if (pr.kind === 'beam') {
+          const alpha = Math.max(0.1, pr.life / (pr.maxLife || 0.34));
+          const bx = pr.dir === 1 ? x : x - pr.w;
+          const halfH = Math.max(2, (pr.h * 0.5) * (0.65 + 0.35 * Math.sin(this.time * 40)));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          // 外側グロー
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+          ctx.fillRect(bx, y - halfH - 5, pr.w, (halfH + 5) * 2);
+          // メインビーム
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(bx, y - halfH, pr.w, halfH * 2);
+          // コア（白〜水色）
+          ctx.fillStyle = '#f0f9ff';
+          ctx.fillRect(bx, y - Math.max(1.5, halfH * 0.45), pr.w, Math.max(3, halfH * 0.9));
+          // 発射口のスターバースト
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(x, y, halfH + 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(x, y, halfH, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
       }
     },
@@ -4907,10 +7685,29 @@
 
     renderPlayer() {
       const p = this.player;
-      if (p.invincibleTimer > 0 && p.starTimer <= 0 && Math.floor(this.time * 18) % 2 === 0) return;
+      // 壱織の変身ダッシュ残像を描画
+      if (this.dashAfterimages && this.dashAfterimages.length > 0) {
+        for (const ai of this.dashAfterimages) {
+          const ratio = Math.max(0, ai.life / ai.maxLife);
+          ctx.save();
+          ctx.globalAlpha = ratio * 0.55;
+          // 残像の電撃オーラ
+          ctx.fillStyle = 'rgba(122, 231, 255, 0.35)';
+          ctx.fillRect(Math.round(ai.x - 11), Math.round(ai.y - 34), 22, 32);
+          drawCharacterSprite(ctx, p.charId, {
+            x: Math.round(ai.x), y: Math.round(ai.y), facing: ai.facing,
+            grounded: ai.grounded, vx: 220, vy: 0, animTime: p.animTime,
+            attacking: true, attackProgress: 0.55,
+            hurting: false, transformed: true,
+            scale: 1, time: this.time,
+          });
+          ctx.restore();
+        }
+      }
+      const isDamageRedBlink = p.invincibleTimer > 0 && p.starTimer <= 0 && Math.floor(this.time * 16) % 2 === 0;
       // 無敵残り2秒で点滅警告
       if (p.starTimer > 0 && p.starTimer <= 2.0 && Math.floor(this.time * 14) % 2 === 0) return;
-      const cx = Math.round(p.x + p.w / 2) + (this.quiz.playerAttackAnim > 0 ? Math.round(Math.sin((this.quiz.playerAttackAnim / 0.35) * Math.PI) * 18) : 0);
+      const cx = Math.round(p.x + p.w / 2) + (this.quiz.playerAttackAnim > 0 ? Math.round(Math.sin((this.quiz.playerAttackAnim / 0.6) * Math.PI) * 18) : 0);
       const bottomY = Math.round(p.y + p.h);
       if (p.grounded) { ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(Math.round(p.x) - 1, bottomY - 2, p.w + 2, 3); }
 
@@ -4941,8 +7738,8 @@
               ctx.stroke();
             }
           } else {
-            // 天響（魔法少女）：ピンク＆金の光オーラ＋星とハートが回転
-            ctx.fillStyle = 'rgba(255, 160, 224, 0.26)';
+            // 天響（魔法少女）：ブルー＆光のオーラ＋星とハートが回転
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
             ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
             ctx.font = 'bold 8px sans-serif';
             ctx.textAlign = 'center';
@@ -4950,7 +7747,7 @@
               const ang = this.time * 5 + (k * Math.PI) / 2;
               const rx = Math.cos(ang) * 20;
               const ry = Math.sin(ang) * 14;
-              ctx.fillStyle = k % 2 === 0 ? '#ffe066' : '#ff8ec6';
+              ctx.fillStyle = k % 2 === 0 ? '#e0f2fe' : '#38bdf8';
               ctx.fillText(k % 2 === 0 ? '★' : '♥', rx, ry + 3);
             }
             ctx.textAlign = 'left';
@@ -4995,7 +7792,7 @@
         ctx.save();
         ctx.translate(cx, bottomY);
         ctx.scale(p.facing, 1);
-        ctx.fillStyle = p.charId === 'boy' ? '#ffe033' : '#ff85c8';
+        ctx.fillStyle = p.charId === 'boy' ? '#ffe033' : '#38bdf8';
         ctx.fillRect(-10, -22, 20, 20);
         ctx.restore();
         return;
@@ -5014,26 +7811,132 @@
         attacking: p.attackTimer > 0,
         attackProgress: p.attackTimer > 0 ? (1 - p.attackTimer / wDef.duration) : 0,
         hurting: isHurting,
+        flashColor: isDamageRedBlink ? 'rgba(255, 42, 64, 0.72)' : null,
         starTint: null, scale: 1, time: this.time,
       });
 
       if (p.attackTimer > 0 && p.activeMeleeWeapon) {
         const wDef = this.getCurrentWeapon();
-        const prog = 1 - p.attackTimer / wDef.duration;
+        const prog = Math.max(0, Math.min(0.999, 1 - p.attackTimer / wDef.duration));
+        // スプライトの6コマ攻撃アニメーション（0-1:構え, 2-3:振り下ろし/打撃, 4-5:フォロースルー）に同期
+        const frame = Math.min(5, Math.floor(prog * 6));
+        const isBoy = p.charId === 'boy';
+        const handYBase = isBoy ? -18 : -20;
+        const framePose = [
+          { hx: 1,  hy: handYBase - 5, ang: -1.35 }, // 0: 振りかぶり開始
+          { hx: -1, hy: handYBase - 7, ang: -1.60 }, // 1: 最大溜め
+          { hx: 7,  hy: handYBase - 2, ang: -0.35 }, // 2: 振り下ろし
+          { hx: 10, hy: handYBase + 2, ang:  0.42 }, // 3: 打撃インパクト
+          { hx: 9,  hy: handYBase + 4, ang:  0.78 }, // 4: フォロースルー
+          { hx: 6,  hy: handYBase + 2, ang:  0.52 }, // 5: 戻り
+        ][frame];
+        const showTrail = frame >= 2 && frame <= 4;
+        const trailAlpha = frame === 2 ? 0.65 : (frame === 3 ? 0.85 : 0.35);
+
         ctx.save();
-        ctx.translate(cx + p.facing * 8, bottomY - 12);
+        ctx.translate(cx + p.facing * framePose.hx, bottomY + framePose.hy);
         ctx.scale(p.facing, 1);
         if (p.activeMeleeWeapon === 'stick') {
-          ctx.rotate(-0.8 + prog * 1.6);
-          ctx.fillStyle = '#5c391a'; ctx.fillRect(0, -3, 20, 6);
-          ctx.fillStyle = '#d49a57'; ctx.fillRect(1, -2, 18, 3);
+          if (showTrail) {
+            ctx.strokeStyle = `rgba(196, 144, 89, ${(trailAlpha * 0.65).toFixed(2)})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 19, -1.3, framePose.ang); ctx.stroke();
+          }
+          ctx.rotate(framePose.ang);
+          ctx.fillStyle = '#3d2410'; ctx.fillRect(0, -3, 21, 5);
+          ctx.fillStyle = '#8f5f32'; ctx.fillRect(1, -2, 19, 3);
+          ctx.fillStyle = '#c49059'; ctx.fillRect(2, -2, 16, 1);
+          // 小枝
+          ctx.fillStyle = '#3d2410'; ctx.fillRect(11, -6, 6, 4);
+          ctx.fillStyle = '#8f5f32'; ctx.fillRect(12, -5, 4, 2);
+          // 葉っぱ
+          ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.ellipse(18, -5, 4, 2.2, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(18, -5.5, 2.6, 1.4, -0.4, 0, Math.PI * 2); ctx.fill();
+        } else if (p.activeMeleeWeapon === 'colorbat') {
+          if (showTrail) {
+            ctx.strokeStyle = `rgba(255, 82, 82, ${(trailAlpha * 0.72).toFixed(2)})`;
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(0, 0, 24, -1.35, framePose.ang); ctx.stroke();
+          }
+          ctx.rotate(framePose.ang);
+          // グリップ
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, -2, 8, 4);
+          ctx.fillStyle = '#334155'; ctx.fillRect(1, -1, 6, 2);
+          // バット本体（テーパー）
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath();
+          ctx.moveTo(7, -2.5); ctx.lineTo(27, -5.5); ctx.lineTo(29, -4); ctx.lineTo(29, 4); ctx.lineTo(27, 5.5); ctx.lineTo(7, 2.5);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(8, -1.8); ctx.lineTo(27, -4.4); ctx.lineTo(27.5, 4.4); ctx.lineTo(8, 1.8);
+          ctx.closePath(); ctx.fill();
+          // 黄色の帯＆ツヤ
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(18, -3, 3, 6);
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.fillRect(9, -2.2, 17, 1.5);
+        } else if (p.activeMeleeWeapon === 'harisen') {
+          if (showTrail) {
+            ctx.strokeStyle = `rgba(255, 214, 102, ${(trailAlpha * 0.8).toFixed(2)})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, 26, -1.35, framePose.ang); ctx.stroke();
+          }
+          ctx.rotate(framePose.ang);
+          // 外枠
+          ctx.fillStyle = '#3b2416';
+          ctx.beginPath();
+          ctx.moveTo(0, -2.5); ctx.lineTo(28, -8); ctx.lineTo(29, 8); ctx.lineTo(0, 2.5);
+          ctx.closePath(); ctx.fill();
+          // 白い紙本体
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(1, -1.8); ctx.lineTo(27, -6.8); ctx.lineTo(28, 6.8); ctx.lineTo(1, 1.8);
+          ctx.closePath(); ctx.fill();
+          // 蛇腹の折り目
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(2, -1); ctx.lineTo(27, -3.5);
+          ctx.moveTo(2, 0); ctx.lineTo(27, 0);
+          ctx.moveTo(2, 1); ctx.lineTo(27, 3.5);
+          ctx.stroke();
+          // 赤い先端帯＆持ち手
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(23, -6.5, 4, 13);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(0, -2.5, 7, 5);
         } else {
-          ctx.strokeStyle = `rgba(255, 142, 198, ${(1 - prog * 0.5).toFixed(2)})`;
+          // リボン（フレームに合わせた弧と振り）
+          const arcStart = -Math.PI * 0.78;
+          const arcEnd = frame <= 1 ? -Math.PI * 0.45 : (frame === 2 ? Math.PI * 0.05 : Math.PI * 0.36);
+          ctx.strokeStyle = `rgba(255, 110, 190, ${(0.35 * trailAlpha + 0.15).toFixed(2)})`;
+          ctx.lineWidth = frame === 3 ? 7 : 5;
+          ctx.beginPath(); ctx.arc(2, 0, 22, arcStart, arcEnd); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 142, 198, ${(0.75 * (1 - prog * 0.35)).toFixed(2)})`;
           ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(4, -2, 22, -Math.PI * 0.72, Math.PI * 0.35); ctx.stroke();
+          ctx.beginPath(); ctx.arc(2, 0, 22, arcStart, arcEnd); ctx.stroke();
           ctx.strokeStyle = '#fff5fa'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(4, -2, 19, -Math.PI * 0.65, Math.PI * 0.30); ctx.stroke();
+          ctx.beginPath(); ctx.arc(2, 0, 19, arcStart + 0.08, arcEnd - 0.05); ctx.stroke();
         }
+        ctx.restore();
+      } else if (p.attackTimer > 0 && wDef.id === 'slingshot') {
+        // パチンコ構え表示（攻撃モーションの手の位置に合わせる）
+        const isBoy = p.charId === 'boy';
+        ctx.save();
+        ctx.translate(cx + p.facing * 9, bottomY + (isBoy ? -19 : -22));
+        ctx.scale(p.facing, 1);
+        ctx.fillStyle = '#3d2410';
+        ctx.fillRect(-1, -1, 3, 7);
+        ctx.fillRect(-2, -6, 3, 6);
+        ctx.fillRect(2, -6, 3, 6);
+        ctx.fillStyle = '#9c6234';
+        ctx.fillRect(0, 0, 1.5, 5);
+        ctx.fillRect(-1, -5, 1.5, 5);
+        ctx.fillRect(2.5, -5, 1.5, 5);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(-3, -2); ctx.lineTo(3, -4); ctx.stroke();
         ctx.restore();
       }
     },
@@ -5082,44 +7985,51 @@
       const p = this.player;
       const wDef = this.getCurrentWeapon();
 
-      // HPハート
-      for (let i = 0; i < p.maxHp; i++) {
-        const hx = 10 + i * 12;
-        const hy = 8;
-        ctx.fillStyle = '#1b1024';
-        ctx.fillRect(hx + 1, hy, 3, 2); ctx.fillRect(hx + 5, hy, 3, 2);
-        ctx.fillRect(hx, hy + 1, 9, 4); ctx.fillRect(hx + 1, hy + 5, 7, 2); ctx.fillRect(hx + 3, hy + 7, 3, 1);
-        ctx.fillStyle = i < p.hp ? '#ff5c77' : '#4b455e';
-        ctx.fillRect(hx + 1, hy + 1, 3, 3); ctx.fillRect(hx + 5, hy + 1, 3, 3);
-        ctx.fillRect(hx + 1, hy + 3, 7, 2); ctx.fillRect(hx + 2, hy + 5, 5, 1); ctx.fillRect(hx + 4, hy + 6, 1, 1);
+      // 高精細HTML HUD（値が変わったときだけ更新）
+      if (ui.playHud) {
+        const hpKey = `${p.hp}/${p.maxHp}`;
+        if (this._lastHudHp !== hpKey) {
+          this._lastHudHp = hpKey;
+          let html = '';
+          for (let i = 0; i < p.maxHp; i++) {
+            html += `<span class="play-hud-heart${i < p.hp ? '' : ' empty'}">♥</span>`;
+          }
+          ui.hudHp.innerHTML = html;
+        }
+        const livesText = `残機:${this.lives}`;
+        if (this._lastHudLives !== livesText) {
+          this._lastHudLives = livesText;
+          ui.hudLives.textContent = livesText;
+        }
+        const coinsText = `x${this.collectedCoins}`;
+        if (this._lastHudCoins !== coinsText) {
+          this._lastHudCoins = coinsText;
+          ui.hudCoins.textContent = coinsText;
+        }
+        const scoreText = `${this.score}`;
+        if (this._lastHudScore !== scoreText) {
+          this._lastHudScore = scoreText;
+          ui.hudScore.textContent = scoreText;
+        }
+        const stageText = `ステージ${this.stage.id}`;
+        if (this._lastHudStage !== stageText) {
+          this._lastHudStage = stageText;
+          ui.hudStage.textContent = stageText;
+        }
+        if (this._lastHudWeaponId !== wDef.id) {
+          this._lastHudWeaponId = wDef.id;
+          ui.hudWeaponBar.style.background = wDef.color;
+          const weaponSvgs = {
+            stick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L19 5" stroke="#3d2410" stroke-width="5" stroke-linecap="round"/><path d="M4 20L19 5" stroke="#a06c3b" stroke-width="3" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#3d2410" stroke-width="3.2" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#a06c3b" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="18.5" cy="5.5" rx="4.2" ry="2.4" transform="rotate(-35 18.5 5.5)" fill="#4ade80" stroke="#166534" stroke-width="1.2"/></svg>',
+            colorbat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L9 15" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#7f1d1d" stroke-width="7.6" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#ef4444" stroke-width="5.2" stroke-linecap="round"/><path d="M13 11L15 9" stroke="#fde047" stroke-width="5.4" stroke-linecap="butt"/><path d="M9.5 13.5L18 5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/></svg>',
+            slingshot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#3d2410" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#b07440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6.5L12 9.5L16.5 6.5" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.8" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/></svg>',
+            ribbon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12L7 20M12 12L17 20" stroke="#9d174d" stroke-width="3.6" stroke-linecap="round"/><path d="M12 12L7 20M12 12L17 20" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/><path d="M12 11C8 6 3 6.5 3.5 10.5C4 14 9 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><path d="M12 11C16 6 21 6.5 20.5 10.5C20 14 15 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><circle cx="12" cy="11" r="2.5" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.3"/></svg>',
+            harisen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L12 4L21 12Z" fill="#f8fafc" stroke="#3b2416" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 6L19.5 13.5L21 12L12 4Z" fill="#ef4444"/><path d="M6.5 17.5L15 9M6.5 17.5L17.5 11" stroke="#94a3b8" stroke-width="1.1"/><path d="M4 20L7.5 16.5" stroke="#fde047" stroke-width="4" stroke-linecap="round"/></svg>',
+          };
+          ui.hudWeaponIcon.innerHTML = weaponSvgs[wDef.id] || wDef.icon;
+          ui.hudWeaponName.textContent = wDef.name;
+        }
       }
-
-      ctx.font = 'bold 9px monospace';
-      ctx.fillStyle = '#141729'; ctx.fillText(`1UP:${this.lives}`, 51, 16);
-      ctx.fillStyle = '#8dff9a'; ctx.fillText(`1UP:${this.lives}`, 50, 15);
-
-      ctx.fillStyle = '#ffe56e'; ctx.fillRect(92, 8, 6, 7);
-      ctx.fillStyle = '#d4861e'; ctx.fillRect(94, 10, 2, 3);
-      ctx.fillStyle = '#141729'; ctx.fillText(`x${this.collectedCoins} ${this.score}`, 101, 16);
-      ctx.fillStyle = '#fff5cf'; ctx.fillText(`x${this.collectedCoins} ${this.score}`, 100, 15);
-
-      // ステージ番号ラベル（上部中央付近）
-      ctx.fillStyle = 'rgba(12,18,34,0.68)';
-      ctx.fillRect(190, 6, 106, 13);
-      ctx.font = 'bold 8px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffe28a';
-      ctx.fillText(`ST${this.stage.id} ${this.stage.name}`, 243, 16);
-      ctx.textAlign = 'left';
-
-      // 現在の武器バッジ
-      ctx.fillStyle = 'rgba(12, 18, 34, 0.72)';
-      ctx.fillRect(10, 21, 78, 13);
-      ctx.fillStyle = wDef.color;
-      ctx.fillRect(10, 21, 3, 13);
-      ctx.font = 'bold 8px sans-serif';
-      ctx.fillStyle = '#fff8e7';
-      ctx.fillText(`${wDef.icon} ${wDef.name}`, 16, 31);
 
       if (p.starTimer > 0) {
         const ratio = p.starTimer / CONFIG.PHYSICS.STAR_INVINCIBLE_TIME;
@@ -5129,18 +8039,22 @@
         ctx.fillRect(96, 24, Math.max(1, Math.round(62 * ratio)), 6);
       }
 
-      // ロック戦闘中のウェーブ表示
-      if (this.activeArena) {
-        const ar = this.activeArena;
-        const leftCount = ar.waveEnemies.filter((e) => e.alive).length;
-        ctx.fillStyle = 'rgba(128, 18, 36, 0.85)';
-        ctx.fillRect(160, 22, 160, 15);
-        ctx.fillStyle = '#ffe066';
-        ctx.font = 'bold 9px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`WAVE ${ar.waveIndex + 1}/${ar.waves.length}  残り ${leftCount}`, 240, 33);
-        ctx.textAlign = 'left';
-      } else if (this.goArrowTimer > 0 && Math.floor(this.time * 7) % 2 === 0) {
+      // ロック戦闘中のウェーブ表示（高精細HTML HUD）
+      if (ui.hudWave) {
+        if (this.activeArena) {
+          const ar = this.activeArena;
+          const leftCount = ar.waveEnemies.filter((e) => e.alive).length;
+          const waveText = `WAVE ${ar.waveIndex + 1}/${ar.waves.length}　残り ${leftCount}`;
+          if (this._lastHudWave !== waveText) {
+            this._lastHudWave = waveText;
+            ui.hudWave.textContent = waveText;
+          }
+          ui.hudWave.classList.remove('hidden');
+        } else {
+          ui.hudWave.classList.add('hidden');
+        }
+      }
+      if (!this.activeArena && this.goArrowTimer > 0 && Math.floor(this.time * 7) % 2 === 0) {
         // ロック解除後の「GO >>」点滅表示
         ctx.fillStyle = 'rgba(16, 48, 30, 0.82)';
         ctx.fillRect(380, 118, 86, 26);
@@ -5173,7 +8087,8 @@
       const p = this.player;
       const wDef = this.getCurrentWeapon();
       const aliveEnemies = this.stage.enemies.filter((e) => e.alive).length;
-      ui.debugOverlay.textContent =
+      const target = ui.debugText || ui.debugOverlay;
+      target.textContent =
         `FPS : ${this.fpsSmooth.toFixed(1)}\n` +
         `STG : ${this.stage.id}/${STAGES.length} (${this.stage.theme})\n` +
         `MODE: ${this.mode}\n` +

@@ -16,6 +16,37 @@
       <div id="canvas-frame" class="canvas-frame">
         <canvas id="game-canvas" width="480" height="270" aria-label="天響と壱織の大冒険 ゲーム画面"></canvas>
 
+        <!-- プレイ中HUDオーバーレイ（高精細・大きめ表示） -->
+        <div id="play-hud" class="play-hud hidden" aria-hidden="true">
+          <div class="play-hud-left">
+            <div class="play-hud-row">
+              <span id="hud-hp" class="play-hud-hp"></span>
+              <span id="hud-lives" class="play-hud-lives">残機:3</span>
+              <span class="play-hud-coin-score">
+                <span class="play-hud-coin-icon" aria-hidden="true"></span>
+                <span id="hud-coins">x0</span>
+                <span class="play-hud-score-wrap"><span class="play-hud-score-label">スコア:</span><span id="hud-score">0</span></span>
+              </span>
+            </div>
+            <div class="play-hud-weapon" id="hud-weapon">
+              <span id="hud-weapon-bar" class="play-hud-weapon-bar"></span>
+              <span id="hud-weapon-icon" class="play-hud-weapon-icon">○</span>
+              <span id="hud-weapon-name" class="play-hud-weapon-name">木の枝</span>
+            </div>
+          </div>
+          <div class="play-hud-center">
+            <div id="hud-stage" class="play-hud-stage">ステージ1</div>
+            <div id="hud-wave" class="play-hud-wave hidden">WAVE 1/2　残り 3</div>
+          </div>
+        </div>
+
+        <!-- ウェーブ開始カットイン（非ブロッキング演出） -->
+        <div id="wave-cutin" class="wave-cutin hidden" aria-hidden="true">
+          <div class="wave-cutin-band">
+            <span id="wave-cutin-text" class="wave-cutin-text">WAVE 1 / 2</span>
+          </div>
+        </div>
+
         <!-- 右上HUDオーバーレイ（ポーズ・デバッグ） -->
         <div class="top-right-controls">
           <button id="btn-debug" class="hud-icon-btn hud-debug-btn" type="button" aria-label="デバッグ表示切替" title="Debug (D)">D</button>
@@ -25,16 +56,327 @@
         </div>
 
         <!-- デバッグ情報オーバーレイ -->
-        <div id="debug-overlay" class="debug-overlay hidden" aria-live="off"></div>
+        <div id="debug-overlay" class="debug-overlay hidden" aria-live="off">
+          <pre id="debug-text" class="debug-text"></pre>
+          <div class="debug-actions">
+            <button id="btn-debug-janken" class="debug-action-btn" type="button">じゃんけんテスト</button>
+            <button id="btn-debug-quickdraw" class="debug-action-btn" type="button">早押しテスト</button>
+            <button id="btn-debug-shell" class="debug-action-btn" type="button">シャッフルテスト</button>
+            <button id="btn-debug-whack" class="debug-action-btn" type="button">モグラ叩きテスト</button>
+            <button id="btn-debug-spot" class="debug-action-btn" type="button">間違い探しテスト</button>
+            <button id="btn-debug-flash" class="debug-action-btn" type="button">記憶テスト</button>
+            <button id="btn-debug-compare" class="debug-action-btn" type="button">大小テスト</button>
+            <button id="btn-debug-mash" class="debug-action-btn" type="button">連打テスト</button>
+            <button id="btn-debug-rush" class="debug-action-btn" type="button">3連続テスト</button>
+            <button id="btn-debug-cutin" class="debug-action-btn" type="button">会話カットイン</button>
+            <button id="btn-debug-quiz" class="debug-action-btn" type="button">クイズテスト</button>
+          </div>
+        </div>
 
-        <!-- 小ボス登場カットイン演出（state: 'cutin'） -->
-        <div id="overlay-cutin" class="cutin-overlay hidden" role="dialog" aria-label="小ボス登場カットイン">
+        <!-- 小ボス登場・会話カットイン演出（state: 'cutin'） -->
+        <div id="overlay-cutin" class="cutin-overlay hidden" role="dialog" aria-label="小ボス会話イベント">
           <div class="cutin-flash"></div>
-          <div class="cutin-band">
-            <p class="cutin-kicker">WARNING! MINI BOSS</p>
-            <h2 id="cutin-boss-name" class="cutin-name">ネズミ親分</h2>
-            <p id="cutin-boss-line" class="cutin-line">「ここから先は通さないぞ！」</p>
-            <span class="cutin-skip">タップ / Enter でスキップ</span>
+          <div class="cutin-portraits">
+            <img id="cutin-player-img" class="cutin-portrait cutin-portrait-player" src="assets/pic/boy.png" alt="主人公">
+            <img id="cutin-boss-img" class="cutin-portrait cutin-portrait-boss" src="assets/pic/Stage1_boss.png" alt="小ボス">
+          </div>
+          <div class="cutin-dialogue-box">
+            <div class="cutin-dialogue-head">
+              <span class="cutin-kicker">VS</span>
+              <h2 id="cutin-boss-name" class="cutin-name">ネズミ親分</h2>
+              <span id="cutin-page" class="cutin-page">1 / 2</span>
+            </div>
+            <p id="cutin-boss-line" class="cutin-line">チュー！なんだお前は！わしを誰だと思っている！</p>
+            <span class="cutin-skip">▼ タップ / Enter でつぎへ</span>
+          </div>
+        </div>
+
+        <!-- ステージ1「ネズミ親分」じゃんけんミニゲーム（state: 'minigame'） -->
+        <div id="overlay-janken" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="ネズミ親分 じゃんけん勝負">
+          <div class="janken-card">
+            <div class="janken-header">
+              <img id="janken-boss-img" class="janken-boss-thumb" src="assets/pic/Stage1_boss.png" alt="ネズミ親分">
+              <div class="janken-speech">
+                <p id="janken-boss-name" class="janken-boss-name">ネズミ親分</p>
+                <p id="janken-hint" class="janken-hint">「チュー！ 1回勝負だ！ 手をえらべ！」</p>
+              </div>
+            </div>
+
+            <div class="janken-arena">
+              <div class="janken-hand-box player">
+                <span class="janken-side-label" id="janken-player-label">あなた</span>
+                <span id="janken-player-hand" class="janken-hand-icon">？</span>
+                <span id="janken-player-text" class="janken-hand-text">準備中</span>
+              </div>
+              <span class="janken-vs">VS</span>
+              <div class="janken-hand-box boss">
+                <span class="janken-side-label">ネズミ親分</span>
+                <span id="janken-boss-hand" class="janken-hand-icon">？</span>
+                <span id="janken-boss-text" class="janken-hand-text">準備中</span>
+              </div>
+            </div>
+
+            <p id="janken-result" class="janken-result">じゃんけん…</p>
+
+            <div id="janken-choices" class="janken-choices">
+              <button class="janken-btn" type="button" data-hand="0">
+                <span class="janken-btn-icon">✊</span>
+                <span class="janken-btn-label">グー</span>
+              </button>
+              <button class="janken-btn" type="button" data-hand="1">
+                <span class="janken-btn-icon">✌️</span>
+                <span class="janken-btn-label">チョキ</span>
+              </button>
+              <button class="janken-btn" type="button" data-hand="2">
+                <span class="janken-btn-icon">🖐️</span>
+                <span class="janken-btn-label">パー</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ2「非行バト」早押し（刹那の見切り）ミニゲーム -->
+        <div id="overlay-quickdraw" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="非行バト 早押し勝負">
+          <div class="qd-card">
+            <!-- 事前ルール説明画面 -->
+            <div id="qd-intro" class="qd-intro">
+              <div class="qd-intro-head">
+                <img class="janken-boss-thumb" src="assets/pic/Stage2_boss.png" alt="非行バト">
+                <div class="janken-speech">
+                  <p class="janken-boss-name">非行バト　― 刹那の見切り ―</p>
+                  <p class="janken-hint">メンチの切り合い、早押し勝負！</p>
+                </div>
+              </div>
+              <div class="qd-rules">
+                <p>① にらみ合いが始まったら、じっと待とう。</p>
+                <p>② <strong>「！」</strong> が出た瞬間に <strong>画面タップ / Enter</strong>！</p>
+                <p class="qd-rule-warn">※「！」が出る前に押すとフライングで負け！</p>
+              </div>
+              <button id="btn-qd-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- 対戦画面 -->
+            <div id="qd-stage" class="qd-stage hidden">
+              <div class="qd-duel-row">
+                <img id="qd-player-img" class="qd-portrait" src="assets/pic/boy.png" alt="主人公">
+                <div class="qd-center">
+                  <div id="qd-signal" class="qd-signal">…</div>
+                  <p id="qd-status" class="qd-status">じっと待て…！</p>
+                  <p id="qd-time" class="qd-time"></p>
+                </div>
+                <img class="qd-portrait boss" src="assets/pic/Stage2_boss.png" alt="非行バト">
+              </div>
+              <p class="qd-tap-hint">タップ / クリック / Enter・スペース で早押し！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ3「盗人カラス」シャッフル当て（3つのコップ）ミニゲーム -->
+        <div id="overlay-shell" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="盗人カラス シャッフル当て">
+          <div class="shell-card">
+            <div class="janken-header">
+              <img class="janken-boss-thumb" src="assets/pic/Stage3_boss.png" alt="盗人カラス">
+              <div class="janken-speech">
+                <p class="janken-boss-name">盗人カラス　― お宝シャッフル ―</p>
+                <p id="shell-hint" class="janken-hint">「カッカー！ お宝がどのコップか当ててみな！」</p>
+              </div>
+            </div>
+
+            <!-- 事前ルール説明 -->
+            <div id="shell-intro" class="qd-intro">
+              <div class="qd-rules">
+                <p>① 最初に <strong>光るお宝（💎）</strong> がコップの下に入るよ。</p>
+                <p>② シャッフルする動きをよく見て追おう！</p>
+                <p>③ 止まったら、お宝が入っていそうなコップをタップ！</p>
+              </div>
+              <button id="btn-shell-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- コップシャッフル盤面 -->
+            <div id="shell-stage" class="shell-stage hidden">
+              <div class="shell-arena">
+                <div class="shell-slot" data-slot="0" id="shell-cup-0">
+                  <span class="shell-gem">💎</span>
+                  <div class="shell-cup"></div>
+                </div>
+                <div class="shell-slot" data-slot="1" id="shell-cup-1">
+                  <span class="shell-gem">💎</span>
+                  <div class="shell-cup"></div>
+                </div>
+                <div class="shell-slot" data-slot="2" id="shell-cup-2">
+                  <span class="shell-gem">💎</span>
+                  <div class="shell-cup"></div>
+                </div>
+              </div>
+              <p id="shell-status" class="janken-result">お宝をかくすぞ…</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ4「ヤンキーウサギ」モグラ叩き（フェイント付き）ミニゲーム -->
+        <div id="overlay-whack" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="ヤンキーウサギ モグラ叩き">
+          <div class="whack-card">
+            <div class="janken-header">
+              <img class="janken-boss-thumb" src="assets/pic/Stage4_boss.png" alt="ヤンキーウサギ">
+              <div class="janken-speech">
+                <p class="janken-boss-name">ヤンキーウサギ　― ぴょんぴょん叩き ―</p>
+                <p id="whack-hint" class="janken-hint">「あらら〜あたしを捕まえられるかな？」</p>
+              </div>
+            </div>
+
+            <!-- 事前ルール説明 -->
+            <div id="whack-intro" class="qd-intro">
+              <div class="qd-rules">
+                <p>① 6つの穴から跳ね回る <strong>ヤンキーウサギ（🐰）</strong> をタップ！</p>
+                <p>② 制限時間 <strong>15秒</strong> 以内に <strong>5回</strong> 叩ければ勝ち！</p>
+                <p class="qd-rule-warn">※ 爆弾（💣）のフェイントを叩くと -1 になるよ！</p>
+              </div>
+              <button id="btn-whack-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- モグラ叩き盤面 -->
+            <div id="whack-stage" class="whack-stage hidden">
+              <div class="whack-meta">
+                <span id="whack-hits" class="whack-badge">ヒット：0 / 5</span>
+                <span id="whack-time" class="whack-badge time">残り：15.0s</span>
+              </div>
+              <div class="whack-grid" id="whack-grid">
+                <button class="whack-hole" type="button" data-hole="0"><span class="whack-target"></span></button>
+                <button class="whack-hole" type="button" data-hole="1"><span class="whack-target"></span></button>
+                <button class="whack-hole" type="button" data-hole="2"><span class="whack-target"></span></button>
+                <button class="whack-hole" type="button" data-hole="3"><span class="whack-target"></span></button>
+                <button class="whack-hole" type="button" data-hole="4"><span class="whack-target"></span></button>
+                <button class="whack-hole" type="button" data-hole="5"><span class="whack-target"></span></button>
+              </div>
+              <p id="whack-status" class="janken-result">ねらって叩け！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ5「化かしタヌキ」間違い探し（偽物の顔を見破れ！）ミニゲーム -->
+        <div id="overlay-spot" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="化かしタヌキ 間違い探し">
+          <div class="spot-card">
+            <div class="janken-header">
+              <img class="janken-boss-thumb" src="assets/pic/Stage5_boss.png" alt="化かしタヌキ">
+              <div class="janken-speech">
+                <p class="janken-boss-name">化かしタヌキ　― 偽物を見破れ！ ―</p>
+                <p id="spot-hint" class="janken-hint">「ポンポーン！ 9枚のうち1枚だけ化けておるぞ！」</p>
+              </div>
+            </div>
+
+            <!-- 事前ルール説明 -->
+            <div id="spot-intro" class="qd-intro">
+              <div class="qd-rules">
+                <p>① あなたの顔が <strong>3×3の9枚</strong> ならぶよ。</p>
+                <p>② <strong>1枚だけ</strong> タヌキが化けた <strong>ごくわずかに違う顔</strong> が混ざっている！</p>
+                <p>③ 制限時間 <strong>10秒</strong> 以内に偽物をタップして見破ろう！</p>
+              </div>
+              <button id="btn-spot-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- 9枚比較ステージ -->
+            <div id="spot-stage" class="spot-stage hidden">
+              <div class="whack-meta">
+                <span class="whack-badge" style="border-color: rgba(74, 222, 128, 0.7); color: #bbf7d0;">1枚だけ違うぞ！</span>
+                <span id="spot-time" class="whack-badge time">残り：10.0s</span>
+              </div>
+              <div class="spot-grid" id="spot-grid">
+                <button class="spot-item" type="button" data-idx="0"><canvas width="110" height="110"></canvas><span class="spot-num">1</span></button>
+                <button class="spot-item" type="button" data-idx="1"><canvas width="110" height="110"></canvas><span class="spot-num">2</span></button>
+                <button class="spot-item" type="button" data-idx="2"><canvas width="110" height="110"></canvas><span class="spot-num">3</span></button>
+                <button class="spot-item" type="button" data-idx="3"><canvas width="110" height="110"></canvas><span class="spot-num">4</span></button>
+                <button class="spot-item" type="button" data-idx="4"><canvas width="110" height="110"></canvas><span class="spot-num">5</span></button>
+                <button class="spot-item" type="button" data-idx="5"><canvas width="110" height="110"></canvas><span class="spot-num">6</span></button>
+                <button class="spot-item" type="button" data-idx="6"><canvas width="110" height="110"></canvas><span class="spot-num">7</span></button>
+                <button class="spot-item" type="button" data-idx="7"><canvas width="110" height="110"></canvas><span class="spot-num">8</span></button>
+                <button class="spot-item" type="button" data-idx="8"><canvas width="110" height="110"></canvas><span class="spot-num">9</span></button>
+              </div>
+              <p id="spot-status" class="janken-result">よーく見比べて選べ！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ6「スパイシカ」記憶力クイズ（フラッシュ暗号）ミニゲーム -->
+        <div id="overlay-flash" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="スパイシカ 記憶力クイズ">
+          <div class="flash-card">
+            <div class="janken-header">
+              <img class="janken-boss-thumb" src="assets/pic/Stage6_boss.png" alt="スパイシカ">
+              <div class="janken-speech">
+                <p class="janken-boss-name">スパイシカ　― フラッシュ暗号 ―</p>
+                <p id="flash-hint" class="janken-hint">「・・・この暗号の並び、覚えられるかしら？」</p>
+              </div>
+            </div>
+
+            <!-- 事前ルール説明 -->
+            <div id="flash-intro" class="qd-intro">
+              <div class="qd-rules">
+                <p>① 一瞬だけ表示される <strong>4つの暗号アイコン</strong> の順番を記憶しよう！</p>
+                <p>② 暗号が消えたら、<strong>同じ順番</strong> で下のボタンをタップ！</p>
+                <p class="qd-rule-warn">※ 1つでも間違えるとミッション失敗で負け！</p>
+              </div>
+              <button id="btn-flash-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- フラッシュ暗号ステージ -->
+            <div id="flash-stage" class="flash-stage hidden">
+              <div class="flash-timer-track"><div id="flash-timer-bar" class="flash-timer-bar"></div></div>
+              <div class="flash-slots" id="flash-slots">
+                <div class="flash-slot">？</div>
+                <div class="flash-slot">？</div>
+                <div class="flash-slot">？</div>
+                <div class="flash-slot">？</div>
+              </div>
+              <p id="flash-status" class="janken-result">しっかり覚えろ！</p>
+              <div class="flash-pad" id="flash-pad">
+                <button class="flash-btn" type="button" data-sym="0">🔑</button>
+                <button class="flash-btn" type="button" data-sym="1">💎</button>
+                <button class="flash-btn" type="button" data-sym="2">💣</button>
+                <button class="flash-btn" type="button" data-sym="3">⭐</button>
+                <button class="flash-btn" type="button" data-sym="4">❤️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージ7「暴君いたち」大小当て（数字と漢字のスピード勝負）ミニゲーム -->
+        <div id="overlay-compare" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="暴君いたち 大小当て">
+          <div class="compare-card">
+            <div class="janken-header">
+              <img class="janken-boss-thumb" src="assets/pic/Stage7_boss.png" alt="暴君いたち">
+              <div class="janken-speech">
+                <p class="janken-boss-name">暴君いたち　― 大小スピード勝負 ―</p>
+                <p id="compare-hint" class="janken-hint">「ヒヒヒ！ 数字と漢字、どっちが大きいか見抜けるか？」</p>
+              </div>
+            </div>
+
+            <!-- 事前ルール説明 -->
+            <div id="compare-intro" class="qd-intro">
+              <div class="qd-rules">
+                <p>① 左の数字が右の数字より <strong>「大きい」</strong> か <strong>「小さい」</strong> かを即座に選ぼう！</p>
+                <p>② 制限時間 <strong>15秒</strong> 以内に <strong>5問連続正解</strong> すれば勝利！</p>
+                <p class="qd-rule-warn">※ 漢字の数字（百・千・万）に気をつけろ！ 1ミスで負け！</p>
+              </div>
+              <button id="btn-compare-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
+            </div>
+
+            <!-- 大小比較ステージ -->
+            <div id="compare-stage" class="compare-stage hidden">
+              <div class="whack-meta">
+                <span id="compare-progress" class="whack-badge" style="border-color: rgba(251, 146, 60, 0.8); color: #fed7aa;">正解：0 / 5</span>
+                <span id="compare-time" class="whack-badge time">残り：15.0s</span>
+              </div>
+              <div class="compare-question">
+                <span id="compare-left" class="compare-num left">1000</span>
+                <span class="compare-mid">は</span>
+                <span id="compare-right" class="compare-num right">百</span>
+                <span class="compare-mid">より？</span>
+              </div>
+              <p id="compare-status" class="janken-result">どっちだ！？</p>
+              <div class="compare-choices">
+                <button class="compare-btn big" type="button" data-ans="big">大きい</button>
+                <button class="compare-btn small" type="button" data-ans="small">小さい</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -56,36 +398,56 @@
               </div>
             </div>
             <canvas id="battle-canvas" width="480" height="106" aria-hidden="true"></canvas>
+            <div id="quiz-combo-fx" class="quiz-combo-fx hidden" aria-hidden="true">
+              <span id="quiz-combo-count" class="quiz-combo-count">⚡ 2 COMBO!</span>
+              <span id="quiz-combo-bonus" class="quiz-combo-bonus">+450</span>
+            </div>
           </div>
 
-          <!-- 下半分：問題文・ジャンル・🔊・大きめの2×2 4択ボタン -->
+          <!-- 下半分：問題文・ジャンル・🔊・大きめの2×2 4択ボタン（連打バトル時は #mash-panel へ切替） -->
           <div class="battle-bottom">
-            <div class="battle-meta-row">
-              <span id="quiz-category" class="quiz-category">算数・数学</span>
-              <span id="quiz-timer-text" class="quiz-timer-text">10.0s</span>
-              <p id="quiz-feedback" class="quiz-feedback"></p>
+            <div id="quiz-ui-wrap" class="quiz-ui-wrap">
+              <div class="battle-meta-row">
+                <span id="quiz-category" class="quiz-category">算数・数学</span>
+                <span id="quiz-timer-text" class="quiz-timer-text">10.0s</span>
+                <p id="quiz-feedback" class="quiz-feedback"></p>
+              </div>
+              <div class="quiz-timer-track" aria-hidden="true">
+                <div id="quiz-timer-bar" class="quiz-timer-bar"></div>
+              </div>
+              <div class="quiz-question-row">
+                <p id="quiz-question" class="quiz-question">問題文がここに入ります</p>
+                <button id="btn-quiz-speak" class="quiz-speak-btn hidden" type="button" aria-label="発音をもういちど聞く" title="発音を聞く">🔊</button>
+              </div>
+              <div id="quiz-choices" class="quiz-choices battle-choices">
+                <button class="quiz-choice-btn" type="button" data-idx="0"><span class="quiz-key">1</span><span class="quiz-choice-text"></span></button>
+                <button class="quiz-choice-btn" type="button" data-idx="1"><span class="quiz-key">2</span><span class="quiz-choice-text"></span></button>
+                <button class="quiz-choice-btn" type="button" data-idx="2"><span class="quiz-key">3</span><span class="quiz-choice-text"></span></button>
+                <button class="quiz-choice-btn" type="button" data-idx="3"><span class="quiz-key">4</span><span class="quiz-choice-text"></span></button>
+              </div>
             </div>
-            <div class="quiz-timer-track" aria-hidden="true">
-              <div id="quiz-timer-bar" class="quiz-timer-bar"></div>
-            </div>
-            <div class="quiz-question-row">
-              <p id="quiz-question" class="quiz-question">問題文がここに入ります</p>
-              <button id="btn-quiz-speak" class="quiz-speak-btn hidden" type="button" aria-label="発音をもういちど聞く" title="発音を聞く">🔊</button>
-            </div>
-            <div id="quiz-choices" class="quiz-choices battle-choices">
-              <button class="quiz-choice-btn" type="button" data-idx="0"><span class="quiz-key">1</span><span class="quiz-choice-text"></span></button>
-              <button class="quiz-choice-btn" type="button" data-idx="1"><span class="quiz-key">2</span><span class="quiz-choice-text"></span></button>
-              <button class="quiz-choice-btn" type="button" data-idx="2"><span class="quiz-key">3</span><span class="quiz-choice-text"></span></button>
-              <button class="quiz-choice-btn" type="button" data-idx="3"><span class="quiz-key">4</span><span class="quiz-choice-text"></span></button>
+
+            <!-- ステージ8「暴れイノシシ」連打バトル UI（クイズ画面を流用） -->
+            <div id="mash-panel" class="mash-panel hidden">
+              <div class="mash-meta">
+                <span id="mash-status" class="mash-status">突進を押し返せ！</span>
+                <span id="mash-time" class="whack-badge time">残り：10.0s</span>
+              </div>
+              <div class="mash-bar-wrap">
+                <div id="mash-bar" class="mash-bar"></div>
+                <span class="mash-bar-center"></span>
+              </div>
+              <button id="btn-mash-push" class="mash-push-btn" type="button">連打で押し返せ！！</button>
             </div>
           </div>
         </div>
 
         <!-- タイトル画面 -->
-        <div id="overlay-title" class="screen-overlay overlay-title">
-          <div class="title-card">
-            <p class="title-kicker">HD-2D ACTION MVP</p>
-            <h1 class="title-logo">天響と壱織の<br>大冒険</h1>
+        <div id="overlay-title" class="screen-overlay overlay-title is-entering">
+          <div class="title-bg" aria-hidden="true"></div>
+          <div class="title-vignette" aria-hidden="true"></div>
+          <img class="title-logo-img" src="assets/background/bg_title_logo.png" alt="天響と壱織の大冒険">
+          <div class="title-actions">
             <div class="title-btn-row">
               <button id="btn-start" class="primary-btn" type="button">スタート</button>
               <button id="btn-title-stages" class="secondary-btn compact-btn" type="button">ステージ選択</button>
@@ -100,19 +462,17 @@
         <div id="overlay-charselect" class="screen-overlay overlay-modal hidden">
           <div class="charselect-card">
             <p class="modal-kicker">CHARACTER SELECT</p>
-            <h2 class="modal-title">キャラクターをえらぶ</h2>
+            <h2 class="modal-title">キャラクターをえらんでね</h2>
             <div class="char-grid" role="radiogroup" aria-label="キャラクター選択">
               <button id="char-boy" class="char-option selected" type="button" data-char="boy" role="radio" aria-checked="true">
-                <canvas class="char-preview" id="preview-boy" width="40" height="40" aria-hidden="true"></canvas>
-                <span class="char-tag">BOY</span>
-                <span class="char-name">男の子（壱織）</span>
-                <span class="char-weapon">木の棒 / パチンコ / ブーメラン</span>
+                <canvas class="char-preview" id="preview-boy" width="96" height="96" aria-hidden="true"></canvas>
+                <span class="char-name">壱織</span>
+                <span class="char-weapon">木の枝 / カラーバット / パチンコ</span>
               </button>
               <button id="char-girl" class="char-option" type="button" data-char="girl" role="radio" aria-checked="false">
-                <canvas class="char-preview" id="preview-girl" width="40" height="40" aria-hidden="true"></canvas>
-                <span class="char-tag girl">GIRL</span>
-                <span class="char-name">女の子（天響）</span>
-                <span class="char-weapon">リボン / しゃぼん玉 / ビー玉</span>
+                <canvas class="char-preview" id="preview-girl" width="96" height="96" aria-hidden="true"></canvas>
+                <span class="char-name">天響</span>
+                <span class="char-weapon">リボン / ハリセン / パチンコ</span>
               </button>
             </div>
             <div class="charselect-actions">
@@ -191,15 +551,42 @@
           </div>
         </div>
 
-        <!-- ステージクリア画面 -->
-        <div id="overlay-clear" class="screen-overlay overlay-modal hidden">
-          <div class="modal-card">
+        <!-- ステージクリア リザルト画面 -->
+        <div id="overlay-clear" class="screen-overlay overlay-modal hidden" role="dialog" aria-label="ステージリザルト">
+          <div class="result-card">
             <p id="clear-kicker" class="modal-kicker">STAGE CLEAR!</p>
-            <h2 id="clear-title" class="modal-title">クリア！</h2>
-            <p id="clear-summary" class="modal-summary">コイン 0 / 0</p>
-            <div class="modal-actions">
-              <button id="btn-clear-next" class="primary-btn" type="button">つぎのステージへ</button>
-              <button id="btn-clear-stages" class="secondary-btn" type="button">ステージ選択</button>
+            <h2 id="clear-title" class="result-title">ステージ1 リザルト</h2>
+            <div class="result-body">
+              <div class="result-stats">
+                <div class="result-row" id="res-row-time">
+                  <span class="result-label">掛かったタイム</span>
+                  <span class="result-val" id="res-time">0:00.0</span>
+                </div>
+                <div class="result-row" id="res-row-score">
+                  <span class="result-label">取得した得点</span>
+                  <span class="result-val" id="res-score">0</span>
+                </div>
+                <div class="result-row" id="res-row-defeated">
+                  <span class="result-label">倒した敵の数</span>
+                  <span class="result-val" id="res-defeated">0</span>
+                </div>
+                <div class="result-row" id="res-row-damage">
+                  <span class="result-label">受けたダメージ数</span>
+                  <span class="result-val" id="res-damage">0</span>
+                </div>
+              </div>
+              <div class="result-rank-panel">
+                <span class="result-rank-label">総合判定</span>
+                <div id="res-rank-badge" class="result-rank-badge hidden">
+                  <span class="result-rank-burst" aria-hidden="true"></span>
+                  <span id="res-rank-letter" class="result-rank-letter">S</span>
+                </div>
+              </div>
+            </div>
+            <p id="clear-summary" class="result-summary"></p>
+            <div class="result-actions">
+              <button id="btn-clear-next" class="primary-btn result-ok-btn" type="button" disabled>OK</button>
+              <button id="btn-clear-stages" class="secondary-btn compact-btn" type="button">ステージ選択</button>
             </div>
           </div>
         </div>
