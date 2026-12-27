@@ -620,8 +620,8 @@
             </div>
             <p id="clear-summary" class="result-summary"></p>
             <div class="result-actions">
-              <button id="btn-clear-shop" class="secondary-btn compact-btn" type="button" disabled>お店へ行く</button>
-              <button id="btn-clear-next" class="primary-btn result-ok-btn" type="button" disabled>次のステージ</button>
+              <button id="btn-clear-shop" class="secondary-btn result-ok-btn" type="button" disabled>お店へ行く</button>
+              <button id="btn-clear-next" class="primary-btn result-ok-btn" type="button" disabled>次のステージへ</button>
             </div>
           </div>
         </div>
@@ -642,6 +642,15 @@
               <button type="button" class="shop-slot" data-slot="2"></button>
               <button type="button" class="shop-slot" data-slot="3"></button>
               <button type="button" class="shop-slot" data-slot="4"></button>
+            </div>
+            <div id="shop-confirm" class="shop-confirm hidden" role="alertdialog" aria-modal="true" aria-labelledby="shop-confirm-text">
+              <div class="shop-confirm-card">
+                <p id="shop-confirm-text" class="shop-confirm-text">本当に買いますか？</p>
+                <div class="shop-confirm-actions">
+                  <button id="btn-shop-yes" class="shop-confirm-btn is-yes" type="button">はい</button>
+                  <button id="btn-shop-no" class="shop-confirm-btn is-no" type="button">いいえ</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

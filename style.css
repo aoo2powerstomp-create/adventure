@@ -3500,15 +3500,53 @@ body.state-shop .touch-controls {
 }
 
 .shop-hp-pill {
-  padding: 3px 9px;
-  border-radius: 8px;
-  background: rgba(28, 18, 12, 0.88);
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: rgba(28, 18, 12, 0.90);
   border: 2px solid #eab676;
   color: #ffe4e6;
-  font-size: clamp(10px, 1.45vw, 15px);
+  font-size: clamp(11px, 1.55vw, 17px);
   font-weight: 800;
   text-shadow: 0 1px 0 #000;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.14s ease;
+}
+
+.shop-hp-pill.is-pop {
+  transform: scale(1.16);
+  border-color: #fde047;
+}
+
+.shop-hp-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: clamp(12px, 1.75vw, 19px);
+  line-height: 1;
+}
+
+.shop-heart.is-on {
+  color: #ff4d6d;
+  filter: drop-shadow(0 1px 1px #000);
+}
+
+.shop-heart.is-off {
+  color: #5c4636;
+  opacity: 0.72;
+}
+
+.shop-heart-flyer {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  font-size: clamp(22px, 3.2vw, 34px);
+  color: #ff4d6d;
+  line-height: 1;
+  transform: translate(-50%, -50%) scale(1);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 }
 
 .shop-tabs {
@@ -3751,6 +3789,76 @@ body.state-shop .touch-controls {
 .shop-slot.is-empty {
   pointer-events: none;
   opacity: 0;
+}
+
+.shop-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 10, 6, 0.58);
+}
+
+.shop-confirm-card {
+  min-width: min(76%, 340px);
+  max-width: 88%;
+  padding: clamp(14px, 2.6vh, 24px) clamp(18px, 3.2vw, 30px);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3b2819, #24170e);
+  border: 3px solid #eab676;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 194, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2vh, 18px);
+}
+
+.shop-confirm-text {
+  margin: 0;
+  text-align: center;
+  color: #fef3c7;
+  font-size: clamp(13px, 2vw, 20px);
+  font-weight: 900;
+  line-height: 1.45;
+  text-shadow: 0 2px 0 #140c06;
+}
+
+.shop-confirm-actions {
+  display: flex;
+  gap: clamp(12px, 2.4vw, 22px);
+}
+
+.shop-confirm-btn {
+  min-width: clamp(82px, 14vw, 124px);
+  padding: clamp(7px, 1.3vh, 11px) clamp(14px, 2.4vw, 22px);
+  border-radius: 9px;
+  font-size: clamp(13px, 1.9vw, 18px);
+  font-weight: 900;
+  cursor: pointer;
+  border: 2.5px solid #fef3c7;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.shop-confirm-btn.is-yes {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  color: #fff;
+}
+
+.shop-confirm-btn.is-no {
+  background: linear-gradient(180deg, #64748b, #334155);
+  color: #f8fafc;
+}
+
+.shop-confirm-btn:hover,
+.shop-confirm-btn.is-selected {
+  filter: brightness(1.14);
+  box-shadow: 0 0 0 2px #fde047, 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.shop-confirm-btn:active {
+  transform: scale(0.96);
 }
 
 /* タイトル画面・キャラ選択・ステージ選択画面中は仮想コントローラーを薄くする */

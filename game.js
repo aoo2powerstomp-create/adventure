@@ -2476,6 +2476,10 @@
     shopMessage: document.getElementById('shop-message'),
     shopSlots: document.getElementById('shop-slots'),
     btnShopNext: document.getElementById('btn-shop-next'),
+    shopConfirm: document.getElementById('shop-confirm'),
+    shopConfirmText: document.getElementById('shop-confirm-text'),
+    btnShopYes: document.getElementById('btn-shop-yes'),
+    btnShopNo: document.getElementById('btn-shop-no'),
     overlayGameover: document.getElementById('overlay-gameover'),
     quizBossName: document.getElementById('quiz-boss-name'),
     quizComboFx: document.getElementById('quiz-combo-fx'),
@@ -2640,6 +2644,8 @@
     _shopCursor: 0,
     _shopItems: [],
     _shopMsgTimer: null,
+    _shopConfirmIdx: -1,
+    _shopConfirmChoice: 0,
     countdownTimerId: null,
     transformTimerId: null,
     autoClearTimerId: null,
@@ -2868,6 +2874,18 @@
         ui.btnShopNext.addEventListener('click', () => {
           AudioFX.unlock();
           this.leaveShop();
+        });
+      }
+      if (ui.btnShopYes) {
+        ui.btnShopYes.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.confirmShopPurchase();
+        });
+      }
+      if (ui.btnShopNo) {
+        ui.btnShopNo.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.closeShopConfirm();
         });
       }
       document.querySelectorAll('.shop-tab').forEach((btn) => {
@@ -3811,6 +3829,7 @@
       if (!this.upgrades) this.upgrades = this.createDefaultUpgrades();
       this._shopTab = 'basic';
       this._shopCursor = 0;
+      this.closeShopConfirm(true);
       AudioFX.play('select');
       this.setMode('shop');
       this.renderShop();
@@ -3819,6 +3838,7 @@
 
     leaveShop() {
       if (this.mode !== 'shop') return;
+      this.closeShopConfirm(true);
       if (this._shopMsgTimer) {
         clearTimeout(this._shopMsgTimer);
         this._shopMsgTimer = null;
@@ -3995,7 +4015,13 @@
       if (!ui.overlayShop) return;
       const p = this.player;
       const maxHp = this.getMaxHp();
-      if (ui.shopHpPill) ui.shopHpPill.textContent = `HP ${p.hp}/${maxHp}`;
+      if (ui.shopHpPill) {
+        let heartsHtml = '';
+        for (let i = 0; i < maxHp; i++) {
+          heartsHtml += `<span class="shop-heart ${i < p.hp ? 'is-on' : 'is-off'}">♥</span>`;
+        }
+        ui.shopHpPill.innerHTML = `<span class="shop-hp-hearts" aria-hidden="true">${heartsHtml}</span><span>${p.hp}/${maxHp}</span>`;
+      }
       if (ui.shopCoinVal) ui.shopCoinVal.textContent = String(Math.max(0, this.walletCoins || 0)).padStart(4, '0');
       document.querySelectorAll('.shop-tab').forEach((btn) => {
         btn.classList.toggle('is-active', btn.getAttribute('data-shop-tab') === this._shopTab);
@@ -4053,8 +4079,89 @@
         this.setShopMessage(it.reason || 'かえません', 'is-error');
         return;
       }
+      this.openShopConfirm(idx);
+    },
+
+    openShopConfirm(idx) {
+      const it = this._shopItems[idx];
+      if (!it || !ui.shopConfirm) return;
+      this._shopConfirmIdx = idx;
+      this._shopConfirmChoice = 0;
+      if (ui.shopConfirmText) {
+        ui.shopConfirmText.innerHTML = `${it.name}（${it.price}コイン）<br>本当に買いますか？`;
+      }
+      ui.shopConfirm.classList.remove('hidden');
+      this.updateShopConfirmSelection();
+      AudioFX.play('select');
+    },
+
+    updateShopConfirmSelection() {
+      if (ui.btnShopYes) ui.btnShopYes.classList.toggle('is-selected', this._shopConfirmChoice === 0);
+      if (ui.btnShopNo) ui.btnShopNo.classList.toggle('is-selected', this._shopConfirmChoice === 1);
+    },
+
+    closeShopConfirm(silent = false) {
+      this._shopConfirmIdx = -1;
+      if (ui.shopConfirm) ui.shopConfirm.classList.add('hidden');
+      if (!silent) AudioFX.play('select');
+    },
+
+    spawnShopHeartFlyer(slotIdx) {
+      if (!ui.shopSlots || !ui.shopHpPill) return;
+      const slotEl = ui.shopSlots.querySelector(`.shop-slot[data-slot="${slotIdx}"]`);
+      if (!slotEl) return;
+      const from = slotEl.getBoundingClientRect();
+      const to = ui.shopHpPill.getBoundingClientRect();
+      const sx = from.left + from.width / 2;
+      const sy = from.top + from.height * 0.36;
+      const tx = to.left + to.width * 0.42;
+      const ty = to.top + to.height / 2;
+
+      const flyer = document.createElement('div');
+      flyer.className = 'shop-heart-flyer';
+      flyer.textContent = '♥';
+      flyer.style.left = `${sx}px`;
+      flyer.style.top = `${sy}px`;
+      document.body.appendChild(flyer);
+
+      // フェーズ1: 真上にピコーンと跳ねる
+      const animUp = flyer.animate([
+        { transform: 'translate(-50%, -50%) scale(0.8)', opacity: 1 },
+        { transform: 'translate(-50%, calc(-50% - 44px)) scale(1.25)', opacity: 1 },
+      ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+
+      animUp.onfinish = () => {
+        // フェーズ2: 左上のライフ表示へ吸収
+        const dx = tx - sx;
+        const dy = ty - sy;
+        const animFly = flyer.animate([
+          { transform: 'translate(-50%, calc(-50% - 44px)) scale(1.2)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.6)`, opacity: 0.9 },
+        ], { duration: 420, easing: 'cubic-bezier(0.45, 0, 0.75, 0.25)', fill: 'forwards' });
+        animFly.onfinish = () => {
+          flyer.remove();
+          if (ui.shopHpPill) {
+            ui.shopHpPill.classList.remove('is-pop');
+            void ui.shopHpPill.offsetWidth;
+            ui.shopHpPill.classList.add('is-pop');
+            setTimeout(() => ui.shopHpPill && ui.shopHpPill.classList.remove('is-pop'), 180);
+          }
+        };
+      };
+    },
+
+    confirmShopPurchase() {
+      const idx = this._shopConfirmIdx;
+      const it = this._shopItems[idx];
+      this.closeShopConfirm(true);
+      if (!it || it.disabled) {
+        AudioFX.play('wrong');
+        this.setShopMessage((it && it.reason) || 'かえません', 'is-error');
+        return;
+      }
       this.walletCoins = Math.max(0, (this.walletCoins || 0) - it.price);
       const msg = it.buy();
+      if (it.id === 'heal_1') this.spawnShopHeartFlyer(idx);
       AudioFX.play('coin');
       this.renderShop();
       this.setShopMessage(msg || 'こうにゅう した！', 'is-ok');
@@ -4139,6 +4246,17 @@
       }
 
       if (this.mode === 'shop') {
+        if (this._shopConfirmIdx >= 0) {
+          if (action === 'left' || action === 'right') {
+            AudioFX.play('select');
+            this._shopConfirmChoice = this._shopConfirmChoice === 0 ? 1 : 0;
+            this.updateShopConfirmSelection();
+          } else if (action === 'pause' || action === 'jump') {
+            if (this._shopConfirmChoice === 0) this.confirmShopPurchase();
+            else this.closeShopConfirm();
+          }
+          return;
+        }
         if (action === 'left') {
           AudioFX.play('select');
           this._shopCursor = (this._shopCursor + 5) % 6;
