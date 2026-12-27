@@ -336,6 +336,69 @@ body {
   }
 }
 
+/* スマホ幅では上部HUDと武器アイコンを約半分サイズにして崩れを防止 */
+@media (max-width: 640px) {
+  .play-hud {
+    top: 4px;
+    left: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+  .play-hud-left {
+    gap: 3px;
+  }
+  .play-hud-row {
+    gap: 5px;
+    padding: 2px 7px;
+  }
+  .play-hud-hp {
+    font-size: 10px;
+    gap: 1px;
+  }
+  .play-hud-lives,
+  .play-hud-coin-score {
+    font-size: 9px;
+    gap: 3px;
+  }
+  .play-hud-coin-icon {
+    width: 9px;
+    height: 10px;
+    border-width: 1px;
+  }
+  .play-hud-coin-icon::after {
+    inset: 1.5px;
+  }
+  .play-hud-score-wrap {
+    margin-left: 3px;
+  }
+  .play-hud-weapon {
+    gap: 4px;
+    padding: 2px 8px 2px 0;
+    border-radius: 6px;
+  }
+  .play-hud-weapon-bar {
+    width: 3px;
+  }
+  .play-hud-weapon-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .play-hud-weapon-name {
+    font-size: 10px;
+  }
+  .play-hud-center {
+    gap: 2px;
+  }
+  .play-hud-stage {
+    padding: 2px 8px;
+    font-size: 9px;
+  }
+  .play-hud-wave {
+    padding: 2px 8px;
+    font-size: 9px;
+  }
+}
+
 /* =========================================================
    右上ボタン（デバッグ・ポーズ）
    ========================================================= */

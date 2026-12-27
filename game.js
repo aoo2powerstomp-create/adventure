@@ -1218,7 +1218,7 @@
     invStep: 0,
     bgmAudio: null,
     bgmSrc: '',
-    bgmVolume: 0.25,
+    bgmVolume: 0.12,
     bgmWanted: false,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
