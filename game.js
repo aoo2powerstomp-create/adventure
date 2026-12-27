@@ -1218,7 +1218,7 @@
     invStep: 0,
     bgmAudio: null,
     bgmSrc: '',
-    bgmVolume: 0.12,
+    bgmVolume: 0.06,
     bgmWanted: false,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -2555,9 +2555,32 @@
       });
     },
 
+    requestMobileLandscapeFullscreen() {
+      const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        ('ontouchstart' in window);
+      if (!isTouch) return;
+      const el = document.documentElement;
+      try {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          const res = req.call(el);
+          if (res && typeof res.then === 'function') {
+            res.then(() => {
+              if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                screen.orientation.lock('landscape').catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } else if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (_) {}
+    },
+
     _bindUI() {
       ui.btnStart.addEventListener('click', () => {
         AudioFX.unlock();
+        this.requestMobileLandscapeFullscreen();
         AudioFX.play('select');
         this.setMode('charSelect');
       });
@@ -2585,6 +2608,7 @@
       });
       ui.btnCharConfirm.addEventListener('click', () => {
         AudioFX.unlock();
+        this.requestMobileLandscapeFullscreen();
         this.startNewGame(this.currentStageIndex);
       });
 
