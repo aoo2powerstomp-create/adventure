@@ -5663,9 +5663,8 @@
           this.stageDefeated = (this.stageDefeated || 0) + 1;
           this.score += 1000;
           AudioFX.play('clear');
-          const roll = Math.random();
-          const dropKind = roll < 0.25 ? 'invincible' : (roll < 0.55 ? 'heal' : 'coin');
-          const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
+          const dropKind = Math.random() < 0.5 ? 'heal' : 'coin';
+          const dropLabel = dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン';
           if (dropKind === 'coin') {
             for (let i = -1; i <= 1; i++) {
               this.stage.coins.push({ x: mb.x + mb.w / 2 + i * 18, y: mb.groundY - 22, collected: false, phase: i });
@@ -7057,7 +7056,7 @@
 
         this.quiz.qIndex += 1;
         if (this.quiz.qIndex >= this.quiz.questions.length) {
-          // 5問終了＆ライフ1以上 → 小ボス撃破！50%/50%で変身アイテムか回復ハートをドロップして続行
+          // 5問終了＆ライフ1以上 → 小ボス撃破！50%/50%で回復ハートかボーナスコインをドロップして続行
           mb.defeated = true;
           this.stageDefeated = (this.stageDefeated || 0) + 1;
           this.score += 1000;
@@ -7065,9 +7064,8 @@
           AudioFX.play('clear');
           this.quiz.arenaShake = 0.28;
           this.spawnBattleParticles(350, 54, '#ffe066', 24, 140);
-          const roll = Math.random();
-          const dropKind = roll < 0.20 ? 'invincible' : (roll < 0.45 ? 'heal' : 'coin');
-          const dropLabel = dropKind === 'invincible' ? '変身スター' : (dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン');
+          const dropKind = Math.random() < 0.5 ? 'heal' : 'coin';
+          const dropLabel = dropKind === 'heal' ? '回復ハート' : 'ボーナスコイン';
           ui.quizFeedback.textContent = `★ ${mb.name} 撃破！ ${dropLabel}！`;
           ui.quizQuestion.textContent = '勝利！ 先へ進もう！';
 
@@ -7106,7 +7104,7 @@
               mb.defeatTimer = 1.6;
               this.setMode('playing');
               this.goArrowTimer = 3.0;
-              this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'invincible' ? '#ffe066' : '#ff80ab');
+              this.spawnPopup(mb.x + mb.w / 2, mb.groundY - 38, `${dropLabel}!`, dropKind === 'coin' ? '#ffe066' : '#ff80ab');
             });
           }, 1000);
         } else {
@@ -9513,7 +9511,7 @@
           this._lastHudLives = livesText;
           ui.hudLives.textContent = livesText;
         }
-        const coinsText = `x${this.collectedCoins}`;
+        const coinsText = `x${this.walletCoins || 0}`;
         if (this._lastHudCoins !== coinsText) {
           this._lastHudCoins = coinsText;
           ui.hudCoins.textContent = coinsText;
