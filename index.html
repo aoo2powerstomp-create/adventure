@@ -620,8 +620,28 @@
             </div>
             <p id="clear-summary" class="result-summary"></p>
             <div class="result-actions">
-              <button id="btn-clear-next" class="primary-btn result-ok-btn" type="button" disabled>OK</button>
-              <button id="btn-clear-stages" class="secondary-btn compact-btn" type="button">ステージ選択</button>
+              <button id="btn-clear-shop" class="secondary-btn compact-btn" type="button" disabled>お店へ行く</button>
+              <button id="btn-clear-next" class="primary-btn result-ok-btn" type="button" disabled>次のステージ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステージクリア後 ショップ画面（state: 'shop'） -->
+        <div id="overlay-shop" class="shop-overlay hidden" role="dialog" aria-modal="true" aria-label="ショップ">
+          <div class="shop-stage">
+            <img class="shop-bg" src="assets/background/bg_shop.jpeg" alt="ショップ背景">
+            <div class="shop-topbar">
+              <div class="shop-hp-pill" id="shop-hp-pill">HP 3/5</div>
+              <button id="btn-shop-next" class="shop-next-btn" type="button">つぎのステージへ ▶</button>
+            </div>
+            <div id="shop-coin-val" class="shop-coin-val" aria-live="polite">0000</div>
+            <div id="shop-message" class="shop-message" aria-live="polite"></div>
+            <div id="shop-slots" class="shop-slots">
+              <button type="button" class="shop-slot" data-slot="0"></button>
+              <button type="button" class="shop-slot" data-slot="1"></button>
+              <button type="button" class="shop-slot" data-slot="2"></button>
+              <button type="button" class="shop-slot" data-slot="3"></button>
+              <button type="button" class="shop-slot" data-slot="4"></button>
             </div>
           </div>
         </div>

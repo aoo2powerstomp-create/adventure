@@ -1704,6 +1704,16 @@ body {
   animation: cutinSlideRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.cutin-portrait-boss-large {
+  height: clamp(190px, 74vh, 520px);
+  max-width: 54%;
+}
+
+.cutin-portrait-boss-15x {
+  height: clamp(210px, 84vh, 630px);
+  max-width: 58%;
+}
+
 @keyframes cutinSlideLeft {
   0% { transform: translateX(-40px); opacity: 0; }
   100% { transform: translateX(0); opacity: 1; }
@@ -3440,11 +3450,307 @@ body {
   grid-template-columns: repeat(5, 1fr);
 }
 
-/* カットイン・専用クイズバトル・エンディング中は仮想コントローラーを非表示にする */
+/* カットイン・専用クイズバトル・エンディング・ショップ中は仮想コントローラーを非表示にする */
 body.state-cutin .touch-controls,
 body.state-quiz-battle .touch-controls,
-body.state-ending .touch-controls {
+body.state-ending .touch-controls,
+body.state-shop .touch-controls {
   display: none !important;
+}
+
+/* ================= ショップ画面（state: 'shop'） ================= */
+.shop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #231810;
+  overflow: hidden;
+}
+
+.shop-stage {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  max-width: 100%;
+  user-select: none;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+}
+
+.shop-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.shop-topbar {
+  position: absolute;
+  top: 2.2%;
+  left: 2.4%;
+  right: 2.4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 4;
+}
+
+.shop-hp-pill {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(28, 18, 12, 0.88);
+  border: 2px solid #eab676;
+  color: #ffe4e6;
+  font-size: clamp(10px, 1.45vw, 15px);
+  font-weight: 800;
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+}
+
+.shop-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.shop-tab {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(45, 30, 19, 0.92);
+  border: 2px solid #b38452;
+  color: #f3e1c3;
+  font-size: clamp(9px, 1.3vw, 13px);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.shop-tab:hover {
+  border-color: #fde047;
+}
+
+.shop-tab.is-active {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  border-color: #fef08a;
+  color: #fff;
+  box-shadow: 0 0 0 1px #2a180d, 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.shop-next-btn {
+  padding: clamp(7px, 1.3vw, 13px) clamp(14px, 2.6vw, 28px);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  border: 2.5px solid #dcfce7;
+  color: #fff;
+  font-size: clamp(13px, 2.1vw, 22px);
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.shop-next-btn:hover,
+.shop-next-btn.is-selected {
+  filter: brightness(1.12);
+  box-shadow: 0 0 0 2px #fde047, 0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.shop-next-btn:active {
+  transform: scale(0.96);
+}
+
+/* bg_shop 右上の COIN: 0000 枠に重ねて最新コイン数を表示 */
+.shop-coin-val {
+  position: absolute;
+  top: 62.1%;
+  left: 84.3%;
+  width: 10.6%;
+  height: 5.2%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  background: #4b3828;
+  color: #fef3c7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(14px, 2.5vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.shop-message {
+  position: absolute;
+  top: 61.5%;
+  left: 38.5%;
+  width: 35%;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: clamp(11px, 1.65vw, 18px);
+  font-weight: 800;
+  color: #fef08a;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.85);
+  z-index: 4;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-message.is-error {
+  color: #fca5a5;
+}
+
+.shop-message.is-ok {
+  color: #86efac;
+}
+
+.shop-slots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.shop-slot {
+  position: absolute;
+  top: 70.6%;
+  height: 25.2%;
+  width: 14.4%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.shop-slot[data-slot="0"] { left: 13.65%; }
+.shop-slot[data-slot="1"] { left: 31.85%; }
+.shop-slot[data-slot="2"] { left: 50.00%; }
+.shop-slot[data-slot="3"] { left: 68.15%; }
+.shop-slot[data-slot="4"] { left: 86.35%; }
+
+.shop-slot.is-selected {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), inset 0 0 14px rgba(253, 224, 71, 0.25);
+  transform: translateX(-50%) scale(1.03);
+}
+
+.shop-slot.is-disabled .shop-slot-frame {
+  filter: grayscale(0.85) brightness(0.72);
+}
+
+.shop-slot.is-disabled .shop-slot-price {
+  color: #7f1d1d;
+}
+
+.shop-slot.is-max .shop-slot-price {
+  color: #15803d;
+}
+
+.shop-slot-frame {
+  position: relative;
+  width: 86%;
+  height: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #fff7ed;
+}
+
+.shop-lv-badge {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #facc15, #d97706);
+  border: 1.5px solid #fef9c3;
+  color: #1f1307;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(7px, 1vw, 11px);
+  font-weight: 900;
+  line-height: 1.1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.shop-lv-badge.is-max {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-color: #dcfce7;
+  color: #052e16;
+}
+
+.shop-slot-icon {
+  font-size: clamp(18px, 3.6vw, 38px);
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop-slot-icon svg {
+  width: clamp(22px, 3.8vw, 42px);
+  height: clamp(22px, 3.8vw, 42px);
+  display: block;
+}
+
+.shop-slot-name {
+  font-size: clamp(7.5px, 1.05vw, 11px);
+  font-weight: 800;
+  color: #fef3c7;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.shop-slot-lv {
+  font-size: clamp(7px, 0.95vw, 10px);
+  font-weight: 800;
+  color: #93c5fd;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1;
+}
+
+.shop-slot-price {
+  width: 84%;
+  height: 19%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(12px, 2.05vw, 24px);
+  font-weight: 900;
+  color: #3b2412;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-bottom: 1px;
+}
+
+.shop-slot.is-empty {
+  pointer-events: none;
+  opacity: 0;
 }
 
 /* タイトル画面・キャラ選択・ステージ選択画面中は仮想コントローラーを薄くする */
