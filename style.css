@@ -790,8 +790,8 @@ body {
 /* 仮想十字キー */
 .dpad {
   position: relative;
-  width: clamp(118px, 24vmin, 152px);
-  height: clamp(118px, 24vmin, 152px);
+  width: clamp(132px, 28vmin, 172px);
+  height: clamp(132px, 28vmin, 172px);
   border-radius: 50%;
   background: rgba(12, 18, 34, 0.34);
   border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -911,16 +911,17 @@ body {
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.25);
 }
 
+.btn-a,
+.btn-b {
+  width: clamp(76px, 18vmin, 98px);
+  height: clamp(76px, 18vmin, 98px);
+}
+
 .btn-a {
-  width: clamp(68px, 15.5vmin, 88px);
-  height: clamp(68px, 15.5vmin, 88px);
   background: radial-gradient(circle at 35% 30%, rgba(255, 132, 102, 0.82), rgba(214, 62, 58, 0.72));
 }
 
 .btn-b {
-  width: clamp(56px, 12.8vmin, 72px);
-  height: clamp(56px, 12.8vmin, 72px);
-  margin-bottom: clamp(4px, 1.5vmin, 10px);
   background: radial-gradient(circle at 35% 30%, rgba(102, 198, 255, 0.8), rgba(42, 108, 206, 0.72));
 }
 
@@ -931,17 +932,18 @@ body {
 }
 
 .btn-label {
-  font-size: clamp(18px, 4.2vmin, 24px);
+  font-size: clamp(16px, 4vmin, 22px);
   font-weight: 900;
   line-height: 1;
 }
 
 .btn-sub {
-  font-size: clamp(8px, 1.8vmin, 10px);
+  font-size: clamp(10px, 2.5vmin, 13px);
   font-weight: 800;
-  letter-spacing: 0.08em;
-  opacity: 0.88;
-  margin-top: 2px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0.94;
+  margin-top: 3px;
 }
 
 /* =========================================================
@@ -984,19 +986,15 @@ body {
   }
 
   .dpad {
-    width: clamp(134px, 38vw, 176px);
-    height: clamp(134px, 38vw, 176px);
+    width: clamp(148px, 41vw, 192px);
+    height: clamp(148px, 41vw, 192px);
     background: rgba(255, 255, 255, 0.06);
   }
 
-  .btn-a {
-    width: clamp(74px, 21vw, 96px);
-    height: clamp(74px, 21vw, 96px);
-  }
-
+  .btn-a,
   .btn-b {
-    width: clamp(62px, 17vw, 80px);
-    height: clamp(62px, 17vw, 80px);
+    width: clamp(80px, 23vw, 104px);
+    height: clamp(80px, 23vw, 104px);
   }
 }
 

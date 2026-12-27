@@ -1248,6 +1248,7 @@
     bgmAudio: null,
     bgmSrc: '',
     bgmVolume: 0.30,
+    bgmCurrentVol: 0.30,
     bgmWanted: false,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -1268,7 +1269,8 @@
       if (!this.bgmAudio) {
         this.bgmAudio = new Audio(src);
         this.bgmAudio.loop = true;
-        this.bgmAudio.volume = this.bgmVolume;
+        this.bgmCurrentVol = this.bgmVolume;
+        this.bgmAudio.volume = this.bgmCurrentVol;
         this.bgmSrc = src;
       } else if (this.bgmSrc !== src) {
         this.bgmAudio.pause();
@@ -1299,14 +1301,25 @@
       }
     },
 
-    syncBGMForState(isStarActive = false) {
+    syncBGMForState(isStarActive = false, dt = 0) {
       if (!this.bgmAudio) return;
       if (!this.enabled || !this.bgmWanted) {
         if (!this.bgmAudio.paused) this.bgmAudio.pause();
         return;
       }
-      // 無敵BGM中は音量だけ少し下げて重ねて邪魔にならないようにする
-      this.bgmAudio.volume = isStarActive ? this.bgmVolume * 0.25 : this.bgmVolume;
+      // 無敵BGM中は音量を下げ、解除時は急に大きく聞こえないよう滑らかに戻す
+      const targetVol = isStarActive ? this.bgmVolume * 0.25 : this.bgmVolume;
+      if (dt > 0) {
+        const cur = typeof this.bgmCurrentVol === 'number' ? this.bgmCurrentVol : this.bgmAudio.volume;
+        const speed = isStarActive ? 1.5 : 0.4; // 下げる時は速め、戻す時はゆっくり(約0.6秒)
+        const next = cur < targetVol
+          ? Math.min(targetVol, cur + speed * dt)
+          : Math.max(targetVol, cur - speed * dt);
+        this.bgmCurrentVol = next;
+      } else {
+        this.bgmCurrentVol = targetVol;
+      }
+      this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
       if (this.bgmAudio.paused) {
         this.bgmAudio.play().catch(() => {});
       }
@@ -4875,7 +4888,7 @@
 
       const p = this.player;
       AudioFX.updateInvincibleBGM(dt, p.starTimer > 0);
-      AudioFX.syncBGMForState(p.starTimer > 0);
+      AudioFX.syncBGMForState(p.starTimer > 0, dt);
 
       if (this.hitstopTimer > 0) {
         this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
