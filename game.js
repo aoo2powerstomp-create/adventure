@@ -2867,7 +2867,8 @@
 
       ui.btnGameoverRetry.addEventListener('click', () => {
         AudioFX.unlock();
-        this.startNewGame(this.currentStageIndex, true);
+        AudioFX.play('select');
+        this.setMode('title');
       });
 
       if (ui.btnShopNext) {
@@ -4292,7 +4293,8 @@
         } else if (this.mode === 'clear') {
           this.advanceAfterClear();
         } else if (this.mode === 'gameover') {
-          this.startNewGame(this.currentStageIndex, true);
+          AudioFX.play('select');
+          this.setMode('title');
         }
       } else if (action === 'jump' && this.mode === 'clear') {
         this.advanceAfterClear();
