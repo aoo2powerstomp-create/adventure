@@ -267,6 +267,8 @@
         boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 6, drawHeight: 87, bottomPad: 0.19, frames: { walk: [0, 1, 2], dash: [3, 4], defeat: 5 } },
         snake:  { enabled: true, src: 'assets/character/enemy_snake.png',  cols: 3, drawHeight: 46, bottomPad: 0.21, frames: { walk0: 0, walk1: 1, lunge: 2 } },
         bear:   { enabled: true, src: 'assets/character/enemy_bear.png',   cols: 7, drawHeight: 62, bottomPad: 0.18, walkFps: 3.5, frames: { walk: [0, 1, 2, 3], dash: [4, 5], defeat: 6 } },
+        turtle: { enabled: true, src: 'assets/character/tatol.png',        cols: 8, drawHeight: 42, bottomPad: 0.14, walkFps: 4.5, frames: { walk: [0, 1, 2], guard: [3, 4, 5], defeat: [6, 7] } },
+        monkey: { enabled: true, src: 'assets/character/monky.png',        cols: 1, drawHeight: 42, bottomPad: 0.04 },
       },
       miniBosses: {
         1:  { enabled: true, src: 'assets/character/Stage1_boss_stand.png',  cols: 5, drawHeight: 128, bottomPad: 0.026 },
@@ -755,6 +757,17 @@
       },
     ];
 
+    const enemies = cfg.enemies.slice();
+    // 雑魚亀・雑魚サルはステージ4以降に出現
+    if (id >= 4 && id <= 10) {
+      enemies.push(['turtle', 2260, 224, 2060, 2480, 0.5]);
+      enemies.push(['turtle', 4260, 224, 4080, 4480, 1.3]);
+      enemies.push(['monkey', 2065, 224, 1900, 2240, 0.2]);
+      if (id >= 5) {
+        enemies.push(['monkey', 4428, 224, 4240, 4620, 1.1]);
+      }
+    }
+
     return {
       id,
       name: cfg.name,
@@ -766,7 +779,7 @@
       solids,
       coins,
       items,
-      enemies: cfg.enemies,
+      enemies,
       props: cfg.props || [],
       arenas,
       springs,
@@ -1325,6 +1338,41 @@
       const key = String(stageId);
       return Boolean(this.miniBossReady[key] && this.miniBossImages[key]);
     },
+  };
+
+  const TURTLE_SPRITES = [
+    { x: 51,   w: 269 }, // 0: 歩行1
+    { x: 398,  w: 270 }, // 1: 歩行2
+    { x: 747,  w: 239 }, // 2: 歩行3
+    { x: 1054, w: 255 }, // 3: 引っ込み
+    { x: 1358, w: 255 }, // 4: 甲羅ガード1
+    { x: 1663, w: 255 }, // 5: 甲羅ガード2
+    { x: 1968, w: 328 }, // 6: やられ1
+    { x: 2323, w: 316 }, // 7: やられ2
+  ];
+
+  const MONKEY_SPRITES = {
+    walk: [
+      { x: 59,   y: 0, w: 336, h: 470 },
+      { x: 430,  y: 0, w: 340, h: 470 },
+      { x: 819,  y: 0, w: 344, h: 470 },
+      { x: 1181, y: 0, w: 376, h: 470 },
+    ],
+    hang: [
+      { x: 1592, y: 0, w: 273, h: 470 },
+      { x: 1918, y: 0, w: 346, h: 470 },
+      { x: 2343, y: 0, w: 291, h: 470 },
+    ],
+    throw: [
+      { x: 46,  y: 470, w: 366, h: 471 },
+      { x: 470, y: 470, w: 427, h: 471 },
+      { x: 925, y: 470, w: 448, h: 471 },
+    ],
+    defeat: [
+      { x: 1430, y: 470, w: 359, h: 471 },
+      { x: 1837, y: 470, w: 341, h: 471 },
+      { x: 2218, y: 470, w: 426, h: 471 },
+    ],
   };
 
   /* =====================================================================
@@ -2089,6 +2137,8 @@
       pigeon:   { w: 18, h: 14, hp: 3,  vx: -48, ground: false, score: 150, boss: false },
       crow:     { w: 20, h: 16, hp: 4,  vx: -40, ground: false, score: 250, boss: false },
       bat:      { w: 22, h: 16, hp: 4,  vx: -54, ground: false, score: 280, boss: false },
+      turtle:   { w: 22, h: 20, hp: 6,  vx: -28, ground: true,  score: 320, boss: false },
+      monkey:   { w: 22, h: 24, hp: 5,  vx: -62, ground: true,  score: 340, boss: false },
     };
     const s = specs[kind];
     return {
@@ -5863,11 +5913,24 @@
       bl.used = true;
       bl.bumpAnim = 0.22;
       if (bl.drop === 'coin' || !bl.drop) {
-        this.collectedCoins += 1;
-        this.walletCoins = (this.walletCoins || 0) + 1;
-        this.score += 100;
-        AudioFX.play('coin');
+        // 即取得せず、コインが上へ跳ねて左右へ散らばる
+        AudioFX.play('item');
         this.spawnParticles(bl.x + bl.w / 2, bl.y - 4, '#ffe066', 8, 70);
+        const dirs = [-1, 0, 1];
+        dirs.forEach((dir, idx) => {
+          this.stage.coins.push({
+            x: bl.x + bl.w / 2,
+            y: bl.y - 10,
+            vx: dir * (72 + Math.random() * 42) + (Math.random() - 0.5) * 26,
+            vy: -(195 + Math.random() * 65),
+            bounces: 0,
+            scattered: true,
+            isDrop: true,
+            dropAge: 0,
+            collected: false,
+            phase: idx * 0.9,
+          });
+        });
       } else {
         AudioFX.play('item');
         this.stage.items.push({
@@ -8072,6 +8135,28 @@
           for (const e of this.stage.enemies) {
             if (!e.alive) continue;
             if (!this.aabb(hitX, hitY, hitW, hitH, e.x, e.y, e.w, e.h)) continue;
+            // 雑魚亀の甲羅ガード中：パチンコの玉をプレイヤーへ跳ね返す（固定ダメージ1）
+            if (e.kind === 'turtle' && e.aiState === 'guard' && pr.kind === 'slingshot') {
+              AudioFX.play('guard');
+              const dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+              const dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+              const len = Math.max(1, Math.hypot(dx, dy));
+              this.enemyProjectiles.push({
+                x: pr.x,
+                y: pr.y,
+                vx: (dx / len) * 240,
+                vy: (dy / len) * 240,
+                gravity: 0,
+                r: 4,
+                life: 2.2,
+                color: '#facc15',
+                kind: 'reflected',
+              });
+              this.spawnParticles(pr.x, pr.y, '#fde047', 8, 70);
+              this.spawnPopup(e.x + e.w / 2, e.y - 8, 'はね返した!', '#fde047');
+              dead = true;
+              break;
+            }
             if (pr.hitEnemies && !isBeam && pr.kind !== 'boomerang') {
               if (pr.hitEnemies.has(e)) continue;
               pr.hitEnemies.add(e);
@@ -8236,6 +8321,114 @@
               e.disguiseKind = null;
             }
             e.aiState = 'patrol'; e.aiTimer = 2.6; e.guardHits = 0;
+          }
+        } else if (e.kind === 'monkey') {
+          if (e.groundY === undefined) e.groundY = e.y;
+          e.throwCd = Math.max(0, (e.throwCd || 0) - dt);
+          e.aiTimer = (e.aiTimer ?? (1.6 + Math.random() * 1.4)) - dt;
+          if (!e.monkeyInit) {
+            e.monkeyInit = true;
+            // 足場が頭上にあれば最初からぶら下がり振り子でトリッキーに登場
+            for (const s of this.stage.solids) {
+              if (s.kind === 'platform' && ecx >= s.x + 8 && ecx <= s.x + s.w - 8 && s.y < e.y && e.y - s.y < 140) {
+                e.aiState = 'hang';
+                e.anchorX = Math.max(s.x + 14, Math.min(s.x + s.w - 14, ecx));
+                e.anchorY = s.y + s.h - 2;
+                e.swingPhase = Math.random() * Math.PI * 2;
+                e.aiTimer = 2.6 + Math.random() * 1.4;
+                break;
+              }
+            }
+          }
+          if (e.aiState === 'hang') {
+            // 手を支点に素早く振り子のようにスイング
+            e.swingPhase = (e.swingPhase || 0) + dt * 5.2;
+            e.swingAngle = Math.sin(e.swingPhase) * 0.65;
+            const armLen = 30;
+            // ctx.rotate(swingAngle) で下向きベクトルが (-sin, cos) になるのに合わせてX符号を反転
+            e.x = e.anchorX - Math.sin(e.swingAngle) * armLen - e.w / 2;
+            e.y = e.anchorY + Math.cos(e.swingAngle) * armLen - e.h / 2;
+            e.facing = distX >= 0 ? 1 : -1;
+            // ぶら下がり中もトリッキーに小石を投げてくる
+            if (e.throwCd <= 0 && absDist < 190) {
+              e.throwCd = 2.1;
+              const dx = pcx - ecx;
+              const dy = pcy - ecy;
+              const len = Math.max(1, Math.hypot(dx, dy));
+              this.enemyProjectiles.push({
+                x: ecx, y: ecy, vx: (dx / len) * 165, vy: (dy / len) * 135 - 40, gravity: 240, r: 3.5, life: 2.2, color: '#94a3b8', kind: 'pebble',
+              });
+            }
+            if (e.aiTimer <= 0) {
+              e.aiState = 'patrol';
+              e.swingAngle = 0;
+              e.y = e.groundY;
+              e.vx = (distX >= 0 ? 1 : -1) * 70;
+              e.aiTimer = 2.2 + Math.random() * 1.2;
+            }
+          } else if (e.aiState === 'throw') {
+            e.throwAge = (e.throwAge || 0) + dt;
+            e.facing = distX >= 0 ? 1 : -1;
+            if (e.throwAge >= 0.16 && !e.didThrow) {
+              e.didThrow = true;
+              const dx = pcx - ecx;
+              const dy = pcy - ecy;
+              const len = Math.max(1, Math.hypot(dx, dy));
+              this.enemyProjectiles.push({
+                x: ecx + e.facing * 8, y: e.y + 6, vx: (dx / len) * 180, vy: (dy / len) * 140 - 45, gravity: 260, r: 3.5, life: 2.2, color: '#94a3b8', kind: 'pebble',
+              });
+            }
+            if (e.throwAge >= 0.48) {
+              e.aiState = 'patrol';
+              e.throwCd = 2.0 + Math.random() * 0.8;
+              e.didThrow = false;
+              e.throwAge = 0;
+            }
+          } else {
+            e.y = e.groundY;
+            e.swingAngle = 0;
+            e.x += e.vx * dt;
+            if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 68; }
+            if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -68; }
+            e.facing = e.vx >= 0 ? 1 : -1;
+            if (e.throwCd <= 0 && absDist < 175 && Math.abs(pcy - ecy) < 70) {
+              e.aiState = 'throw';
+              e.throwAge = 0;
+              e.didThrow = false;
+            } else if (e.aiTimer <= 0 && Math.random() < 0.04) {
+              // 頭上に足場があれば素早く飛びついてぶら下がり再開
+              for (const s of this.stage.solids) {
+                if (s.kind === 'platform' && ecx >= s.x + 8 && ecx <= s.x + s.w - 8 && s.y < e.y && e.y - s.y < 140) {
+                  e.aiState = 'hang';
+                  e.anchorX = Math.max(s.x + 14, Math.min(s.x + s.w - 14, ecx));
+                  e.anchorY = s.y + s.h - 2;
+                  e.swingPhase = (distX >= 0 ? -0.4 : 0.4);
+                  e.aiTimer = 2.6 + Math.random() * 1.4;
+                  break;
+                }
+              }
+            }
+          }
+        } else if (e.kind === 'turtle') {
+          // 適度な頻度で甲羅ガード（歩行長め3.8〜5.2秒 / ガード短め1.6秒）
+          e.aiTimer = (e.aiTimer ?? (3.8 + Math.random() * 1.4)) - dt;
+          if (e.aiState === 'guard') {
+            e.guardAge = (e.guardAge || 0) + dt;
+            if (e.aiTimer <= 0) {
+              e.aiState = 'patrol';
+              e.aiTimer = 3.8 + Math.random() * 1.4;
+              e.guardAge = 0;
+            }
+          } else {
+            e.x += e.vx * dt;
+            if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 28; }
+            if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -28; }
+            e.facing = e.vx >= 0 ? 1 : -1;
+            if (e.aiTimer <= 0 && (!e.isWaveEnemy || (e.x >= e.minX && e.x + e.w <= e.maxX))) {
+              e.aiState = 'guard';
+              e.aiTimer = 1.6;
+              e.guardAge = 0;
+            }
           }
         } else if (e.kind === 'wolf') {
           const chasing = absDist < 170 && absDist > 22 && Math.abs(pcy - ecy) < 38;
@@ -8581,7 +8774,7 @@
       const style = (method === 'star' || method === 'launch') ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
       this.spawnDamagePopup(enemy.x + enemy.w / 2, enemy.y + 4, damage, style);
 
-      if (enemy.hp <= 0) this.defeatEnemy(enemy, method);
+      if (enemy.hp <= 0) this.defeatEnemy(enemy, method, Math.abs(enemy.hp));
       else {
         if (method === 'weapon') {
           const stopDur = damage >= 2 ? 0.055 : 0.038;
@@ -8592,13 +8785,15 @@
       }
     },
 
-    defeatEnemy(enemy, method) {
+    defeatEnemy(enemy, method, overkill = 0) {
       enemy.alive = false;
       const awayDir = (enemy.x + enemy.w / 2) >= (this.player.x + this.player.w / 2) ? 1 : -1;
       const wDef = this.getCurrentWeapon();
       const wId = wDef ? wDef.id : '';
       const wLv = this.getWeaponUpgrades(wId).lv || 0;
-      const canLaunch = !enemy.boss && method === 'weapon' && (wId === 'colorbat' || wId === 'harisen') && wLv >= 2;
+      // オーバーキル3ポイント以上で発動。上回る数字が大きいほど確率UP（3:35% / 4:50% / 5:65% / 6:80% / 7+:95%）
+      const launchChance = overkill >= 3 ? Math.min(0.95, 0.35 + (overkill - 3) * 0.15) : 0;
+      const canLaunch = !enemy.boss && method === 'weapon' && (wId === 'colorbat' || wId === 'harisen') && wLv >= 2 && Math.random() < launchChance;
       if (canLaunch) {
         enemy.deadLaunch = true;
         enemy.deadTimer = 1.25;
@@ -10110,6 +10305,68 @@
           ctx.fillRect(x + 1, y + e.h - 2, e.w - 2, 3);
         }
 
+        if (e.kind === 'turtle' && Assets.hasEnemy('turtle')) {
+          const img = Assets.enemyImages.turtle;
+          const flash = e.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
+          let frameIdx;
+          if (!e.alive) {
+            frameIdx = e.deadTimer > 1.25 ? 6 : 7;
+          } else if (e.aiState === 'guard') {
+            frameIdx = (e.guardAge || 0) < 0.16 ? 3 : (Math.floor(this.time * 6) % 2 === 0 ? 4 : 5);
+          } else {
+            frameIdx = Math.floor(this.time * 4.5 + e.phase) % 3;
+          }
+          const box = TURTLE_SPRITES[frameIdx];
+          const sh = img.height;
+          const drawH = 42;
+          const drawW = Math.round(drawH * (box.w / sh));
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(cx, y + e.h);
+          ctx.scale(-e.facing, 1);
+          if (flash) ctx.filter = 'brightness(1.85)';
+          ctx.drawImage(img, box.x, 0, box.w, sh, -drawW / 2, -drawH + 6, drawW, drawH);
+          ctx.filter = 'none';
+          ctx.restore();
+          continue;
+        }
+
+        if (e.kind === 'monkey' && Assets.hasEnemy('monkey')) {
+          const img = Assets.enemyImages.monkey;
+          const flash = e.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
+          let box;
+          if (!e.alive) {
+            const idx = e.deadTimer > 1.3 ? 0 : (e.deadTimer > 0.9 ? 1 : 2);
+            box = MONKEY_SPRITES.defeat[idx];
+          } else if (e.aiState === 'hang') {
+            box = MONKEY_SPRITES.hang[Math.floor(this.time * 6) % 3];
+          } else if (e.aiState === 'throw') {
+            const idx = (e.throwAge || 0) < 0.16 ? 0 : ((e.throwAge || 0) < 0.32 ? 1 : 2);
+            box = MONKEY_SPRITES.throw[idx];
+          } else {
+            box = MONKEY_SPRITES.walk[Math.floor(this.time * 8 + e.phase) % 4];
+          }
+          const drawH = e.aiState === 'hang' ? 46 : 38;
+          const drawW = Math.round(drawH * (box.w / box.h));
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          if (flash) ctx.filter = 'brightness(1.85)';
+          if (e.alive && e.aiState === 'hang' && e.anchorX !== undefined) {
+            // ぶら下がり時は手の位置を支点にして振り子回転
+            ctx.translate(Math.round(e.anchorX), Math.round(e.anchorY));
+            ctx.rotate(e.swingAngle || 0);
+            ctx.scale(-e.facing, 1);
+            ctx.drawImage(img, box.x, box.y, box.w, box.h, -drawW * 0.62, -2, drawW, drawH);
+          } else {
+            ctx.translate(cx, y + e.h);
+            ctx.scale(-e.facing, 1);
+            ctx.drawImage(img, box.x, box.y, box.w, box.h, -drawW / 2, -drawH + 2, drawW, drawH);
+          }
+          ctx.filter = 'none';
+          ctx.restore();
+          continue;
+        }
+
         if (Assets.hasEnemy(e.kind)) {
           const key = e.kind === 'bossBear' ? 'bear' : e.kind;
           const cfg = CONFIG.ASSETS.enemies[key];
@@ -10118,7 +10375,15 @@
           const sw = img.width / cols;
           const sh = img.height;
           let frameIdx;
-          if (cols >= 6 && cfg.frames && cfg.frames.walk) {
+          if (e.kind === 'turtle') {
+            if (!e.alive) {
+              frameIdx = e.deadTimer > 1.25 ? 6 : 7;
+            } else if (e.aiState === 'guard') {
+              frameIdx = (e.guardAge || 0) < 0.16 ? 3 : (Math.floor(this.time * 6) % 2 === 0 ? 4 : 5);
+            } else {
+              frameIdx = Math.floor(this.time * 4.5 + e.phase) % 3;
+            }
+          } else if (cols >= 6 && cfg.frames && cfg.frames.walk) {
             if (!e.alive) {
               frameIdx = cfg.frames.defeat ?? 5;
             } else if (
