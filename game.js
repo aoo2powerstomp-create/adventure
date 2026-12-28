@@ -24,6 +24,8 @@
     select:      'assets/sound/fx/FX_select.mp3',
   };
 
+  const BGM_VOLUME = 0.16;
+
   const SE_VOLUMES = {
     harisen:     0.65,
     slingshot:   0.55,
@@ -139,6 +141,32 @@
         drawHeight: 54,
         rowsMap: { idle: 0, walk: 1, jump: 2, attack: 3, damage: 4 },
       },
+      // 変身カットイン演出アニメ（6列×2行・全12コマ）
+      boyTransformAnim: {
+        enabled: true,
+        src: 'assets/character/iori_changetohelo.png',
+        cols: 6,
+        rows: 2,
+      },
+      girlTransformAnim: {
+        enabled: true,
+        src: 'assets/character/amane_changetohelo_sheet.png',
+        cols: 6,
+        rows: 2,
+      },
+      // フィールドアイテム・足場・ギミック画像
+      itemChange:  { enabled: true, src: 'assets/item/changeitem.png' },
+      itemSwitch:  { enabled: true, src: 'assets/item/switch.png' },
+      itemWeapon:  { enabled: true, src: 'assets/item/wepon.png' },
+      itemBlock1:  { enabled: true, src: 'assets/item/fieldblock1.png' },
+      itemBlock2:  { enabled: true, src: 'assets/item/fieldblock2.png' },
+      itemBar:     { enabled: true, src: 'assets/item/bar.png' },
+      // ストーリー演出用背景・乗り物画像
+      storyHome:       { enabled: true, src: 'assets/background/home.jpeg' },
+      storyBusStation: { enabled: true, src: 'assets/background/busstation.jpeg' },
+      storyStation:    { enabled: true, src: 'assets/background/station.jpeg' },
+      storyBus:        { enabled: true, src: 'assets/background/bus.png' },
+      storyTrain:      { enabled: true, src: 'assets/background/train.png' },
       // ステージ1〜10 多重スクロール背景・地面
       stage1Far:    { enabled: true,  src: 'assets/background/bg_stage1_far.jpg' },
       stage1Mid:    { enabled: true,  src: 'assets/background/bg_stage1_mid.png' },
@@ -843,12 +871,7 @@
         ['crow',  1900, 72,  1760, 2120, 2.1],
         ['mouse', 2060, 224, 1880, 2200, 1.1],
       ],
-      props: [
-        { kind: 'seat', x: 180, y: 224 },
-        { kind: 'seat', x: 720, y: 224 },
-        { kind: 'seat', x: 1360, y: 224 },
-        { kind: 'seat', x: 1720, y: 224 },
-      ],
+      props: [],
     },
 
     // 4. 草原（青空・緑の丘）：犬、タヌキ、鳩、カラス
@@ -1277,6 +1300,68 @@
   };
 
   /* =====================================================================
+     ITEM_SPRITES: assets/item/*.png の切り出し座標定義
+     ===================================================================== */
+  const ITEM_SPRITES = {
+    change: {
+      girl: { x: 4, y: 0, w: 96, h: 110 },
+      boy:  { x: 143, y: 0, w: 103, h: 110 },
+    },
+    sw: {
+      off: { x: 0, y: 0, w: 225, h: 105 },
+      on:  { x: 268, y: 0, w: 225, h: 105 },
+    },
+    weapon: {
+      slingshot: { x: 182, y: 22, w: 309, h: 352 },
+      harisen:   { x: 672, y: 22, w: 336, h: 352 },
+      stick:     { x: 1176, y: 22, w: 336, h: 352 },
+      ribbon:    { x: 1686, y: 22, w: 323, h: 352 },
+      colorbat:  { x: 2184, y: 22, w: 336, h: 352 },
+    },
+    weaponSheetW: 2688,
+    weaponSheetH: 374,
+    bar: {
+      left:  { x: 9, w: 421 },
+      mid:   { x: 658, w: 803 },
+      right: { x: 1643, w: 471 },
+      rows: [
+        { y: 0,    h: 186 }, // 0: 草・木
+        { y: 238,  h: 169 }, // 1: 石造・遺跡
+        { y: 462,  h: 166 }, // 2: 鉄橋・足場
+        { y: 660,  h: 203 }, // 3: 苔むした丸太
+        { y: 912,  h: 172 }, // 4: レンガ
+        { y: 1135, h: 180 }, // 5: サイバー・未来金属
+      ],
+    },
+    block1: {
+      cols: [
+        { x: 151,  w: 354 },
+        { x: 637,  w: 354 },
+        { x: 1121, w: 354 },
+        { x: 1564, w: 437 },
+        { x: 2084, w: 454 },
+      ],
+      rows: [
+        { y: 218, h: 446 }, // 0: ダンボール
+        { y: 834, h: 473 }, // 1: 木箱
+      ],
+    },
+    block2: {
+      cols: [
+        { x: 25,  w: 85 },
+        { x: 123, w: 88 },
+        { x: 223, w: 85 },
+        { x: 318, w: 93 },
+        { x: 421, w: 92 },
+      ],
+      rows: [
+        { y: 2,   h: 73 }, // 0: 岩
+        { y: 120, h: 87 }, // 1: 切り株
+      ],
+    },
+  };
+
+  /* =====================================================================
      簡易 Web Audio API サウンド ＋ 無敵BGMループ
      ===================================================================== */
   const AudioFX = {
@@ -1287,8 +1372,8 @@
     invStep: 0,
     bgmAudio: null,
     bgmSrc: '',
-    bgmVolume: 0.30,
-    bgmCurrentVol: 0.30,
+    bgmVolume: BGM_VOLUME,
+    bgmCurrentVol: BGM_VOLUME,
     bgmWanted: false,
     seBuffers: {},
     seFallbacks: {},
@@ -1323,6 +1408,7 @@
         this.bgmAudio.currentTime = 0;
         this.bgmSrc = src;
       }
+      this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
       if (!this.enabled) {
         this.bgmAudio.pause();
         return;
@@ -1355,7 +1441,7 @@
       // 無敵BGM中は音量を下げ、解除時は急に大きく聞こえないよう滑らかに戻す
       const targetVol = isStarActive ? this.bgmVolume * 0.25 : this.bgmVolume;
       if (dt > 0) {
-        const cur = typeof this.bgmCurrentVol === 'number' ? this.bgmCurrentVol : this.bgmAudio.volume;
+        const cur = typeof this.bgmCurrentVol === 'number' ? this.bgmCurrentVol : this.bgmVolume;
         const speed = isStarActive ? 1.5 : 0.4; // 下げる時は速め、戻す時はゆっくり(約0.6秒)
         const next = cur < targetVol
           ? Math.min(targetVol, cur + speed * dt)
@@ -2839,6 +2925,9 @@
     _shopConfirmChoice: 0,
     countdownTimerId: null,
     transformTimerId: null,
+    transformAnimTimer: 0,
+    transformAnimDuration: 1.56,
+    transformAnimFrameMs: 0.115,
     autoClearTimerId: null,
     activeArena: null,
     goArrowTimer: 0,
@@ -3690,9 +3779,18 @@
       sc.imageSmoothingEnabled = false;
       sc.clearRect(0, 0, W, H);
 
-      // 背景：ステージのFar/Mid画像があれば活用＋シーン雰囲気の空グラデーション
+      // 背景：ステージ専用のストーリー背景があれば優先使用
+      let customBgKey = null;
+      if (stageId === 1 && phase === 'intro' && Assets.has('storyHome')) customBgKey = 'storyHome';
+      else if (((stageId === 1 && phase === 'outro') || stageId === 2) && Assets.has('storyBusStation')) customBgKey = 'storyBusStation';
+      else if (stageId === 3 && Assets.has('storyStation')) customBgKey = 'storyStation';
+
       const farKey = `stage${stageId}Far`;
-      if (Assets.has(farKey)) {
+      if (customBgKey) {
+        sc.imageSmoothingEnabled = true;
+        sc.drawImage(Assets.images[customBgKey], 0, 0, W, H);
+        sc.imageSmoothingEnabled = false;
+      } else if (Assets.has(farKey)) {
         sc.drawImage(Assets.images[farKey], 0, 0, W, H);
         sc.fillStyle = phase === 'outro' ? 'rgba(18, 12, 32, 0.22)' : 'rgba(8, 12, 24, 0.14)';
         sc.fillRect(0, 0, W, H);
@@ -3708,21 +3806,23 @@
         sc.fillRect(0, 0, W, H);
       }
 
-      const groundY = 212;
-      // 地面レイヤー
-      const groundCol = stageId === 4 ? '#2e7d32'
-        : stageId === 6 ? '#1b4332'
-        : stageId === 7 ? '#2c7a7b'
-        : stageId >= 8 ? '#334155'
-        : '#64748b';
-      const groundTop = stageId === 4 || stageId === 6 ? '#4ade80'
-        : stageId === 7 ? '#38bdf8'
-        : stageId >= 8 ? '#64748b'
-        : '#cbd5e1';
-      sc.fillStyle = groundCol;
-      sc.fillRect(0, groundY, W, H - groundY);
-      sc.fillStyle = groundTop;
-      sc.fillRect(0, groundY, W, 5);
+      const groundY = customBgKey ? 222 : 212;
+      // 地面レイヤー（専用背景を使うときは背景の地面を活かす）
+      if (!customBgKey) {
+        const groundCol = stageId === 4 ? '#2e7d32'
+          : stageId === 6 ? '#1b4332'
+          : stageId === 7 ? '#2c7a7b'
+          : stageId >= 8 ? '#334155'
+          : '#64748b';
+        const groundTop = stageId === 4 || stageId === 6 ? '#4ade80'
+          : stageId === 7 ? '#38bdf8'
+          : stageId >= 8 ? '#64748b'
+          : '#cbd5e1';
+        sc.fillStyle = groundCol;
+        sc.fillRect(0, groundY, W, H - groundY);
+        sc.fillStyle = groundTop;
+        sc.fillRect(0, groundY, W, 5);
+      }
 
       // ステージごとの固有セットピース（背景・車両・門・木々・山・結晶など）
       let charX = 80 + p * 300;
@@ -3732,45 +3832,60 @@
 
       if (stageId === 1 && phase === 'intro') {
         // 家の門から出る
-        sc.fillStyle = '#fef3c7'; sc.fillRect(28, 118, 96, 94);
-        sc.fillStyle = '#7c2d12'; sc.beginPath(); sc.moveTo(16, 120); sc.lineTo(76, 78); sc.lineTo(136, 120); sc.closePath(); sc.fill();
-        sc.fillStyle = '#fbbf24'; sc.fillRect(46, 146, 22, 22);
-        sc.fillStyle = '#5c391a'; sc.fillRect(124, 152, 10, 60);
-        sc.fillStyle = '#8b5a32'; sc.fillRect(126, 154, 6, 58);
-        const gateOpen = Math.min(1, p * 3.0);
-        sc.fillStyle = '#92400e'; sc.fillRect(134, 158, Math.round(34 * (1 - gateOpen * 0.7)), 54);
-        charX = 112 + p * 230;
+        if (customBgKey !== 'storyHome') {
+          sc.fillStyle = '#fef3c7'; sc.fillRect(28, 118, 96, 94);
+          sc.fillStyle = '#7c2d12'; sc.beginPath(); sc.moveTo(16, 120); sc.lineTo(76, 78); sc.lineTo(136, 120); sc.closePath(); sc.fill();
+          sc.fillStyle = '#fbbf24'; sc.fillRect(46, 146, 22, 22);
+          sc.fillStyle = '#5c391a'; sc.fillRect(124, 152, 10, 60);
+          sc.fillStyle = '#8b5a32'; sc.fillRect(126, 154, 6, 58);
+          const gateOpen = Math.min(1, p * 3.0);
+          sc.fillStyle = '#92400e'; sc.fillRect(134, 158, Math.round(34 * (1 - gateOpen * 0.7)), 54);
+          charX = 112 + p * 230;
+        } else {
+          charX = 165 + p * 195;
+          charY = 224;
+        }
       } else if ((stageId === 1 && phase === 'outro') || (stageId === 2 && phase === 'intro') || (stageId === 2 && phase === 'outro')) {
         // バス停 & 到着したバス
-        sc.fillStyle = '#475569'; sc.fillRect(306, 146, 4, 66);
-        sc.fillStyle = '#2563eb'; sc.beginPath(); sc.arc(308, 140, 14, 0, Math.PI * 2); sc.fill();
-        sc.fillStyle = '#fff'; sc.fillRect(298, 136, 20, 7);
+        if (customBgKey !== 'storyBusStation') {
+          sc.fillStyle = '#475569'; sc.fillRect(306, 146, 4, 66);
+          sc.fillStyle = '#2563eb'; sc.beginPath(); sc.arc(308, 140, 14, 0, Math.PI * 2); sc.fill();
+          sc.fillStyle = '#fff'; sc.fillRect(298, 136, 20, 7);
+        }
         if (stageId === 1) {
           // バス停で待つ
-          charX = Math.min(276, 120 + p * 260);
-          walking = charX < 274;
+          charX = Math.min(268, 110 + p * 260);
+          walking = charX < 266;
         } else if (phase === 'intro') {
           // 到着したバスに乗る
-          const busX = Math.max(210, 480 - p * 460);
-          this._drawStoryBus(sc, Math.round(busX), 140);
-          charX = 130 + p * 180;
+          const busStopX = Assets.has('storyBus') ? 132 : 210;
+          const busY = Assets.has('storyBus') ? 124 : 140;
+          const busX = Math.max(busStopX, 490 - p * 540);
+          this._drawStoryBus(sc, Math.round(busX), busY);
+          charX = 115 + p * 185;
           if (p > 0.62) charVisible = false;
         } else {
           // バスを降りる
-          this._drawStoryBus(sc, 118, 140);
-          charX = 210 + Math.max(0, p - 0.18) * 210;
+          const busX = Assets.has('storyBus') ? 76 : 118;
+          const busY = Assets.has('storyBus') ? 124 : 140;
+          this._drawStoryBus(sc, busX, busY);
+          charX = 215 + Math.max(0, p - 0.18) * 205;
           walking = p > 0.18;
         }
       } else if (stageId === 3) {
         // 電車乗り場 & 電車
-        sc.fillStyle = '#facc15'; sc.fillRect(0, groundY + 2, W, 3);
+        if (customBgKey !== 'storyStation') {
+          sc.fillStyle = '#facc15'; sc.fillRect(0, groundY + 2, W, 3);
+        }
+        const trainY = Assets.has('storyTrain') ? 106 : 124;
         if (phase === 'intro') {
-          const trainX = Math.max(150, 480 - p * 540);
-          this._drawStoryTrain(sc, Math.round(trainX), 124);
-          charX = 110 + p * 200;
+          const trainStopX = Assets.has('storyTrain') ? 78 : 150;
+          const trainX = Math.max(trainStopX, 500 - p * 600);
+          this._drawStoryTrain(sc, Math.round(trainX), trainY);
+          charX = 105 + p * 200;
           if (p > 0.66) charVisible = false;
         } else {
-          this._drawStoryTrain(sc, 56, 124);
+          this._drawStoryTrain(sc, Assets.has('storyTrain') ? 26 : 56, trainY);
           charX = 175 + Math.max(0, p - 0.2) * 220;
           walking = p > 0.2;
         }
@@ -3849,6 +3964,16 @@
     },
 
     _drawStoryBus(sc, x, y) {
+      if (Assets.has('storyBus')) {
+        const img = Assets.images.storyBus;
+        const dw = 280;
+        const dh = Math.round(dw * (img.height / img.width));
+        sc.save();
+        sc.imageSmoothingEnabled = true;
+        sc.drawImage(img, x, y, dw, dh);
+        sc.restore();
+        return;
+      }
       sc.fillStyle = '#1e293b'; sc.fillRect(x - 2, y - 2, 164, 62);
       sc.fillStyle = '#fef3c7'; sc.fillRect(x, y, 160, 58);
       sc.fillStyle = '#2563eb'; sc.fillRect(x, y + 32, 160, 14);
@@ -3861,6 +3986,16 @@
     },
 
     _drawStoryTrain(sc, x, y) {
+      if (Assets.has('storyTrain')) {
+        const img = Assets.images.storyTrain;
+        const dw = 360;
+        const dh = Math.round(dw * (img.height / img.width));
+        sc.save();
+        sc.imageSmoothingEnabled = true;
+        sc.drawImage(img, x, y, dw, dh);
+        sc.restore();
+        return;
+      }
       sc.fillStyle = '#0f172a'; sc.fillRect(x - 2, y - 2, 244, 78);
       sc.fillStyle = '#e2e8f0'; sc.fillRect(x, y, 240, 74);
       sc.fillStyle = '#16a34a'; sc.fillRect(x, y + 40, 240, 12);
@@ -4070,14 +4205,11 @@
     },
 
     getShopWeaponSvg(weaponId) {
-      const svgs = {
-        stick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L19 5" stroke="#3d2410" stroke-width="5" stroke-linecap="round"/><path d="M4 20L19 5" stroke="#a06c3b" stroke-width="3" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#3d2410" stroke-width="3.2" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#a06c3b" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="18.5" cy="5.5" rx="4.2" ry="2.4" transform="rotate(-35 18.5 5.5)" fill="#4ade80" stroke="#166534" stroke-width="1.2"/></svg>',
-        colorbat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L9 15" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#7f1d1d" stroke-width="7.6" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#ef4444" stroke-width="5.2" stroke-linecap="round"/><path d="M13 11L15 9" stroke="#fde047" stroke-width="5.4" stroke-linecap="butt"/><path d="M9.5 13.5L18 5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/></svg>',
-        slingshot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#3d2410" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#b07440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6.5L12 9.5L16.5 6.5" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.8" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/></svg>',
-        ribbon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12L7 20M12 12L17 20" stroke="#9d174d" stroke-width="3.6" stroke-linecap="round"/><path d="M12 12L7 20M12 12L17 20" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/><path d="M12 11C8 6 3 6.5 3.5 10.5C4 14 9 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><path d="M12 11C16 6 21 6.5 20.5 10.5C20 14 15 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><circle cx="12" cy="11" r="2.5" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.3"/></svg>',
-        harisen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L12 4L21 12Z" fill="#f8fafc" stroke="#3b2416" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 6L19.5 13.5L21 12L12 4Z" fill="#ef4444"/><path d="M6.5 17.5L15 9M6.5 17.5L17.5 11" stroke="#94a3b8" stroke-width="1.1"/><path d="M4 20L7.5 16.5" stroke="#fde047" stroke-width="4" stroke-linecap="round"/></svg>',
-      };
-      return svgs[weaponId] || '⚔';
+      const r = ITEM_SPRITES.weapon[weaponId];
+      if (r) {
+        return `<svg viewBox="${r.x} ${r.y} ${r.w} ${r.h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="assets/item/wepon.png" width="${ITEM_SPRITES.weaponSheetW}" height="${ITEM_SPRITES.weaponSheetH}"/></svg>`;
+      }
+      return '⚔';
     },
 
     buildShopItemsForTab() {
@@ -4261,6 +4393,19 @@
       }
     },
 
+    shakeShopSlot(idx) {
+      if (!ui.shopSlots) return;
+      const el = ui.shopSlots.querySelector(`.shop-slot[data-slot="${idx}"]`);
+      if (!el) return;
+      el.classList.remove('is-shake');
+      void el.offsetWidth;
+      el.classList.add('is-shake');
+      clearTimeout(el._shakeTimer);
+      el._shakeTimer = setTimeout(() => {
+        el.classList.remove('is-shake');
+      }, 400);
+    },
+
     buyShopSlot(idx) {
       if (idx === 5) {
         this.leaveShop();
@@ -4276,6 +4421,7 @@
       }
       if (it.disabled) {
         AudioFX.play('wrong');
+        this.shakeShopSlot(idx);
         this.setShopMessage(it.reason || 'かえません', 'is-error');
         return;
       }
@@ -4356,6 +4502,7 @@
       this.closeShopConfirm(true);
       if (!it || it.disabled) {
         AudioFX.play('wrong');
+        this.shakeShopSlot(idx);
         this.setShopMessage((it && it.reason) || 'かえません', 'is-error');
         return;
       }
@@ -4585,6 +4732,7 @@
       }
       if (this.countdownTimerId) { clearTimeout(this.countdownTimerId); this.countdownTimerId = null; }
       if (this.transformTimerId) { clearTimeout(this.transformTimerId); this.transformTimerId = null; }
+      this.transformAnimTimer = 0;
       if (this.autoClearTimerId) { clearTimeout(this.autoClearTimerId); this.autoClearTimerId = null; }
       if (ui.overlayAutoClear) ui.overlayAutoClear.classList.add('hidden');
       AudioFX.stopSpeech();
@@ -4831,6 +4979,18 @@
     },
 
     drawWeaponIconOnCanvas(targetCtx, weaponId, x, y, scale = 1) {
+      const wr = ITEM_SPRITES.weapon[weaponId];
+      if (wr && Assets.has('itemWeapon')) {
+        const size = 20 * scale;
+        const aspect = wr.w / wr.h;
+        const dw = aspect >= 1 ? size : size * aspect;
+        const dh = aspect >= 1 ? size / aspect : size;
+        targetCtx.save();
+        targetCtx.imageSmoothingEnabled = false;
+        targetCtx.drawImage(Assets.images.itemWeapon, wr.x, wr.y, wr.w, wr.h, x - dw / 2, y - dh / 2, dw, dh);
+        targetCtx.restore();
+        return;
+      }
       targetCtx.save();
       targetCtx.translate(x, y);
       targetCtx.scale(scale, scale);
@@ -5008,12 +5168,19 @@
             this.finishDeathSequence();
           }
         } else if (this.mode === 'transform') {
+          this.transformAnimTimer += dt;
           for (let i = this.particles.length - 1; i >= 0; i--) {
             const pt = this.particles[i];
             pt.life -= dt;
             pt.x += pt.vx * dt;
             pt.y += pt.vy * dt;
             if (pt.life <= 0) this.particles.splice(i, 1);
+          }
+          if (this.transformAnimTimer >= this.transformAnimDuration) {
+            this.transformAnimTimer = 0;
+            this.player.starTimer = this.getTransformDuration();
+            this.player.isTransformed = true;
+            this.setMode('playing');
           }
         } else if (this.mode === 'ending') {
           this.renderEndingScene();
@@ -7414,8 +7581,8 @@
           this.spawnPopup(it.x, it.y - 8, `${this.getCurrentWeapon().name}!`, '#a0ffbf');
           this.spawnParticles(it.x, it.y, '#a0ffbf', 10, 80);
         } else if (it.kind === 'invincible') {
-          // 変身演出（state: 'transform'、約0.8秒停止→10秒無敵モード）
-          if (this.transformTimerId) clearTimeout(this.transformTimerId);
+          // 変身演出（フィールド上のキャラがその場で12コマ変身→無敵モード）
+          if (this.transformTimerId) { clearTimeout(this.transformTimerId); this.transformTimerId = null; }
           p.vx = 0;
           this.spawnHudFlyer(it.x, it.y, 'invincible');
           if (ui.transformLabel) {
@@ -7423,13 +7590,13 @@
           }
           AudioFX.play('transform');
           this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, p.charId === 'boy' ? '#ffe066' : '#60a5fa', 22, 130);
+
+          const animKey = p.charId === 'boy' ? 'boyTransformAnim' : 'girlTransformAnim';
+          const hasAnim = Assets.has(animKey);
+          this.transformAnimTimer = 0;
+          this.transformAnimFrameMs = 0.115;
+          this.transformAnimDuration = hasAnim ? (12 * this.transformAnimFrameMs + 0.24) : 0.8;
           this.setMode('transform');
-          this.transformTimerId = setTimeout(() => {
-            this.transformTimerId = null;
-            p.starTimer = this.getTransformDuration();
-            p.isTransformed = true;
-            this.setMode('playing');
-          }, 800);
           return;
         } else if (it.kind === 'heal') {
           if (p.hp < p.maxHp) { p.hp += 1; this.spawnPopup(it.x, it.y - 8, 'HP+1', '#ff80ab'); }
@@ -7567,10 +7734,30 @@
         if (!e.alive) {
           if (e.deadTimer > 0) {
             e.deadTimer -= dt;
-            e.deadVy = (e.deadVy ?? -260) + 780 * dt;
-            e.x += (e.deadVx || 0) * dt;
-            e.y += e.deadVy * dt;
-            if (e.y > CONFIG.VIRTUAL_HEIGHT + 90) e.deadTimer = 0;
+            if (e.deadLaunch) {
+              // 上位武器 Lv2+ 撃破時の一直線ふっとばし（他の敵へ連鎖ダメージ）
+              e.x += (e.deadVx || 0) * dt;
+              if (Math.random() < 0.6) {
+                this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#fde047', 1, 24);
+              }
+              if (e.deadHitSet) {
+                for (const other of this.stage.enemies) {
+                  if (other === e || !other.alive || e.deadHitSet.has(other)) continue;
+                  if (this.aabb(e.x, e.y, e.w, e.h, other.x, other.y, other.w, other.h)) {
+                    e.deadHitSet.add(other);
+                    this.hitEnemy(other, e.deadLaunchDamage || 2, 'launch');
+                  }
+                }
+              }
+              if (e.x < this.camera.x - 120 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 120) {
+                e.deadTimer = 0;
+              }
+            } else {
+              e.deadVy = (e.deadVy ?? -260) + 780 * dt;
+              e.x += (e.deadVx || 0) * dt;
+              e.y += e.deadVy * dt;
+              if (e.y > CONFIG.VIRTUAL_HEIGHT + 90) e.deadTimer = 0;
+            }
           }
           continue;
         }
@@ -7882,12 +8069,23 @@
       }
       enemy.hp -= damage;
       enemy.hitFlash = 0.14;
-      // 武器・変身ヒット時の軽いノックバック
-      if (!enemy.boss && (method === 'weapon' || method === 'star')) {
+      // 武器・変身ヒット時のノックバック（武器種とLvで強化）
+      if (!enemy.boss && (method === 'weapon' || method === 'star' || method === 'launch')) {
         const pushDir = this.player.x < enemy.x ? 1 : -1;
-        enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * (method === 'star' ? 14 : 6)));
+        let pushDist = method === 'star' ? 14 : (method === 'launch' ? 20 : 6);
+        if (method === 'weapon') {
+          const wDef = this.getCurrentWeapon();
+          const wId = wDef ? wDef.id : '';
+          const wLv = Math.min(3, this.getWeaponUpgrades(wId).lv || 0);
+          if (wId === 'stick' || wId === 'ribbon') {
+            pushDist = [6, 14, 24, 36][wLv];
+          } else if (wId === 'colorbat' || wId === 'harisen') {
+            pushDist = [16, 28, 42, 58][wLv];
+          }
+        }
+        enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * pushDist));
       }
-      const style = method === 'star' ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
+      const style = (method === 'star' || method === 'launch') ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
       this.spawnDamagePopup(enemy.x + enemy.w / 2, enemy.y + 4, damage, style);
 
       if (enemy.hp <= 0) this.defeatEnemy(enemy, method);
@@ -7903,10 +8101,25 @@
 
     defeatEnemy(enemy, method) {
       enemy.alive = false;
-      enemy.deadTimer = 1.6;
       const awayDir = (enemy.x + enemy.w / 2) >= (this.player.x + this.player.w / 2) ? 1 : -1;
-      enemy.deadVx = awayDir * 36;
-      enemy.deadVy = -260;
+      const wDef = this.getCurrentWeapon();
+      const wId = wDef ? wDef.id : '';
+      const wLv = this.getWeaponUpgrades(wId).lv || 0;
+      const canLaunch = !enemy.boss && method === 'weapon' && (wId === 'colorbat' || wId === 'harisen') && wLv >= 2;
+      if (canLaunch) {
+        enemy.deadLaunch = true;
+        enemy.deadTimer = 1.25;
+        enemy.deadVx = awayDir * 360;
+        enemy.deadVy = 0;
+        enemy.deadHitSet = new Set();
+        enemy.deadLaunchDamage = Math.max(2, this.getWeaponDamage(wDef));
+        this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 10, wId === 'colorbat' ? 'ホームラン!' : 'ぶっ飛ばし!', '#fde047');
+      } else {
+        enemy.deadLaunch = false;
+        enemy.deadTimer = 1.6;
+        enemy.deadVx = awayDir * 36;
+        enemy.deadVy = -260;
+      }
       this.stageDefeated = (this.stageDefeated || 0) + 1;
       this.score += enemy.scoreValue;
       // コンボ更新（3秒以内に連続撃破で継続＆コイン出現率・枚数UP）
@@ -7917,8 +8130,8 @@
       }
       this.comboTimer = 3.0;
       this.comboPopAnim = 1.0;
-      this.hitstopTimer = enemy.boss ? 0.08 : (method === 'star' ? 0.025 : 0.045);
-      this.triggerShake(enemy.boss ? 0.28 : 0.10, enemy.boss ? 4.8 : 2.0);
+      this.hitstopTimer = enemy.boss ? 0.08 : (canLaunch ? 0.06 : (method === 'star' ? 0.025 : 0.045));
+      this.triggerShake(enemy.boss ? 0.28 : (canLaunch ? 0.14 : 0.10), enemy.boss ? 4.8 : (canLaunch ? 3.2 : 2.0));
       AudioFX.play(enemy.boss ? 'clear' : (method === 'stomp' ? 'stomp' : 'enemyDefeat'));
       this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, enemy.boss ? '#ffe082' : '#ff9aa2', enemy.boss ? 24 : 10, enemy.boss ? 130 : 95);
       if (this.comboCount >= 2) {
@@ -8359,12 +8572,52 @@
           ctx.fillStyle = '#9b93b3';
           ctx.fillRect(s.x, s.y, s.w, 2);
         } else {
-          ctx.fillStyle = '#3d281a';
-          ctx.fillRect(s.x, s.y, s.w, s.h);
-          ctx.fillStyle = pal.plat;
-          ctx.fillRect(s.x, s.y, s.w, s.h - 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.35)';
-          ctx.fillRect(s.x, s.y, s.w, 2);
+          if (Assets.has('itemBar')) {
+            const barImg = Assets.images.itemBar;
+            const themeRowMap = {
+              meadow: 0, park: 0, garden: 0,
+              town: 1, ruins: 1, shrine: 1,
+              bus: 2, train: 2, bridge: 2, city: 2,
+              forest: 3, woods: 3,
+              alley: 4, mountain: 4,
+              summit: 5, factory: 5, lab: 5,
+            };
+            const rowIdx = themeRowMap[t] !== undefined ? themeRowMap[t] : ((this.stage.id - 1) % ITEM_SPRITES.bar.rows.length);
+            const row = ITEM_SPRITES.bar.rows[rowIdx];
+            const drawH = Math.max(s.h + 4, 14);
+            const drawY = s.y - 2;
+            const capL = ITEM_SPRITES.bar.left;
+            const midS = ITEM_SPRITES.bar.mid;
+            const capR = ITEM_SPRITES.bar.right;
+            const scaleY = drawH / row.h;
+            const capLW = Math.min(s.w * 0.45, Math.round(capL.w * scaleY * 0.72));
+            const capRW = Math.min(s.w * 0.45, Math.round(capR.w * scaleY * 0.72));
+            const midW = Math.max(0, s.w - capLW - capRW);
+
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(barImg, capL.x, row.y, capL.w, row.h, s.x, drawY, capLW, drawH);
+            if (midW > 0) {
+              const tileW = Math.max(8, Math.round(midS.w * scaleY * 0.72));
+              let curX = s.x + capLW;
+              const endX = s.x + capLW + midW;
+              while (curX < endX) {
+                const dw = Math.min(tileW, endX - curX);
+                const sw = Math.round(midS.w * (dw / tileW));
+                ctx.drawImage(barImg, midS.x, row.y, sw, row.h, curX, drawY, dw, drawH);
+                curX += dw;
+              }
+            }
+            ctx.drawImage(barImg, capR.x, row.y, capR.w, row.h, s.x + s.w - capRW, drawY, capRW, drawH);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = '#3d281a';
+            ctx.fillRect(s.x, s.y, s.w, s.h);
+            ctx.fillStyle = pal.plat;
+            ctx.fillRect(s.x, s.y, s.w, s.h - 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fillRect(s.x, s.y, s.w, 2);
+          }
         }
       }
     },
@@ -8591,20 +8844,32 @@
         }
 
         const pressOffset = sw.pressed ? 6 : 0;
-        // ベース台座（立体金属フレーム）
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(sw.x - 3, sw.y + sw.h - 4, sw.w + 6, 6);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 4);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 1);
-        // ボタン本体（縁取り＋ハイライト）
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(sw.x - 1, sw.y + pressOffset - 1, sw.w + 2, sw.h - pressOffset + 1);
-        ctx.fillStyle = sw.pressed ? '#22c55e' : sw.color;
-        ctx.fillRect(sw.x, sw.y + pressOffset, sw.w, sw.h - pressOffset - 1);
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.fillRect(sw.x + 2, sw.y + pressOffset + 1, sw.w - 4, 2);
+        if (Assets.has('itemSwitch')) {
+          const sp = sw.pressed ? ITEM_SPRITES.sw.on : ITEM_SPRITES.sw.off;
+          const dw = Math.max(sw.w + 10, 28);
+          const dh = Math.round(dw * (sp.h / sp.w));
+          const dx = Math.round(sw.x + sw.w / 2 - dw / 2);
+          const dy = Math.round(sw.y + sw.h - dh + 1);
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(Assets.images.itemSwitch, sp.x, sp.y, sp.w, sp.h, dx, dy, dw, dh);
+          ctx.restore();
+        } else {
+          // ベース台座（立体金属フレーム）
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(sw.x - 3, sw.y + sw.h - 4, sw.w + 6, 6);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 4);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sw.x - 2, sw.y + sw.h - 3, sw.w + 4, 1);
+          // ボタン本体（縁取り＋ハイライト）
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(sw.x - 1, sw.y + pressOffset - 1, sw.w + 2, sw.h - pressOffset + 1);
+          ctx.fillStyle = sw.pressed ? '#22c55e' : sw.color;
+          ctx.fillRect(sw.x, sw.y + pressOffset, sw.w, sw.h - pressOffset - 1);
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.fillRect(sw.x + 2, sw.y + pressOffset + 1, sw.w - 4, 2);
+        }
         // ラベル
         ctx.font = 'bold 7px monospace';
         ctx.textAlign = 'center';
@@ -8655,58 +8920,89 @@
     },
 
     renderBreakables() {
-      for (const bw of this.stage.breakables) {
+      const theme = this.stage.theme || 'meadow';
+      const useBlock2 = theme === 'forest' || theme === 'woods' || theme === 'mountain' || theme === 'summit' || theme === 'meadow' || theme === 'park';
+      for (let bi = 0; bi < this.stage.breakables.length; bi++) {
+        const bw = this.stage.breakables[bi];
         if (bw.broken) continue;
         const flash = bw.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
-        // 外枠
-        ctx.fillStyle = '#2b180b';
-        ctx.fillRect(bw.x - 1, bw.y - 1, bw.w + 2, bw.h + 2);
-        // 木地
-        ctx.fillStyle = flash ? '#fff' : '#9c6234';
-        ctx.fillRect(bw.x, bw.y, bw.w, bw.h);
-        // 木目板
-        if (!flash) {
-          ctx.fillStyle = '#b47843';
-          ctx.fillRect(bw.x + 2, bw.y + 2, bw.w - 4, 3);
-          ctx.fillStyle = '#73421e';
-          for (let py = bw.y + 7; py < bw.y + bw.h - 2; py += 6) {
-            ctx.fillRect(bw.x + 2, py, bw.w - 4, 1);
-          }
-        }
-        // クロス枠＋ハイライト
-        ctx.strokeStyle = flash ? '#ffe28a' : '#4a2c16';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bw.x + 1, bw.y + 1, bw.w - 2, bw.h - 2);
-        ctx.beginPath();
-        ctx.moveTo(bw.x + 3, bw.y + 3);
-        ctx.lineTo(bw.x + bw.w - 3, bw.y + bw.h - 3);
-        ctx.moveTo(bw.x + bw.w - 3, bw.y + 3);
-        ctx.lineTo(bw.x + 3, bw.y + bw.h - 3);
-        ctx.stroke();
-        // 四隅の鉄鋲
-        if (!flash) {
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(bw.x + 1, bw.y + 1, 3, 3);
-          ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 3, 3);
-          ctx.fillRect(bw.x + 1, bw.y + bw.h - 4, 3, 3);
-          ctx.fillRect(bw.x + bw.w - 4, bw.y + bw.h - 4, 3, 3);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(bw.x + 1, bw.y + 1, 1, 1);
-          ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 1, 1);
-        }
+        const damaged = bw.hp < bw.maxHp;
 
-        // ダメージに応じたヒビ描画
-        if (bw.hp < bw.maxHp) {
-          ctx.strokeStyle = '#1b1109';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(bw.x + bw.w * 0.3, bw.y + 4);
-          ctx.lineTo(bw.x + bw.w * 0.55, bw.y + bw.h * 0.45);
-          ctx.lineTo(bw.x + bw.w * 0.35, bw.y + bw.h * 0.72);
-          if (bw.hp <= 1) {
-            ctx.lineTo(bw.x + bw.w * 0.75, bw.y + bw.h - 4);
+        if (useBlock2 && Assets.has('itemBlock2')) {
+          const bRow = ((bi + this.stage.id) % 2 === 0) ? 0 : 1; // 0: 岩, 1: 切り株
+          const bCol = damaged ? (bRow === 0 ? 3 : 2) : (bRow === 0 ? (bi % 2) : ((bi % 3 === 0) ? 1 : 0));
+          const cx = ITEM_SPRITES.block2.cols[bCol];
+          const ry = ITEM_SPRITES.block2.rows[bRow];
+          const drawW = Math.max(bw.w + 6, Math.round(bw.h * (cx.w / ry.h)));
+          const drawH = bw.h + 4;
+          ctx.save();
+          if (flash) ctx.filter = 'brightness(2.2)';
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(Assets.images.itemBlock2, cx.x, ry.y, cx.w, ry.h, bw.x + bw.w / 2 - drawW / 2, bw.y + bw.h - drawH, drawW, drawH);
+          ctx.restore();
+        } else if (Assets.has('itemBlock1')) {
+          const bRow = ((bi + this.stage.id) % 2 === 0) ? 1 : 0; // 1: 木箱, 0: ダンボール
+          const bCol = damaged ? 2 : (bi % 2 === 0 ? 0 : 3);
+          const cx = ITEM_SPRITES.block1.cols[bCol];
+          const ry = ITEM_SPRITES.block1.rows[bRow];
+          const drawW = bw.w + 6;
+          const drawH = bw.h + 4;
+          ctx.save();
+          if (flash) ctx.filter = 'brightness(2.2)';
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(Assets.images.itemBlock1, cx.x, ry.y, cx.w, ry.h, bw.x + bw.w / 2 - drawW / 2, bw.y + bw.h - drawH, drawW, drawH);
+          ctx.restore();
+        } else {
+          // 外枠
+          ctx.fillStyle = '#2b180b';
+          ctx.fillRect(bw.x - 1, bw.y - 1, bw.w + 2, bw.h + 2);
+          // 木地
+          ctx.fillStyle = flash ? '#fff' : '#9c6234';
+          ctx.fillRect(bw.x, bw.y, bw.w, bw.h);
+          // 木目板
+          if (!flash) {
+            ctx.fillStyle = '#b47843';
+            ctx.fillRect(bw.x + 2, bw.y + 2, bw.w - 4, 3);
+            ctx.fillStyle = '#73421e';
+            for (let py = bw.y + 7; py < bw.y + bw.h - 2; py += 6) {
+              ctx.fillRect(bw.x + 2, py, bw.w - 4, 1);
+            }
           }
+          // クロス枠＋ハイライト
+          ctx.strokeStyle = flash ? '#ffe28a' : '#4a2c16';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bw.x + 1, bw.y + 1, bw.w - 2, bw.h - 2);
+          ctx.beginPath();
+          ctx.moveTo(bw.x + 3, bw.y + 3);
+          ctx.lineTo(bw.x + bw.w - 3, bw.y + bw.h - 3);
+          ctx.moveTo(bw.x + bw.w - 3, bw.y + 3);
+          ctx.lineTo(bw.x + 3, bw.y + bw.h - 3);
           ctx.stroke();
+          // 四隅の鉄鋲
+          if (!flash) {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(bw.x + 1, bw.y + 1, 3, 3);
+            ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 3, 3);
+            ctx.fillRect(bw.x + 1, bw.y + bw.h - 4, 3, 3);
+            ctx.fillRect(bw.x + bw.w - 4, bw.y + bw.h - 4, 3, 3);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(bw.x + 1, bw.y + 1, 1, 1);
+            ctx.fillRect(bw.x + bw.w - 4, bw.y + 1, 1, 1);
+          }
+
+          // ダメージに応じたヒビ描画
+          if (bw.hp < bw.maxHp) {
+            ctx.strokeStyle = '#1b1109';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bw.x + bw.w * 0.3, bw.y + 4);
+            ctx.lineTo(bw.x + bw.w * 0.55, bw.y + bw.h * 0.45);
+            ctx.lineTo(bw.x + bw.w * 0.35, bw.y + bw.h * 0.72);
+            if (bw.hp <= 1) {
+              ctx.lineTo(bw.x + bw.w * 0.75, bw.y + bw.h - 4);
+            }
+            ctx.stroke();
+          }
         }
         // 変身中は「SMASH!」ヒント表示
         if (this.player.isTransformed) {
@@ -9073,33 +9369,43 @@
           const wObj = charDef.weapons[it.kind === 'weaponA' ? 1 : 2];
           this.drawWeaponIconOnCanvas(ctx, wObj ? wObj.id : 'slingshot', x, y, 1.08);
         } else if (it.kind === 'invincible') {
-          const outerCol = Math.floor(this.time * 12) % 2 === 0 ? '#fde047' : '#7dd3fc';
-          ctx.beginPath();
-          for (let k = 0; k < 5; k++) {
-            const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
-            const px = x + Math.cos(ang) * 8.5;
-            const py = y + Math.sin(ang) * 8.5;
-            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            const ang2 = ang + Math.PI / 5;
-            ctx.lineTo(x + Math.cos(ang2) * 3.8, y + Math.sin(ang2) * 3.8);
+          if (Assets.has('itemChange')) {
+            const sp = this.player.charId === 'boy' ? ITEM_SPRITES.change.boy : ITEM_SPRITES.change.girl;
+            const dh = 24;
+            const dw = Math.round(dh * (sp.w / sp.h));
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(Assets.images.itemChange, sp.x, sp.y, sp.w, sp.h, x - dw / 2, y - dh / 2, dw, dh);
+            ctx.restore();
+          } else {
+            const outerCol = Math.floor(this.time * 12) % 2 === 0 ? '#fde047' : '#7dd3fc';
+            ctx.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
+              const px = x + Math.cos(ang) * 8.5;
+              const py = y + Math.sin(ang) * 8.5;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              const ang2 = ang + Math.PI / 5;
+              ctx.lineTo(x + Math.cos(ang2) * 3.8, y + Math.sin(ang2) * 3.8);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#5c2d08';
+            ctx.fill();
+            ctx.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
+              const px = x + Math.cos(ang) * 7;
+              const py = y + Math.sin(ang) * 7;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              const ang2 = ang + Math.PI / 5;
+              ctx.lineTo(x + Math.cos(ang2) * 3, y + Math.sin(ang2) * 3);
+            }
+            ctx.closePath();
+            ctx.fillStyle = outerCol;
+            ctx.fill();
+            ctx.fillStyle = '#fffbeb';
+            ctx.fillRect(x - 1, y - 3, 2, 2);
           }
-          ctx.closePath();
-          ctx.fillStyle = '#5c2d08';
-          ctx.fill();
-          ctx.beginPath();
-          for (let k = 0; k < 5; k++) {
-            const ang = -Math.PI / 2 + (k * Math.PI * 2) / 5;
-            const px = x + Math.cos(ang) * 7;
-            const py = y + Math.sin(ang) * 7;
-            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            const ang2 = ang + Math.PI / 5;
-            ctx.lineTo(x + Math.cos(ang2) * 3, y + Math.sin(ang2) * 3);
-          }
-          ctx.closePath();
-          ctx.fillStyle = outerCol;
-          ctx.fill();
-          ctx.fillStyle = '#fffbeb';
-          ctx.fillRect(x - 1, y - 3, 2, 2);
         } else if (it.kind === 'heal') {
           // 滑らかな一体型ベジェ曲線ハート（真ん中の切れ目なし）
           ctx.save();
@@ -9474,6 +9780,44 @@
       const bottomY = Math.round(p.y + p.h);
       if (p.grounded) { ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(Math.round(p.x) - 1, bottomY - 2, p.w + 2, 3); }
 
+      // 変身中（フィールド上でその場12コマ変身アニメを描画）
+      if (this.mode === 'transform') {
+        const animKey = p.charId === 'boy' ? 'boyTransformAnim' : 'girlTransformAnim';
+        if (Assets.has(animKey)) {
+          const img = Assets.images[animKey];
+          const cfg = CONFIG.ASSETS[animKey];
+          const cols = cfg.cols || 6;
+          const rows = cfg.rows || 2;
+          const totalFrames = cols * rows;
+          const frameIdx = Math.min(totalFrames - 1, Math.floor(this.transformAnimTimer / (this.transformAnimFrameMs || 0.115)));
+          const col = frameIdx % cols;
+          const row = Math.floor(frameIdx / cols);
+          const fw = img.naturalWidth / cols;
+          const fh = img.naturalHeight / rows;
+          const drawH = p.charId === 'boy' ? 92 : 96;
+          const drawW = drawH * (fw / fh);
+          // シート下部の余白（約100/756）を補正して足元を地面に合わせる
+          const footOffset = drawH * (100 / 756);
+
+          ctx.save();
+          // 足元と背後に発光オーラ
+          const pulse = 0.25 + 0.15 * Math.sin(this.transformAnimTimer * 18);
+          ctx.fillStyle = p.charId === 'boy'
+            ? `rgba(255, 224, 51, ${pulse})`
+            : `rgba(56, 189, 248, ${pulse})`;
+          ctx.beginPath();
+          ctx.arc(cx, bottomY - 22, 26 + 4 * Math.sin(this.transformAnimTimer * 14), 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(cx, bottomY + footOffset);
+          if (p.facing < 0) ctx.scale(-1, 1);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+          ctx.restore();
+          return;
+        }
+      }
+
       // 無敵変身中のオーラ＆専用スプライト描画
       const transformKey = p.charId === 'boy' ? 'boyTransform' : 'girlTransform';
       const hasTransformSheet = Assets.has(transformKey);
@@ -9799,14 +10143,7 @@
         if (this._lastHudWeaponId !== wCacheKey) {
           this._lastHudWeaponId = wCacheKey;
           ui.hudWeaponBar.style.background = wDef.color;
-          const weaponSvgs = {
-            stick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L19 5" stroke="#3d2410" stroke-width="5" stroke-linecap="round"/><path d="M4 20L19 5" stroke="#a06c3b" stroke-width="3" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#3d2410" stroke-width="3.2" stroke-linecap="round"/><path d="M12 12L10 6" stroke="#a06c3b" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="18.5" cy="5.5" rx="4.2" ry="2.4" transform="rotate(-35 18.5 5.5)" fill="#4ade80" stroke="#166534" stroke-width="1.2"/></svg>',
-            colorbat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L9 15" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#7f1d1d" stroke-width="7.6" stroke-linecap="round"/><path d="M8 16L19.5 4.5" stroke="#ef4444" stroke-width="5.2" stroke-linecap="round"/><path d="M13 11L15 9" stroke="#fde047" stroke-width="5.4" stroke-linecap="butt"/><path d="M9.5 13.5L18 5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/></svg>',
-            slingshot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#3d2410" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 20V13M12 13L7 6M12 13L17 6" stroke="#b07440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6.5L12 9.5L16.5 6.5" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.8" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/></svg>',
-            ribbon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12L7 20M12 12L17 20" stroke="#9d174d" stroke-width="3.6" stroke-linecap="round"/><path d="M12 12L7 20M12 12L17 20" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/><path d="M12 11C8 6 3 6.5 3.5 10.5C4 14 9 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><path d="M12 11C16 6 21 6.5 20.5 10.5C20 14 15 13.5 12 11Z" fill="#ff8ec6" stroke="#9d174d" stroke-width="1.5"/><circle cx="12" cy="11" r="2.5" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.3"/></svg>',
-            harisen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L12 4L21 12Z" fill="#f8fafc" stroke="#3b2416" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 6L19.5 13.5L21 12L12 4Z" fill="#ef4444"/><path d="M6.5 17.5L15 9M6.5 17.5L17.5 11" stroke="#94a3b8" stroke-width="1.1"/><path d="M4 20L7.5 16.5" stroke="#fde047" stroke-width="4" stroke-linecap="round"/></svg>',
-          };
-          ui.hudWeaponIcon.innerHTML = weaponSvgs[wDef.id] || wDef.icon;
+          ui.hudWeaponIcon.innerHTML = this.getShopWeaponSvg(wDef.id) || wDef.icon;
           const wLv = (this.getWeaponUpgrades(wDef.id).lv || 0);
           ui.hudWeaponName.textContent = wLv > 0 ? `${wDef.name} Lv${wLv >= 3 ? 'MAX' : wLv}` : wDef.name;
         }

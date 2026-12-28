@@ -3768,19 +3768,20 @@ body.state-shop .touch-controls {
 
 .shop-lv-badge {
   position: absolute;
-  top: 0;
-  right: -2px;
-  padding: 1px 5px;
+  top: -6px;
+  right: -6px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #facc15, #d97706);
-  border: 1.5px solid #fef9c3;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  border: 2px solid #fef9c3;
   color: #1f1307;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: clamp(7px, 1vw, 11px);
+  font-size: clamp(11px, 1.75vw, 18px);
   font-weight: 900;
-  line-height: 1.1;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
-  z-index: 2;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.72);
+  z-index: 4;
 }
 
 .shop-lv-badge.is-max {
@@ -3820,6 +3821,22 @@ body.state-shop .touch-controls {
   animation: none;
 }
 
+.shop-slot.is-shake .shop-slot-icon,
+.shop-slot.is-disabled.is-shake .shop-slot-icon,
+.shop-slot.is-max.is-shake .shop-slot-icon {
+  animation: shopIconShake 0.36s ease-in-out !important;
+}
+
+@keyframes shopIconShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px) rotate(-6deg); }
+  30% { transform: translateX(6px) rotate(6deg); }
+  45% { transform: translateX(-5px) rotate(-4deg); }
+  60% { transform: translateX(5px) rotate(4deg); }
+  75% { transform: translateX(-3px) rotate(-2deg); }
+  90% { transform: translateX(2px) rotate(1deg); }
+}
+
 .shop-slot-icon svg {
   width: clamp(36px, 6.2vw, 72px);
   height: clamp(36px, 6.2vw, 72px);
@@ -3837,11 +3854,11 @@ body.state-shop .touch-controls {
 }
 
 .shop-slot-lv {
-  font-size: clamp(7px, 0.95vw, 10px);
+  font-size: clamp(10px, 1.35vw, 14px);
   font-weight: 800;
-  color: #93c5fd;
-  text-shadow: 0 1px 2px #000;
-  line-height: 1;
+  color: #bae6fd;
+  text-shadow: 0 1px 3px #000;
+  line-height: 1.05;
 }
 
 .shop-slot-price {
