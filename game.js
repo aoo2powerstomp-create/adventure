@@ -2530,7 +2530,33 @@
     const midBossMaxX = Math.max(midBossMinX + 52, midBossSolid.x + midBossSolid.w - 10);
     const midBossX = Math.max(midBossMinX, Math.min(midBossMaxX - 46, targetBossX));
     if (!stageEnemies.some((e) => e.boss)) {
-      stageEnemies.push(createAnimalEnemy('bossBear', midBossX, midBossSolid.y, midBossMinX, midBossMaxX, 0.0));
+      const stageRepMap = {
+        1:  'dog',
+        2:  'mouse',
+        3:  'crow',
+        4:  'tanuki',
+        5:  'itachi',
+        6:  'sika',
+        7:  'wolf',
+        8:  'boar',
+        9:  'snake',
+        10: 'bear',
+      };
+      const repKind = stageRepMap[def.id] || 'dog';
+      const isFly = repKind === 'crow' || repKind === 'pigeon' || repKind === 'bat';
+      const repY = isFly ? midBossSolid.y - 92 : midBossSolid.y;
+      const rep = createAnimalEnemy(repKind, midBossX, repY, midBossMinX, midBossMaxX, 0.0);
+      rep.boss = true;
+      rep.isRepBoss = true;
+      // 大きさ1.5倍・動き1.3倍・体力10倍
+      rep.w = Math.round(rep.w * 1.5);
+      rep.h = Math.round(rep.h * 1.5);
+      rep.vx = rep.vx * 1.3;
+      rep.maxHp = Math.round((rep.maxHp || rep.hp || 4) * 10);
+      rep.hp = rep.maxHp;
+      if (!isFly) rep.y = midBossSolid.y - rep.h;
+      rep.scoreValue = Math.round((rep.scoreValue || 250) * 2.5);
+      stageEnemies.push(rep);
     } else {
       // 既存ステージ定義（Stage9/10）の中ボスも中盤へ移動し、足場の外へ行かないようクランプ
       for (const e of stageEnemies) {
@@ -2947,6 +2973,7 @@
     overlayStory: document.getElementById('overlay-story'),
     overlayOpening: document.getElementById('overlay-opening'),
     openingImg: document.getElementById('opening-img'),
+    openingTv: document.getElementById('opening-tv'),
     openingSpeaker: document.getElementById('opening-speaker'),
     openingText: document.getElementById('opening-text'),
     btnOpeningSkip: document.getElementById('btn-opening-skip'),
@@ -3703,35 +3730,51 @@
       if (ui.overlayOpening) ui.overlayOpening.classList.remove('is-fading');
       this._openingSlides = [
         {
+          img: null,
+          isTvIntro: true,
+          speaker: 'TV',
+          text: '―― ブツッ…！ 緊急ニュースが飛び込んできました！',
+        },
+        {
           img: 'assets/background/Opening_0.jpeg',
           speaker: 'アナウンサー',
-          text: '大変です！！\n動物たちが世界中で暴れています！！',
+          text: '大変です！\n謎のガスで世界中の動物が狂暴化！\n街はすでに大混乱です！',
         },
         {
           img: null,
           speaker: '配達員',
-          text: 'お手紙でーす。',
+          text: '緊急便でーす！至急あけてください！',
           chime: true,
         },
         {
           img: 'assets/background/Opening_1.jpeg',
           speaker: '天響＆壱織',
-          text: '誰からだろう？',
+          text: 'なんだろう、ボロボロの封筒…\nあ、パパからだ！',
         },
         {
           img: 'assets/background/Opening_1.jpeg',
           speaker: '天響＆壱織',
-          text: 'パパだ！',
+          text: '裏に「大至急！外に出るな…\nいや、やっぱり来てくれ！」って書いてある…',
         },
         {
           img: 'assets/background/Opening_2.jpeg',
           speaker: 'パパの手紙',
-          text: '202X年 悪の科学者ビール&ゲーツが\n動物たちを狂暴化する薬を世界中にバラまいてしまった。\n動物達を救う為に、パパの作ったマシンを取りに来てくれ！',
+          text: '悪の科学者ビール&ゲーツが\n動物たちを狂暴化する薬をバラまいてしまった…！',
+        },
+        {
+          img: 'assets/background/opening4.jpeg',
+          speaker: 'パパの手紙',
+          text: 'パパはキャンプにある地下研究所にいるが\n動物たちが入口を塞いでしまって外に出られない。',
+        },
+        {
+          img: 'assets/background/Opening5.jpeg',
+          speaker: 'パパの手紙',
+          text: 'ガレージの2階に中和マシンがあるから\n取りに来て動物たちに使って正気を取り戻してやってくれ！\n※道中の動物たちは気絶させるだけにすること',
         },
         {
           img: 'assets/background/Opening_3.jpeg',
           speaker: '天響＆壱織',
-          text: '分かった！取りに行ってくる！',
+          text: 'パパが危ない…！\n動物たちを助けるためにも、\n2人で行くしかない！',
         },
       ];
       this._openingIndex = 0;
@@ -3741,19 +3784,69 @@
 
     renderOpeningSlide() {
       this.stopOpeningTyping();
+      if (this._openingImgSwapTimer) {
+        clearTimeout(this._openingImgSwapTimer);
+        this._openingImgSwapTimer = null;
+      }
       const slide = this._openingSlides && this._openingSlides[this._openingIndex];
       if (!slide) {
         this.finishOpeningStory();
         return;
       }
+      if (ui.openingTv) {
+        if (slide.isTvIntro) {
+          ui.openingTv.classList.remove('hidden', 'is-fade-out');
+          // アニメーション再再生
+          const beam = ui.openingTv.querySelector('.opening-tv-beam');
+          const badge = ui.openingTv.querySelector('.opening-tv-badge');
+          if (beam) { beam.style.animation = 'none'; void beam.offsetWidth; beam.style.animation = ''; }
+          if (badge) { badge.style.animation = 'none'; void badge.offsetWidth; badge.style.animation = ''; }
+          // テレビ電源ON風SE＋緊急ニュースチャイム
+          AudioFX.tone(180, 920, 0.22, 'sine', 0.08, 0);
+          AudioFX.tone(880, 880, 0.14, 'square', 0.06, 0.45);
+          AudioFX.tone(1174.7, 1174.7, 0.22, 'square', 0.07, 0.62);
+        } else {
+          ui.openingTv.classList.add('is-fade-out');
+          setTimeout(() => {
+            if (ui.openingTv && (!this._openingSlides || !this._openingSlides[this._openingIndex] || !this._openingSlides[this._openingIndex].isTvIntro)) {
+              ui.openingTv.classList.add('hidden');
+            }
+          }, 340);
+        }
+      }
       if (ui.openingImg) {
         if (slide.img) {
-          if (ui.openingImg.getAttribute('src') !== slide.img) {
+          const curSrc = ui.openingImg.getAttribute('src');
+          const isHidden = ui.openingImg.classList.contains('hidden');
+          if (isHidden) {
             ui.openingImg.src = slide.img;
+            ui.openingImg.classList.add('is-fade-out');
+            ui.openingImg.classList.remove('hidden');
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                if (ui.openingImg) ui.openingImg.classList.remove('is-fade-out');
+              });
+            });
+          } else if (curSrc !== slide.img) {
+            // 画像切り替え時にフェードアウト → 差し替え → フェードイン
+            ui.openingImg.classList.add('is-fade-out');
+            this._openingImgSwapTimer = setTimeout(() => {
+              this._openingImgSwapTimer = null;
+              if (!ui.openingImg) return;
+              ui.openingImg.src = slide.img;
+              requestAnimationFrame(() => {
+                if (ui.openingImg) ui.openingImg.classList.remove('is-fade-out');
+              });
+            }, 320);
+          } else {
+            ui.openingImg.classList.remove('is-fade-out');
           }
-          ui.openingImg.classList.remove('hidden');
         } else {
-          ui.openingImg.classList.add('hidden');
+          ui.openingImg.classList.add('is-fade-out');
+          this._openingImgSwapTimer = setTimeout(() => {
+            this._openingImgSwapTimer = null;
+            if (ui.openingImg) ui.openingImg.classList.add('hidden');
+          }, 320);
         }
       }
       if (ui.openingSpeaker) ui.openingSpeaker.textContent = slide.speaker || '';
@@ -3880,7 +3973,7 @@
        ===================================================================== */
     getStorySceneInfo(stageId, phase) {
       const table = {
-        1:  { intro: '家の門から出て、冒険のはじまり！',       outro: 'バス停でバスを待っている…' },
+        1:  { intro: 'パパの地下研究所を目指してしゅっぱつだ', outro: 'バス停でバスを待っている…' },
         2:  { intro: 'バス停で到着したバスに乗りこむ！',       outro: '駅前のバス停でバスを降りた！' },
         3:  { intro: '電車乗り場で電車に乗りこむ！',           outro: '目的地に着いて電車を降りた！' },
         4:  { intro: '駅から広い草原へ飛び出す！',             outro: '夕暮れの街が見えてきた！' },
@@ -3904,6 +3997,7 @@
         phase,
         startAt: performance.now(),
         dur: 2800,
+        alertPlayed: false,
         onComplete: typeof onComplete === 'function' ? onComplete : null,
       };
       if (ui.storyBadge) ui.storyBadge.textContent = `ステージ${stageId}`;
@@ -4007,6 +4101,41 @@
         } else {
           charX = 165 + p * 195;
           charY = 250;
+          // 1.5〜2.0秒付近で動物の影が右端を横切り、頭上に「！」警告が出る演出
+          if (p >= 0.52 && p <= 0.74) {
+            if (this._story && !this._story.alertPlayed) {
+              this._story.alertPlayed = true;
+              AudioFX.tone(880, 1175, 0.08, 'square', 0.07);
+            }
+            const tShadow = (p - 0.52) / 0.22;
+            const sx = W + 24 - tShadow * 190;
+            sc.save();
+            sc.fillStyle = 'rgba(15, 23, 42, 0.62)';
+            sc.beginPath();
+            sc.ellipse(sx, charY - 12, 16, 10, 0, 0, Math.PI * 2);
+            sc.fill();
+            sc.beginPath();
+            sc.ellipse(sx - 12, charY - 18, 7, 7, 0, 0, Math.PI * 2);
+            sc.fill();
+            sc.restore();
+
+            // キャラ頭上の「！」警告アイコン
+            const alertY = charY - 64 - Math.sin(tShadow * Math.PI) * 6;
+            sc.save();
+            sc.fillStyle = '#fef08a';
+            sc.strokeStyle = '#7f1d1d';
+            sc.lineWidth = 2.5;
+            sc.beginPath();
+            sc.arc(charX, alertY, 10, 0, Math.PI * 2);
+            sc.fill();
+            sc.stroke();
+            sc.fillStyle = '#b91c1c';
+            sc.font = 'bold 14px Impact, sans-serif';
+            sc.textAlign = 'center';
+            sc.textBaseline = 'middle';
+            sc.fillText('!', charX, alertY + 1);
+            sc.restore();
+          }
         }
       } else if ((stageId === 1 && phase === 'outro') || (stageId === 2 && phase === 'intro') || (stageId === 2 && phase === 'outro')) {
         // バス停 & 到着したバス
@@ -8185,7 +8314,9 @@
       const pcx = p.x + p.w / 2;
       const pcy = p.y + p.h / 2;
 
+      const _baseEnemyDt = dt;
       for (const e of this.stage.enemies) {
+        dt = _baseEnemyDt;
         if (!e.alive) {
           if (e.deadTimer > 0) {
             e.deadTimer -= dt;
@@ -8219,6 +8350,8 @@
         if (e.hitFlash > 0) e.hitFlash -= dt;
         if (e.starHitCd > 0) e.starHitCd -= dt;
 
+        // 代表強化敵は動き1.3倍
+        if (e.isRepBoss) dt = _baseEnemyDt * 1.3;
         e.phase += dt * 6;
         const ecx = e.x + e.w / 2;
         const ecy = e.y + e.h / 2;
@@ -8657,6 +8790,7 @@
           }
         }
 
+        dt = _baseEnemyDt;
         if (e.isWaveEnemy && this.activeArena) {
           // ウェーブ戦の敵が画面外に詰まるのを完全防止（常にアリーナ内へ誘導）
           if (e.x < this.activeArena.leftX + 4) {
@@ -10347,7 +10481,9 @@
             box = MONKEY_SPRITES.walk[Math.floor(this.time * 8 + e.phase) % 4];
           }
           const drawH = e.aiState === 'hang' ? 46 : 38;
-          const drawW = Math.round(drawH * (box.w / box.h));
+          const repScale = e.isRepBoss ? 1.5 : 1;
+          const sDrawH = Math.round(drawH * repScale);
+          const drawW = Math.round(sDrawH * (box.w / box.h));
           ctx.save();
           ctx.imageSmoothingEnabled = false;
           if (flash) ctx.filter = 'brightness(1.85)';
@@ -10416,7 +10552,8 @@
               ? 2
               : Math.floor(this.time * (isAir ? 7 : 5) + e.phase) % Math.min(2, cols);
           }
-          const drawH = Math.round((cfg.drawHeight || Math.round(e.h * 1.45)) * (e.boss ? 1.85 : 1));
+          const sizeMult = e.boss ? (e.isRepBoss ? 1.5 : 1.85) : 1;
+          const drawH = Math.round((cfg.drawHeight || Math.round(e.h * 1.45)) * sizeMult);
           const drawW = Math.round(drawH * (sw / sh));
           // 画像下端の透過余白分だけ下にずらして接地させる
           const bottomOffset = Math.round(drawH * (cfg.bottomPad || 0));
@@ -10425,9 +10562,22 @@
           ctx.save();
           ctx.imageSmoothingEnabled = false;
           ctx.translate(cx, y + e.h);
+          if (e.isRepBoss && e.alive) {
+            // 代表強化敵の禍々しい暗いオーラ
+            const auraR = Math.round(drawH * 0.42);
+            const auraPulse = 0.28 + 0.10 * Math.sin(this.time * 6);
+            ctx.fillStyle = `rgba(88, 28, 135, ${auraPulse})`;
+            ctx.beginPath();
+            ctx.ellipse(0, -drawH * 0.42, auraR, auraR * 0.85, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
           // 敵スプライトは左向きが基準のため、facing=1(右)のとき反転する
           ctx.scale(-e.facing, 1);
-          if (flash) ctx.filter = 'brightness(1.85)';
+          if (flash) {
+            ctx.filter = 'brightness(1.85)';
+          } else if (e.isRepBoss) {
+            ctx.filter = 'brightness(0.68) contrast(1.25) saturate(1.15)';
+          }
           ctx.drawImage(img, frameIdx * sw, 0, sw, sh, -drawW / 2, drawTop, drawW, drawH);
           ctx.filter = 'none';
           ctx.restore();

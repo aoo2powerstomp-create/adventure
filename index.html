@@ -87,6 +87,10 @@
           <button id="btn-opening-skip" class="opening-skip-btn" type="button">スキップ ▶</button>
           <div class="opening-stage">
             <img id="opening-img" class="opening-img hidden" src="assets/background/Opening_1.jpeg" alt="オープニングシーン">
+            <div id="opening-tv" class="opening-tv hidden" aria-hidden="true">
+              <div class="opening-tv-beam"></div>
+              <div class="opening-tv-badge">緊急ニュース！</div>
+            </div>
           </div>
           <div class="opening-msg-box">
             <div id="opening-speaker" class="opening-speaker">配達員</div>
@@ -498,21 +502,23 @@
         <div id="overlay-charselect" class="screen-overlay overlay-modal hidden">
           <div class="charselect-card">
             <p class="modal-kicker">CHARACTER SELECT</p>
-            <h2 class="modal-title">キャラクターをえらんでね</h2>
+            <h2 class="modal-title">キャラクターを選んでね！</h2>
             <div class="char-grid" role="radiogroup" aria-label="キャラクター選択">
               <button id="char-boy" class="char-option selected" type="button" data-char="boy" role="radio" aria-checked="true">
                 <canvas class="char-preview" id="preview-boy" width="96" height="96" aria-hidden="true"></canvas>
                 <span class="char-name">壱織</span>
                 <span class="char-weapon">カラーバット / ハリセン / パチンコ</span>
+                <span class="char-flavor">いい音で目を覚まさせる！</span>
               </button>
               <button id="char-girl" class="char-option" type="button" data-char="girl" role="radio" aria-checked="false">
                 <canvas class="char-preview" id="preview-girl" width="96" height="96" aria-hidden="true"></canvas>
                 <span class="char-name">天響</span>
                 <span class="char-weapon">リボン / ハリセン / パチンコ</span>
+                <span class="char-flavor">やさしく止めて正気に戻す！</span>
               </button>
             </div>
             <div class="charselect-actions">
-              <button id="btn-char-confirm" class="primary-btn" type="button">決定してスタート</button>
+              <button id="btn-char-confirm" class="primary-btn" type="button">しゅっぱつ！</button>
             </div>
             <p class="title-hints">←→で選択 / Enter・A・タップで決定</p>
           </div>

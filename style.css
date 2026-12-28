@@ -1109,6 +1109,15 @@ body {
   width: 100%;
 }
 
+.char-flavor {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(9.5px, 1.3vw, 11.5px);
+  font-weight: 700;
+  color: #fde68a;
+  line-height: 1.2;
+}
+
 .char-option {
   appearance: none;
   display: flex;
@@ -1496,7 +1505,71 @@ body {
   object-fit: contain;
   border-radius: 12px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8);
-  animation: openingFadeIn 0.45s ease both;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.opening-img.is-fade-out {
+  opacity: 0;
+}
+
+.opening-tv {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #0f172a 0%, #020617 72%, #000000 100%);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+.opening-tv.is-fade-out {
+  opacity: 0;
+}
+
+.opening-tv-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0.14) 0%, rgba(255, 255, 255, 0.92) 49%, rgba(255, 255, 255, 0.92) 51%, rgba(226, 232, 240, 0.14) 100%);
+  animation: tvPowerOn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tvPowerOn {
+  0%   { transform: scaleX(0.05) scaleY(0.01); opacity: 1; filter: brightness(2.2); }
+  35%  { transform: scaleX(1)    scaleY(0.02); opacity: 1; filter: brightness(2.2); }
+  75%  { transform: scaleX(1)    scaleY(1);    opacity: 0.7; filter: brightness(1.4); }
+  100% { transform: scaleX(1)    scaleY(1);    opacity: 0; filter: brightness(1); }
+}
+
+.opening-tv-badge {
+  position: relative;
+  z-index: 2;
+  padding: 12px 28px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+  border: 3px solid #fef08a;
+  color: #fffde7;
+  font-family: 'Impact', 'Arial Black', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: clamp(24px, 5.2vw, 48px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-shadow: 0 3px 0 #450a0a, 0 0 22px rgba(254, 240, 138, 0.85);
+  box-shadow: 0 0 38px rgba(239, 68, 68, 0.85);
+  opacity: 0;
+  animation: tvNewsPop 0.45s cubic-bezier(0.18, 0.9, 0.3, 1.25) 0.48s forwards,
+             tvNewsPulse 0.85s ease-in-out 0.95s infinite alternate;
+}
+
+@keyframes tvNewsPop {
+  0%   { transform: scale(1.6); opacity: 0; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+@keyframes tvNewsPulse {
+  0%   { box-shadow: 0 0 24px rgba(239, 68, 68, 0.65); }
+  100% { box-shadow: 0 0 48px rgba(254, 240, 138, 0.95); }
 }
 
 @keyframes openingFadeIn {
@@ -1535,9 +1608,9 @@ body {
 
 .opening-text {
   margin: 0;
-  font-size: clamp(13px, 2.2vw, 21px);
+  font-size: clamp(11px, 1.85vw, 17px);
   font-weight: 800;
-  line-height: 1.5;
+  line-height: 1.44;
   color: #f8fafc;
   text-shadow: 0 2px 0 #090d1a;
   white-space: pre-line;
