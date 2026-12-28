@@ -155,15 +155,15 @@
 
             <div id="janken-choices" class="janken-choices">
               <button class="janken-btn" type="button" data-hand="0">
-                <span class="janken-btn-icon">✊</span>
+                <span class="janken-btn-icon"><svg viewBox="50 0 91 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="assets/item/janken.png" width="563" height="148"/></svg></span>
                 <span class="janken-btn-label">グー</span>
               </button>
               <button class="janken-btn" type="button" data-hand="1">
-                <span class="janken-btn-icon">✌️</span>
+                <span class="janken-btn-icon"><svg viewBox="239 0 85 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="assets/item/janken.png" width="563" height="148"/></svg></span>
                 <span class="janken-btn-label">チョキ</span>
               </button>
               <button class="janken-btn" type="button" data-hand="2">
-                <span class="janken-btn-icon">🖐️</span>
+                <span class="janken-btn-icon"><svg viewBox="406 0 120 148" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="assets/item/janken.png" width="563" height="148"/></svg></span>
                 <span class="janken-btn-label">パー</span>
               </button>
             </div>
@@ -264,7 +264,7 @@
               <div class="qd-rules">
                 <p>① 6つの穴から跳ね回る <strong>ヤンキーウサギ（🐰）</strong> をタップ！</p>
                 <p>② 制限時間 <strong>15秒</strong> 以内に <strong>5回</strong> 叩ければ勝ち！</p>
-                <p class="qd-rule-warn">※ 爆弾（💣）のフェイントを叩くと -1 になるよ！</p>
+                <p class="qd-rule-warn">※ 爆弾持ちの偽物ウサギを叩くと -1 になるよ！</p>
               </div>
               <button id="btn-whack-start" class="primary-btn qd-start-btn" type="button">勝負開始！</button>
             </div>
@@ -503,7 +503,7 @@
               <button id="char-boy" class="char-option selected" type="button" data-char="boy" role="radio" aria-checked="true">
                 <canvas class="char-preview" id="preview-boy" width="96" height="96" aria-hidden="true"></canvas>
                 <span class="char-name">壱織</span>
-                <span class="char-weapon">木の枝 / カラーバット / パチンコ</span>
+                <span class="char-weapon">カラーバット / ハリセン / パチンコ</span>
               </button>
               <button id="char-girl" class="char-option" type="button" data-char="girl" role="radio" aria-checked="false">
                 <canvas class="char-preview" id="preview-girl" width="96" height="96" aria-hidden="true"></canvas>
@@ -578,6 +578,18 @@
           <div class="modal-card">
             <h2 class="modal-title">ポーズ</h2>
             <p id="pause-stage-label" class="modal-summary">STAGE 1</p>
+            <div class="pause-volume-panel" aria-label="音量設定">
+              <label class="volume-row" for="slider-bgm">
+                <span class="volume-label">BGM</span>
+                <input id="slider-bgm" class="volume-slider" type="range" min="0" max="100" step="1" value="50">
+                <span id="val-bgm" class="volume-val">50</span>
+              </label>
+              <label class="volume-row" for="slider-se">
+                <span class="volume-label">SE</span>
+                <input id="slider-se" class="volume-slider" type="range" min="0" max="100" step="1" value="50">
+                <span id="val-se" class="volume-val">50</span>
+              </label>
+            </div>
             <div class="modal-actions">
               <button id="btn-resume" class="primary-btn" type="button">つづける</button>
               <button id="btn-restart" class="secondary-btn" type="button">やりなおし</button>

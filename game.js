@@ -27,20 +27,20 @@
   const BGM_VOLUME = 0.16;
 
   const SE_VOLUMES = {
-    harisen:     0.65,
-    slingshot:   0.55,
-    stick:       0.60,
-    breakWall:   0.45,
-    cursor:      0.40,
-    enemyDefeat: 0.45,
-    enemyHit:    0.55,
-    coin:        0.55,
-    jump:        0.50,
-    hurt:        0.70,
-    playerDead:  0.80,
-    correct:     0.75,
-    wrong:       0.70,
-    select:      0.55,
+    harisen:     0.95,
+    slingshot:   0.85,
+    stick:       0.90,
+    breakWall:   0.70,
+    cursor:      0.65,
+    enemyDefeat: 0.70,
+    enemyHit:    0.85,
+    coin:        0.85,
+    jump:        0.75,
+    hurt:        0.95,
+    playerDead:  1.00,
+    correct:     1.00,
+    wrong:       0.95,
+    select:      0.85,
   };
 
   /* =====================================================================
@@ -88,8 +88,8 @@
         label: 'BOY',
         name: '壱織',
         weapons: [
-          { id: 'stick', name: '木の枝', icon: '🌿', color: '#8f6b3d', type: 'melee', duration: 0.38, cooldown: 0.40, damage: 1 },
-          { id: 'colorbat', name: 'カラーバット', icon: '▮', color: '#ff5252', type: 'melee', duration: 0.40, cooldown: 0.42, damage: 2 },
+          { id: 'colorbat', name: 'カラーバット', icon: '▮', color: '#ff5252', type: 'melee', duration: 0.40, cooldown: 0.42, damage: 1 },
+          { id: 'harisen', name: 'ハリセン', icon: '扇', color: '#ffd166', type: 'meleeWide', duration: 0.40, cooldown: 0.42, damage: 2 },
           { id: 'slingshot', name: 'パチンコ', icon: '●', color: '#facc15', type: 'slingshot', duration: 0.34, cooldown: 0.36, damage: 3 },
         ],
       },
@@ -154,6 +154,51 @@
         cols: 6,
         rows: 2,
       },
+      // パチンコ攻撃専用モーション（6コマ横並び）
+      boyPachinko: {
+        enabled: true,
+        src: 'assets/character/iori_pachinko.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 46,
+      },
+      girlPachinko: {
+        enabled: true,
+        src: 'assets/character/amane_pachinko.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 50,
+      },
+      // 変身後の攻撃専用モーション（6コマ横並び）
+      boyHeloAttack: {
+        enabled: true,
+        src: 'assets/character/iori_heloattack.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 48,
+      },
+      girlHeloAttack: {
+        enabled: true,
+        src: 'assets/character/amane_heloattack.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 54,
+      },
+      // ハリセン攻撃専用モーション（6コマ横並び）
+      boyHarisen: {
+        enabled: true,
+        src: 'assets/character/iori_harisen.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 52,
+      },
+      girlHarisen: {
+        enabled: true,
+        src: 'assets/character/amane_harisen.png',
+        cols: 6,
+        rows: 1,
+        drawHeight: 57,
+      },
       // フィールドアイテム・足場・ギミック画像
       itemChange:  { enabled: true, src: 'assets/item/changeitem.png' },
       itemSwitch:  { enabled: true, src: 'assets/item/switch.png' },
@@ -167,6 +212,8 @@
       storyStation:    { enabled: true, src: 'assets/background/station.jpeg' },
       storyBus:        { enabled: true, src: 'assets/background/bus.png' },
       storyTrain:      { enabled: true, src: 'assets/background/train.png' },
+      // クリアポータル（5列×2行・全10コマアニメ）
+      goalPortal:      { enabled: true, src: 'assets/background/potal.png', cols: 5, rows: 2 },
       // ステージ1〜10 多重スクロール背景・地面
       stage1Far:    { enabled: true,  src: 'assets/background/bg_stage1_far.jpg' },
       stage1Mid:    { enabled: true,  src: 'assets/background/bg_stage1_mid.png' },
@@ -223,8 +270,8 @@
       },
       miniBosses: {
         1:  { enabled: true, src: 'assets/character/Stage1_boss_stand.png',  cols: 5, drawHeight: 128, bottomPad: 0.026 },
-        2:  { enabled: true, src: 'assets/character/Stage2_boss_stand.png',  cols: 5, drawHeight: 136, bottomPad: 0.000 },
-        3:  { enabled: true, src: 'assets/character/Stage3_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.007 },
+        2:  { enabled: true, src: 'assets/character/Stage2_boss_stand.png',  cols: 5, drawHeight: 136, bottomPad: 0.095 },
+        3:  { enabled: true, src: 'assets/character/Stage3_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.085 },
         4:  { enabled: true, src: 'assets/character/Stage4_boss_stand.png',  cols: 5, drawHeight: 116, bottomPad: 0.017 },
         5:  { enabled: true, src: 'assets/character/Stage5_boss_stand.png',  cols: 5, drawHeight: 140, bottomPad: 0.065 },
         6:  { enabled: true, src: 'assets/character/Stage6_boss_stand.png',  cols: 5, drawHeight: 118, bottomPad: 0.085 },
@@ -590,6 +637,145 @@
     return out;
   };
 
+  // ステージ1（5200px・約3分・ギミック全部盛り）と同等クオリティでステージ2〜10を構築
+  const buildFullStage = (cfg) => {
+    const id = cfg.id;
+    const alt = (id % 2 === 0) ? -4 : 0; // ステージごとに足場の高さを微変化
+    const swCol = cfg.switchColor || '#ff4d6d';
+    const swLabel = cfg.switchLabel || 'A';
+    const swId = `sw_${id}`;
+    const shId = `sh_${id}`;
+
+    const solids = [
+      // 序盤（0..1180）
+      { x: 0, y: 224, w: 1180, h: 46, kind: 'ground' },
+      { x: 210, y: 182 + alt, w: 88, h: 12, kind: 'platform' },
+      { x: 320, y: 142 + alt, w: 84, h: 12, kind: 'platform' },
+      { x: 750, y: 158 - alt, w: 100, h: 12, kind: 'platform' },
+      { x: 900, y: 118 - alt, w: 92, h: 12, kind: 'platform' },
+
+      // ロック戦闘①（1180..1720）
+      { x: 1180, y: 224, w: 540, h: 46, kind: 'ground' },
+      { x: 1320, y: 168 + alt, w: 84, h: 12, kind: 'platform' },
+      { x: 1480, y: 168 + alt, w: 84, h: 12, kind: 'platform' },
+
+      // 中盤：上下2ルート（安全な地上床 1720..2920）
+      { x: 1720, y: 224, w: 1200, h: 46, kind: 'ground' },
+      { x: 1840, y: 154 + alt, w: 120, h: 12, kind: 'platform' },
+      { x: 2000, y: 118, w: 130, h: 12, kind: 'platform' },
+      { x: 2170, y: 118, w: 120, h: 12, kind: 'platform' },
+      { x: 2330, y: 146 - alt, w: 140, h: 12, kind: 'platform' },
+      { x: 2510, y: 114, w: 120, h: 12, kind: 'platform' }, // スイッチ高台
+
+      // ロック戦闘②（2920..3480）
+      { x: 2920, y: 224, w: 560, h: 46, kind: 'ground' },
+      { x: 3060, y: 174 + alt, w: 92, h: 12, kind: 'platform' },
+      { x: 3250, y: 174 + alt, w: 92, h: 12, kind: 'platform' },
+
+      // 終盤：無敵爽快ダッシュ区間（3480..5200）
+      { x: 3480, y: 224, w: 1720, h: 46, kind: 'ground' },
+      { x: 3680, y: 176, w: 96, h: 12, kind: 'platform' },
+      { x: 4040, y: 172 + alt, w: 100, h: 12, kind: 'platform' },
+      { x: 4280, y: 180, w: 80, h: 12, kind: 'platform' },
+      { x: 4380, y: 140, w: 96, h: 12, kind: 'platform' },
+      { x: 4680, y: 174 - alt, w: 96, h: 12, kind: 'platform' },
+    ];
+
+    const coins = [
+      ...coinLine(140, 196, 4),
+      ...coinLine(226, 158 + alt, 3, 22),
+      ...coinLine(336, 118 + alt, 3, 22),
+      ...coinLine(766, 134 - alt, 4),
+      ...coinLine(916, 94 - alt, 3, 22),
+      // 上ルート報酬コイン
+      ...coinLine(1860, 130 + alt, 4, 24),
+      ...coinLine(2020, 94, 4, 24),
+      ...coinLine(2186, 94, 4, 24),
+      ...coinLine(2350, 122 - alt, 4, 24),
+      // 終盤ダッシュコイン
+      ...coinLine(3700, 144, 4),
+      ...coinLine(4060, 132 + alt, 4),
+      ...coinLine(4400, 116, 4),
+      ...coinLine(4700, 140 - alt, 4),
+    ];
+
+    const items = [
+      { kind: 'weaponA', x: 360, y: 124 + alt },
+      { kind: 'heal', x: 946, y: 100 - alt },
+      { kind: 'weaponB', x: 1898, y: 136 + alt },
+      { kind: 'invincible', x: 2230, y: 100 },
+      { kind: 'oneup', x: 2400, y: 128 - alt },
+      { kind: 'heal', x: 2820, y: 204 },
+      { kind: 'invincible', x: 3610, y: 200 },
+      { kind: 'weaponB', x: 4090, y: 138 + alt },
+      { kind: 'invincible', x: 4428, y: 122 },
+      { kind: 'heal', x: 4728, y: 146 - alt },
+    ];
+
+    const springs = [
+      { x: 690, y: 212, power: -485 },
+      { x: 1775, y: 212, power: -495 },
+      { x: 2450, y: 212, power: -495 },
+      { x: 4325, y: 212, power: -475 },
+    ];
+
+    const switches = [
+      { id: swId, x: 2560, y: 102, color: swCol, label: swLabel },
+    ];
+
+    const shutters = [
+      { id: shId, linkId: swId, x: 2740, y: 112, w: 22, h: 112, color: swCol },
+    ];
+
+    const breakHp = id >= 7 ? 4 : 3;
+    const breakables = [
+      { x: 580, y: 174, w: 24, h: 50, hp: breakHp, drop: 'heal' },
+      { x: 2040, y: 174, w: 24, h: 50, hp: breakHp, drop: 'oneup' },
+      { x: 3780, y: 168, w: 26, h: 56, hp: breakHp, drop: 'coin' },
+      { x: 4160, y: 168, w: 26, h: 56, hp: breakHp, drop: 'heal' },
+      { x: 4580, y: 168, w: 26, h: 56, hp: breakHp, drop: 'oneup' },
+    ];
+
+    const arenas = [
+      {
+        id: `lock1_${id}`,
+        triggerX: 1320,
+        leftX: 1200,
+        rightX: 1680,
+        label: 'LOCK BATTLE 1',
+        waves: cfg.waves1,
+      },
+      {
+        id: `lock2_${id}`,
+        triggerX: 3060,
+        leftX: 2940,
+        rightX: 3420,
+        label: 'LOCK BATTLE 2',
+        waves: cfg.waves2,
+      },
+    ];
+
+    return {
+      id,
+      name: cfg.name,
+      theme: cfg.theme,
+      width: 5200,
+      spawn: { x: 52, y: 192 },
+      checkpoint: { x: 2180, y: 170 },
+      goal: { x: 5060, y: 170, w: 28, h: 54 },
+      solids,
+      coins,
+      items,
+      enemies: cfg.enemies,
+      props: cfg.props || [],
+      arenas,
+      springs,
+      switches,
+      shutters,
+      breakables,
+    };
+  };
+
   const STAGES = [
     // 1. 街からバス停（約3分・ギミック全部盛り: 5200px）
     {
@@ -764,476 +950,318 @@
       ],
     },
 
-    // 2. バス内から駅内（室内・窓の外が流れる・駅ホーム）：ネズミ、鳩
-    {
+    // 2. バス内から駅内（約3分・5200px）
+    buildFullStage({
       id: 2,
       name: 'バス内から駅内',
       theme: 'bus_station',
-      width: 2280,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1140, y: 170 },
-      goal: { x: 2168, y: 170, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 460, h: 46, kind: 'ground' },
-        { x: 190, y: 180, w: 72, h: 12, kind: 'platform' },
-        { x: 310, y: 156, w: 80, h: 12, kind: 'platform' },
-        { x: 524, y: 224, w: 340, h: 46, kind: 'ground' },
-        { x: 600, y: 176, w: 88, h: 12, kind: 'platform' },
-        { x: 740, y: 148, w: 80, h: 12, kind: 'platform' },
-        { x: 928, y: 224, w: 440, h: 46, kind: 'ground' },
-        { x: 1040, y: 172, w: 72, h: 12, kind: 'platform' },
-        { x: 1210, y: 172, w: 96, h: 12, kind: 'platform' },
-        { x: 1432, y: 224, w: 360, h: 46, kind: 'ground' },
-        { x: 1530, y: 164, w: 80, h: 12, kind: 'platform' },
-        { x: 1660, y: 136, w: 80, h: 12, kind: 'platform' },
-        { x: 1860, y: 224, w: 420, h: 46, kind: 'ground' },
-      ],
-      coins: [
-        ...coinLine(140, 198, 4),
-        ...coinLine(326, 132, 3, 22),
-        ...coinLine(476, 184, 3),
-        ...coinLine(616, 152, 4),
-        ...coinLine(1224, 148, 4),
-        ...coinLine(1544, 140, 3, 22),
-        ...coinLine(1676, 112, 3, 22),
-        ...coinLine(1960, 196, 5),
-      ],
-      items: [
-        { kind: 'weaponA', x: 350, y: 138 },
-        { kind: 'oneup', x: 780, y: 130 },
-        { kind: 'heal', x: 1258, y: 154 },
-        { kind: 'weaponB', x: 1700, y: 118 },
-      ],
+      switchColor: '#38bdf8',
+      switchLabel: 'B',
+      props: [],
       enemies: [
-        ['mouse', 260, 224, 130, 440, 0.3],
-        ['pigeon', 390, 132, 260, 520, 1.1],
-        ['mouse', 690, 224, 540, 845, 0.8],
-        ['pigeon', 980, 138, 840, 1160, 1.9],
-        ['mouse', 1240, 224, 1080, 1350, 0.4],
-        ['mouse', 1580, 224, 1445, 1775, 1.5],
-        ['pigeon', 1760, 146, 1600, 1920, 0.2],
-        ['mouse', 2000, 224, 1875, 2120, 2.0],
+        ['mouse',  310,  224, 180,  460,  0.2],
+        ['pigeon', 500,  144, 360,  640,  0.9],
+        ['mouse',  960,  224, 800,  1140, 0.5],
+        ['mouse',  1940, 224, 1780, 2140, 0.4],
+        ['pigeon', 2080, 96,  1950, 2260, 1.3],
+        ['dog',    2380, 224, 2240, 2560, 0.9],
+        ['mouse',  2580, 224, 2400, 2660, 1.7],
+        ['mouse',  3820, 224, 3680, 3980, 0.2],
+        ['dog',    3980, 224, 3820, 4140, 0.9],
+        ['pigeon', 4160, 134, 4000, 4360, 1.4],
+        ['mouse',  4340, 224, 4180, 4500, 0.6],
+        ['dog',    4540, 224, 4380, 4700, 1.1],
+        ['mouse',  4760, 224, 4580, 4920, 1.8],
       ],
-      props: [
-        { kind: 'stationsign', x: 1140, y: 224 },
-        { kind: 'stationsign', x: 2040, y: 224 },
+      waves1: [
+        [['mouse', 1260, 224, 1210, 1660, 0.2], ['mouse', 1580, 224, 1210, 1660, 0.8], ['pigeon', 1520, 130, 1220, 1660, 1.2]],
+        [['dog',   1260, 224, 1210, 1660, 0.4], ['mouse', 1420, 224, 1210, 1660, 1.1], ['pigeon', 1590, 126, 1220, 1660, 1.6]],
       ],
-    },
+      waves2: [
+        [['mouse', 3010, 224, 2950, 3400, 0.2], ['dog',   3320, 224, 2950, 3400, 0.9], ['pigeon', 3180, 126, 2960, 3400, 1.5]],
+        [['dog',   3030, 224, 2950, 3400, 0.5], ['mouse', 3310, 224, 2950, 3400, 1.2], ['crow',   3200, 74,  2960, 3400, 0.3]],
+        [['tanuki',3280, 224, 2960, 3400, 0.0], ['dog',   3010, 224, 2950, 3400, 0.7], ['pigeon', 3340, 128, 2960, 3400, 1.4]],
+      ],
+    }),
 
-    // 3. 電車の中（車内・座席足場・揺れる背景）：ネズミ（多め）、カラス（窓際）
-    {
+    // 3. 電車の中（約3分・5200px）
+    buildFullStage({
       id: 3,
       name: '電車の中',
       theme: 'train',
-      width: 2360,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1180, y: 170 },
-      goal: { x: 2248, y: 170, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 2360, h: 46, kind: 'ground' }, // 連結した車内床
-        { x: 180, y: 180, w: 88, h: 12, kind: 'platform' },
-        { x: 340, y: 180, w: 88, h: 12, kind: 'platform' },
-        { x: 520, y: 148, w: 96, h: 12, kind: 'platform' },
-        { x: 720, y: 180, w: 88, h: 12, kind: 'platform' },
-        { x: 900, y: 152, w: 96, h: 12, kind: 'platform' },
-        { x: 1120, y: 180, w: 120, h: 12, kind: 'platform' },
-        { x: 1360, y: 180, w: 88, h: 12, kind: 'platform' },
-        { x: 1520, y: 144, w: 96, h: 12, kind: 'platform' },
-        { x: 1720, y: 180, w: 88, h: 12, kind: 'platform' },
-        { x: 1920, y: 148, w: 96, h: 12, kind: 'platform' },
-      ],
-      coins: [
-        ...coinLine(196, 156, 3, 24),
-        ...coinLine(356, 156, 3, 24),
-        ...coinLine(536, 124, 4),
-        ...coinLine(736, 156, 3, 24),
-        ...coinLine(916, 128, 4),
-        ...coinLine(1376, 156, 3, 24),
-        ...coinLine(1536, 120, 4),
-        ...coinLine(1936, 124, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 224, y: 162 },
-        { kind: 'weaponB', x: 568, y: 130 },
-        { kind: 'invincible', x: 948, y: 134 },
-        { kind: 'heal', x: 1568, y: 126 },
-        { kind: 'oneup', x: 1968, y: 130 },
-      ],
-      enemies: [
-        ['mouse', 260, 224, 150, 460, 0.1],
-        ['mouse', 460, 224, 340, 650, 0.9],
-        ['crow',  640, 74,  520, 820, 0.4],
-        ['mouse', 820, 224, 680, 1020, 1.4],
-        ['mouse', 1020, 224, 860, 1180, 0.5],
-        ['crow',  1320, 76,  1180, 1500, 1.2],
-        ['mouse', 1480, 224, 1300, 1680, 1.8],
-        ['mouse', 1760, 224, 1600, 1980, 0.3],
-        ['crow',  1900, 72,  1760, 2120, 2.1],
-        ['mouse', 2060, 224, 1880, 2200, 1.1],
-      ],
+      switchColor: '#facc15',
+      switchLabel: 'C',
       props: [],
-    },
+      enemies: [
+        ['mouse', 300,  224, 160,  460,  0.1],
+        ['crow',  540,  76,  380,  720,  0.6],
+        ['mouse', 940,  224, 780,  1130, 1.1],
+        ['mouse', 1920, 224, 1760, 2120, 0.3],
+        ['crow',  2120, 76,  1960, 2300, 1.4],
+        ['dog',   2380, 224, 2220, 2560, 0.8],
+        ['mouse', 2600, 224, 2420, 2680, 1.9],
+        ['mouse', 3820, 224, 3660, 3980, 0.2],
+        ['crow',  3980, 74,  3800, 4180, 0.9],
+        ['mouse', 4180, 224, 4020, 4340, 1.5],
+        ['dog',   4380, 224, 4220, 4540, 0.5],
+        ['mouse', 4560, 224, 4400, 4740, 1.2],
+        ['crow',  4760, 74,  4580, 4940, 2.0],
+      ],
+      waves1: [
+        [['mouse', 1260, 224, 1210, 1660, 0.2], ['mouse', 1580, 224, 1210, 1660, 0.9], ['crow', 1480, 76, 1220, 1660, 1.3]],
+        [['mouse', 1270, 224, 1210, 1660, 0.5], ['dog',   1570, 224, 1210, 1660, 1.1], ['crow', 1400, 76, 1220, 1660, 1.7]],
+      ],
+      waves2: [
+        [['dog',   3010, 224, 2950, 3400, 0.2], ['mouse', 3320, 224, 2950, 3400, 0.9], ['crow', 3180, 74, 2960, 3400, 1.5]],
+        [['mouse', 3030, 224, 2950, 3400, 0.5], ['tanuki',3310, 224, 2950, 3400, 1.2], ['crow', 3200, 74, 2960, 3400, 0.3]],
+        [['boar',  3280, 224, 2960, 3400, 0.0], ['mouse', 3010, 224, 2950, 3400, 0.7], ['mouse',3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 4. 草原（青空・緑の丘）：犬、タヌキ、鳩、カラス
-    {
+    // 4. 草原（約3分・5200px）
+    buildFullStage({
       id: 4,
       name: '草原',
       theme: 'meadow',
-      width: 2400,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1200, y: 154 },
-      goal: { x: 2288, y: 154, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 500, h: 46, kind: 'ground' },
-        { x: 260, y: 174, w: 88, h: 12, kind: 'platform' },
-        { x: 576, y: 224, w: 360, h: 46, kind: 'ground' },
-        { x: 660, y: 168, w: 96, h: 12, kind: 'platform' },
-        { x: 820, y: 138, w: 88, h: 12, kind: 'platform' },
-        { x: 1004, y: 208, w: 420, h: 62, kind: 'ground' },
-        { x: 1260, y: 154, w: 96, h: 12, kind: 'platform' },
-        { x: 1492, y: 224, w: 360, h: 46, kind: 'ground' },
-        { x: 1580, y: 168, w: 96, h: 12, kind: 'platform' },
-        { x: 1920, y: 208, w: 480, h: 62, kind: 'ground' },
-        { x: 2040, y: 152, w: 96, h: 12, kind: 'platform' },
-      ],
-      coins: [
-        ...coinLine(150, 198, 4),
-        ...coinLine(276, 148, 3, 24),
-        ...coinLine(516, 184, 3),
-        ...coinLine(676, 142, 4),
-        ...coinLine(836, 114, 3, 24),
-        ...coinLine(1276, 130, 4),
-        ...coinLine(1596, 142, 4),
-        ...coinLine(2056, 128, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 304, y: 156 },
-        { kind: 'heal', x: 864, y: 120 },
-        { kind: 'weaponB', x: 1308, y: 136 },
-        { kind: 'invincible', x: 1628, y: 150 },
-        { kind: 'oneup', x: 2088, y: 134 },
-      ],
-      enemies: [
-        ['dog',    320, 224, 180, 480, 0.2],
-        ['pigeon', 480, 138, 340, 620, 0.9],
-        ['tanuki', 740, 224, 590, 910, 1.3],
-        ['crow',   920, 74,  780, 1080, 0.5],
-        ['dog',    1140, 208, 1020, 1400, 1.6],
-        ['tanuki', 1640, 224, 1510, 1830, 0.8],
-        ['pigeon', 1780, 142, 1620, 1940, 2.0],
-        ['crow',   2080, 72,  1940, 2240, 1.1],
-      ],
+      switchColor: '#4ade80',
+      switchLabel: 'D',
       props: [],
-    },
+      enemies: [
+        ['dog',    320,  224, 180,  480,  0.2],
+        ['pigeon', 520,  136, 360,  680,  0.9],
+        ['tanuki', 960,  224, 800,  1130, 1.3],
+        ['dog',    1940, 224, 1780, 2140, 0.4],
+        ['crow',   2120, 74,  1960, 2320, 1.2],
+        ['tanuki', 2380, 224, 2220, 2560, 0.8],
+        ['sika',   2580, 224, 2400, 2670, 1.7],
+        ['dog',    3820, 224, 3660, 3980, 0.2],
+        ['tanuki', 3990, 224, 3820, 4160, 0.9],
+        ['pigeon', 4180, 136, 4000, 4380, 1.5],
+        ['sika',   4380, 224, 4220, 4560, 0.6],
+        ['dog',    4560, 224, 4400, 4740, 1.1],
+        ['boar',   4780, 224, 4600, 4940, 0.3],
+      ],
+      waves1: [
+        [['dog',    1260, 224, 1210, 1660, 0.2], ['tanuki', 1580, 224, 1210, 1660, 0.8], ['pigeon', 1500, 130, 1220, 1660, 1.2]],
+        [['sika',   1270, 224, 1210, 1660, 0.4], ['dog',    1580, 224, 1210, 1660, 1.1], ['crow',   1420, 74,  1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['tanuki', 3010, 224, 2950, 3400, 0.2], ['sika',   3320, 224, 2950, 3400, 0.9], ['pigeon', 3180, 126, 2960, 3400, 1.5]],
+        [['dog',    3030, 224, 2950, 3400, 0.5], ['boar',   3310, 224, 2950, 3400, 1.2], ['crow',   3200, 74,  2960, 3400, 0.3]],
+        [['wolf',   3280, 224, 2960, 3400, 0.0], ['tanuki', 3010, 224, 2950, 3400, 0.7], ['sika',   3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 5. 田舎の街（昼〜夕方・民家・電柱）：犬、タヌキ、鳩、カラス
-    {
+    // 5. 田舎の街（約3分・5200px）
+    buildFullStage({
       id: 5,
       name: '田舎の街',
       theme: 'countryside',
-      width: 2440,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1220, y: 170 },
-      goal: { x: 2328, y: 154, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 540, h: 46, kind: 'ground' },
-        { x: 220, y: 172, w: 96, h: 12, kind: 'platform' },
-        { x: 380, y: 144, w: 80, h: 12, kind: 'platform' },
-        { x: 616, y: 224, w: 320, h: 46, kind: 'ground' },
-        { x: 700, y: 168, w: 96, h: 12, kind: 'platform' },
-        { x: 1004, y: 224, w: 460, h: 46, kind: 'ground' },
-        { x: 1120, y: 164, w: 88, h: 12, kind: 'platform' },
-        { x: 1290, y: 140, w: 96, h: 12, kind: 'platform' },
-        { x: 1532, y: 224, w: 360, h: 46, kind: 'ground' },
-        { x: 1640, y: 168, w: 96, h: 12, kind: 'platform' },
-        { x: 1960, y: 208, w: 480, h: 62, kind: 'ground' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 4),
-        ...coinLine(396, 120, 3, 22),
-        ...coinLine(556, 184, 3),
-        ...coinLine(716, 144, 4),
-        ...coinLine(1306, 116, 4),
-        ...coinLine(1656, 144, 4),
-        ...coinLine(2060, 180, 5),
-      ],
-      items: [
-        { kind: 'weaponA', x: 268, y: 154 },
-        { kind: 'weaponB', x: 748, y: 150 },
-        { kind: 'heal', x: 1338, y: 122 },
-        { kind: 'oneup', x: 1688, y: 150 },
+      switchColor: '#fb923c',
+      switchLabel: 'E',
+      props: [
+        { kind: 'pole', x: 340,  y: 224 },
+        { kind: 'pole', x: 1060, y: 224 },
+        { kind: 'pole', x: 1860, y: 224 },
+        { kind: 'pole', x: 2660, y: 224 },
+        { kind: 'pole', x: 3640, y: 224 },
+        { kind: 'pole', x: 4520, y: 224 },
       ],
       enemies: [
-        ['dog',    320, 224, 180, 520, 0.3],
-        ['pigeon', 480, 134, 320, 620, 1.0],
-        ['tanuki', 760, 224, 630, 915, 0.7],
-        ['crow',   940, 74,  800, 1100, 1.5],
-        ['dog',    1180, 224, 1020, 1440, 0.2],
-        ['tanuki', 1420, 224, 1260, 1450, 1.9],
-        ['crow',   1660, 72,  1500, 1840, 0.8],
-        ['dog',    2080, 208, 1975, 2260, 1.2],
+        ['dog',    320,  224, 180,  480,  0.3],
+        ['pigeon', 520,  134, 340,  680,  1.0],
+        ['tanuki', 960,  224, 800,  1130, 0.7],
+        ['itachi', 1940, 224, 1780, 2140, 0.4],
+        ['crow',   2120, 74,  1960, 2320, 1.3],
+        ['tanuki', 2380, 224, 2220, 2560, 0.9],
+        ['dog',    2580, 224, 2400, 2670, 1.8],
+        ['itachi', 3820, 224, 3660, 3980, 0.2],
+        ['dog',    3990, 224, 3820, 4160, 0.9],
+        ['crow',   4180, 72,  4000, 4380, 1.4],
+        ['tanuki', 4380, 224, 4220, 4560, 0.6],
+        ['boar',   4560, 224, 4400, 4740, 1.1],
+        ['wolf',   4780, 224, 4600, 4940, 0.3],
       ],
-      props: [
-        { kind: 'pole',  x: 340, y: 224 },
-        { kind: 'pole',  x: 1060, y: 224 },
-        { kind: 'pole',  x: 1860, y: 224 },
+      waves1: [
+        [['dog',    1260, 224, 1210, 1660, 0.2], ['itachi', 1580, 224, 1210, 1660, 0.8], ['crow', 1500, 74, 1220, 1660, 1.2]],
+        [['tanuki', 1270, 224, 1210, 1660, 0.4], ['dog',    1580, 224, 1210, 1660, 1.1], ['crow', 1400, 74, 1220, 1660, 1.6]],
       ],
-    },
+      waves2: [
+        [['itachi', 3010, 224, 2950, 3400, 0.2], ['tanuki', 3320, 224, 2950, 3400, 0.9], ['crow', 3180, 74, 2960, 3400, 1.5]],
+        [['wolf',   3030, 224, 2950, 3400, 0.5], ['dog',    3310, 224, 2950, 3400, 1.2], ['bat',  3200, 74, 2960, 3400, 0.3]],
+        [['boar',   3280, 224, 2960, 3400, 0.0], ['itachi', 3010, 224, 2950, 3400, 0.7], ['dog',  3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 6. 森（深緑・木漏れ日・段差多め）：タヌキ、オオカミ、イノシシ、カラス
-    {
+    // 6. 深い森（約3分・5200px）
+    buildFullStage({
       id: 6,
       name: '深い森',
       theme: 'forest',
-      width: 2480,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1240, y: 138 },
-      goal: { x: 2368, y: 138, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 420, h: 46, kind: 'ground' },
-        { x: 240, y: 176, w: 80, h: 12, kind: 'platform' },
-        { x: 460, y: 192, w: 220, h: 78, kind: 'ground' },
-        { x: 720, y: 160, w: 200, h: 110, kind: 'brick' },
-        { x: 780, y: 120, w: 88, h: 12, kind: 'platform' },
-        { x: 990, y: 208, w: 200, h: 62, kind: 'ground' },
-        { x: 1190, y: 192, w: 220, h: 78, kind: 'ground' },
-        { x: 1470, y: 224, w: 320, h: 46, kind: 'ground' },
-        { x: 1540, y: 164, w: 96, h: 12, kind: 'platform' },
-        { x: 1680, y: 132, w: 88, h: 12, kind: 'platform' },
-        { x: 1856, y: 192, w: 240, h: 78, kind: 'ground' },
-        { x: 2140, y: 192, w: 340, h: 78, kind: 'ground' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 3),
-        ...coinLine(254, 152, 3, 22),
-        ...coinLine(500, 166, 4),
-        ...coinLine(796, 96, 3, 24),
-        ...coinLine(1556, 140, 4),
-        ...coinLine(1696, 108, 3, 22),
-        ...coinLine(1910, 166, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 280, y: 158 },
-        { kind: 'heal', x: 824, y: 102 },
-        { kind: 'weaponB', x: 1588, y: 146 },
-        { kind: 'invincible', x: 1724, y: 114 },
-        { kind: 'oneup', x: 1980, y: 166 },
-      ],
-      enemies: [
-        ['tanuki', 280, 224, 160, 400, 0.3],
-        ['wolf',   560, 192, 472, 668, 0.9],
-        ['crow',   820, 68,  680, 980, 1.4],
-        ['sika',   1080, 208, 1004, 1178, 0.5],
-        ['tanuki', 1320, 192, 1204, 1398, 1.8],
-        ['itachi', 1620, 224, 1484, 1775, 0.6],
-        ['crow',   1840, 70,  1700, 2020, 2.0],
-        ['boar',   1980, 192, 1870, 2082, 1.1],
-      ],
+      switchColor: '#34d399',
+      switchLabel: 'F',
       props: [],
-    },
+      enemies: [
+        ['tanuki', 320,  224, 180,  480,  0.3],
+        ['crow',   520,  72,  360,  680,  1.1],
+        ['wolf',   960,  224, 800,  1130, 0.6],
+        ['sika',   1940, 224, 1780, 2140, 0.4],
+        ['crow',   2120, 72,  1960, 2320, 1.3],
+        ['itachi', 2380, 224, 2220, 2560, 0.8],
+        ['boar',   2580, 224, 2400, 2670, 1.7],
+        ['wolf',   3820, 224, 3660, 3980, 0.2],
+        ['tanuki', 3990, 224, 3820, 4160, 0.9],
+        ['bat',    4180, 72,  4000, 4380, 1.5],
+        ['sika',   4380, 224, 4220, 4560, 0.6],
+        ['boar',   4560, 224, 4400, 4740, 1.1],
+        ['bear',   4780, 224, 4600, 4940, 0.3],
+      ],
+      waves1: [
+        [['tanuki', 1260, 224, 1210, 1660, 0.2], ['wolf',   1580, 224, 1210, 1660, 0.8], ['crow', 1500, 72, 1220, 1660, 1.2]],
+        [['sika',   1270, 224, 1210, 1660, 0.4], ['itachi', 1580, 224, 1210, 1660, 1.1], ['bat',  1400, 72, 1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['wolf',   3010, 224, 2950, 3400, 0.2], ['sika',   3320, 224, 2950, 3400, 0.9], ['crow', 3180, 72, 2960, 3400, 1.5]],
+        [['boar',   3030, 224, 2950, 3400, 0.5], ['itachi', 3310, 224, 2950, 3400, 1.2], ['bat',  3200, 72, 2960, 3400, 0.3]],
+        [['bear',   3280, 224, 2960, 3400, 0.0], ['wolf',   3010, 224, 2950, 3400, 0.7], ['tanuki',3340,224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 7. 川辺（水辺・橋や岩の足場・水色背景）：タヌキ、オオカミ、カラス
-    {
+    // 7. 川辺（約3分・5200px）
+    buildFullStage({
       id: 7,
       name: '川辺',
       theme: 'river',
-      width: 2480,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1200, y: 170 },
-      goal: { x: 2368, y: 154, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 380, h: 46, kind: 'ground' },
-        { x: 430, y: 196, w: 96, h: 12, kind: 'platform' }, // 橋
-        { x: 570, y: 184, w: 120, h: 86, kind: 'brick' },   // 岩
-        { x: 740, y: 196, w: 96, h: 12, kind: 'platform' },
-        { x: 880, y: 224, w: 460, h: 46, kind: 'ground' },
-        { x: 1020, y: 168, w: 88, h: 12, kind: 'platform' },
-        { x: 1400, y: 192, w: 112, h: 12, kind: 'platform' },
-        { x: 1560, y: 208, w: 280, h: 62, kind: 'ground' },
-        { x: 1660, y: 154, w: 88, h: 12, kind: 'platform' },
-        { x: 1896, y: 188, w: 96, h: 12, kind: 'platform' },
-        { x: 2048, y: 208, w: 432, h: 62, kind: 'ground' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 4),
-        ...coinLine(446, 170, 3, 24),
-        ...coinLine(756, 170, 3, 24),
-        ...coinLine(1036, 144, 3, 24),
-        ...coinLine(1416, 166, 4),
-        ...coinLine(1676, 130, 3, 24),
-        ...coinLine(1912, 162, 3, 24),
-      ],
-      items: [
-        { kind: 'weaponA', x: 478, y: 178 },
-        { kind: 'heal', x: 1064, y: 150 },
-        { kind: 'weaponB', x: 1456, y: 174 },
-        { kind: 'invincible', x: 1704, y: 136 },
-        { kind: 'oneup', x: 1944, y: 170 },
-      ],
-      enemies: [
-        ['tanuki', 260, 224, 150, 365, 0.4],
-        ['crow',   520, 72,  380, 680, 1.1],
-        ['itachi', 1040, 224, 895, 1320, 0.7],
-        ['bat',    1280, 78,  1120, 1460, 1.9],
-        ['sika',   1660, 208, 1575, 1825, 0.3],
-        ['wolf',   2140, 208, 2060, 2290, 1.4],
-        ['crow',   2180, 72,  2020, 2340, 0.8],
-      ],
+      switchColor: '#06b6d4',
+      switchLabel: 'G',
       props: [],
-    },
+      enemies: [
+        ['tanuki', 320,  224, 180,  480,  0.4],
+        ['crow',   520,  72,  360,  680,  1.1],
+        ['itachi', 960,  224, 800,  1130, 0.7],
+        ['sika',   1940, 224, 1780, 2140, 0.4],
+        ['bat',    2120, 76,  1960, 2320, 1.3],
+        ['wolf',   2380, 224, 2220, 2560, 0.9],
+        ['snake',  2580, 224, 2400, 2670, 1.8],
+        ['itachi', 3820, 224, 3660, 3980, 0.2],
+        ['wolf',   3990, 224, 3820, 4160, 0.9],
+        ['bat',    4180, 74,  4000, 4380, 1.5],
+        ['snake',  4380, 224, 4220, 4560, 0.6],
+        ['boar',   4560, 224, 4400, 4740, 1.1],
+        ['bear',   4780, 224, 4600, 4940, 0.3],
+      ],
+      waves1: [
+        [['tanuki', 1260, 224, 1210, 1660, 0.2], ['itachi', 1580, 224, 1210, 1660, 0.8], ['bat',  1500, 74, 1220, 1660, 1.2]],
+        [['sika',   1270, 224, 1210, 1660, 0.4], ['wolf',   1580, 224, 1210, 1660, 1.1], ['crow', 1400, 72, 1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['wolf',   3010, 224, 2950, 3400, 0.2], ['snake',  3320, 224, 2950, 3400, 0.9], ['bat',  3180, 74, 2960, 3400, 1.5]],
+        [['boar',   3030, 224, 2950, 3400, 0.5], ['sika',   3310, 224, 2950, 3400, 1.2], ['crow', 3200, 72, 2960, 3400, 0.3]],
+        [['bear',   3280, 224, 2960, 3400, 0.0], ['snake',  3010, 224, 2950, 3400, 0.7], ['wolf', 3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 8. 田舎の山奥（夕暮れ〜夜・急な崖・洞窟風）：オオカミ、イノシシ、熊、カラス
-    {
+    // 8. 田舎の山奥（約3分・5200px）
+    buildFullStage({
       id: 8,
       name: '田舎の山奥',
       theme: 'mountain',
-      width: 2560,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1280, y: 122 },
-      goal: { x: 2448, y: 122, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 400, h: 46, kind: 'ground' },
-        { x: 230, y: 176, w: 80, h: 12, kind: 'platform' },
-        { x: 450, y: 192, w: 260, h: 78, kind: 'brick' },
-        { x: 760, y: 160, w: 240, h: 110, kind: 'brick' },
-        { x: 1050, y: 192, w: 120, h: 12, kind: 'platform' },
-        { x: 1210, y: 176, w: 300, h: 94, kind: 'ground' },
-        { x: 1560, y: 208, w: 320, h: 62, kind: 'brick' },
-        { x: 1640, y: 150, w: 96, h: 12, kind: 'platform' },
-        { x: 1940, y: 176, w: 220, h: 94, kind: 'brick' },
-        { x: 2210, y: 176, w: 350, h: 94, kind: 'ground' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 4),
-        ...coinLine(500, 166, 4),
-        ...coinLine(800, 134, 4),
-        ...coinLine(1066, 166, 4),
-        ...coinLine(1656, 126, 4),
-        ...coinLine(1980, 150, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 270, y: 158 },
-        { kind: 'heal', x: 880, y: 138 },
-        { kind: 'weaponB', x: 1110, y: 174 },
-        { kind: 'invincible', x: 1688, y: 132 },
-        { kind: 'oneup', x: 2050, y: 152 },
-        { kind: 'heal', x: 2260, y: 152 },
-      ],
-      enemies: [
-        ['itachi', 280, 224, 150, 385, 0.3],
-        ['sika',   580, 192, 464, 696, 1.0],
-        ['bat',    720, 74,  580, 900, 1.6],
-        ['snake',  880, 160, 774, 986, 0.7],
-        ['bear',   1390, 176, 1250, 1495, 1.2],
-        ['boar',   1720, 208, 1575, 1865, 0.4],
-        ['bat',    1900, 72,  1740, 2080, 2.1],
-        ['bear',   2310, 176, 2224, 2420, 0.9],
-      ],
+      switchColor: '#a855f7',
+      switchLabel: 'H',
       props: [],
-    },
+      enemies: [
+        ['itachi', 320,  224, 180,  480,  0.3],
+        ['bat',    520,  72,  360,  680,  1.2],
+        ['sika',   960,  224, 800,  1130, 0.8],
+        ['snake',  1940, 224, 1780, 2140, 0.4],
+        ['bat',    2120, 72,  1960, 2320, 1.4],
+        ['boar',   2380, 224, 2220, 2560, 0.9],
+        ['bear',   2580, 224, 2400, 2670, 1.7],
+        ['snake',  3820, 224, 3660, 3980, 0.2],
+        ['wolf',   3990, 224, 3820, 4160, 0.9],
+        ['bat',    4180, 72,  4000, 4380, 1.5],
+        ['boar',   4380, 224, 4220, 4560, 0.6],
+        ['bear',   4560, 224, 4400, 4740, 1.1],
+        ['wolf',   4780, 224, 4600, 4940, 0.3],
+      ],
+      waves1: [
+        [['itachi', 1260, 224, 1210, 1660, 0.2], ['sika',   1580, 224, 1210, 1660, 0.8], ['bat',  1500, 72, 1220, 1660, 1.2]],
+        [['snake',  1270, 224, 1210, 1660, 0.4], ['boar',   1580, 224, 1210, 1660, 1.1], ['bat',  1400, 72, 1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['wolf',   3010, 224, 2950, 3400, 0.2], ['boar',   3320, 224, 2950, 3400, 0.9], ['bat',  3180, 72, 2960, 3400, 1.5]],
+        [['snake',  3030, 224, 2950, 3400, 0.5], ['bear',   3310, 224, 2950, 3400, 1.2], ['bat',  3200, 72, 2960, 3400, 0.3]],
+        [['bear',   3280, 224, 2960, 3400, 0.0], ['boar',   3010, 224, 2950, 3400, 0.7], ['snake',3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 9. 最終ステージ（夜の山頂・大きな月）：イノシシ、オオカミ、熊（ボス級の強化個体含む）
-    {
+    // 9. 夜の山頂（約3分・5200px・終盤ボス級熊）
+    buildFullStage({
       id: 9,
       name: '夜の山頂',
       theme: 'summit',
-      width: 2640,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1340, y: 154 },
-      goal: { x: 2516, y: 154, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 460, h: 46, kind: 'ground' },
-        { x: 210, y: 170, w: 96, h: 12, kind: 'platform' },
-        { x: 520, y: 208, w: 340, h: 62, kind: 'brick' },
-        { x: 640, y: 152, w: 96, h: 12, kind: 'platform' },
-        { x: 920, y: 208, w: 340, h: 62, kind: 'ground' },
-        { x: 1020, y: 148, w: 96, h: 12, kind: 'platform' },
-        { x: 1310, y: 208, w: 360, h: 62, kind: 'ground' },
-        { x: 1440, y: 152, w: 96, h: 12, kind: 'platform' },
-        { x: 1730, y: 208, w: 910, h: 62, kind: 'ground' }, // ボスアリーナ（広め）
-        { x: 1960, y: 156, w: 96, h: 12, kind: 'platform' },
-        { x: 2220, y: 156, w: 96, h: 12, kind: 'platform' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 4),
-        ...coinLine(656, 128, 4),
-        ...coinLine(1036, 124, 4),
-        ...coinLine(1456, 128, 4),
-        ...coinLine(1976, 132, 4),
-        ...coinLine(2236, 132, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 258, y: 152 },
-        { kind: 'weaponB', x: 688, y: 134 },
-        { kind: 'heal', x: 1068, y: 130 },
-        { kind: 'oneup', x: 1488, y: 134 },
-        { kind: 'heal', x: 1840, y: 184 },
-        { kind: 'invincible', x: 2008, y: 138 },
-      ],
-      enemies: [
-        ['itachi', 310, 224, 170, 445, 0.3],
-        ['sika',   680, 208, 535, 845, 1.0],
-        ['snake',  1080, 208, 935, 1245, 0.5],
-        ['boar',   1520, 208, 1350, 1655, 1.4],
-        ['bat',    1840, 74,  1680, 2040, 0.8],
-        // ボス級の強化熊（HP 10・大型・赤目＆金冠）
-        ['bossBear', 2260, 208, 1900, 2460, 0.0],
-      ],
+      switchColor: '#ec4899',
+      switchLabel: 'I',
       props: [],
-    },
+      enemies: [
+        ['itachi',   320,  224, 180,  480,  0.3],
+        ['bat',      520,  72,  360,  680,  1.2],
+        ['sika',     960,  224, 800,  1130, 0.8],
+        ['snake',    1940, 224, 1780, 2140, 0.4],
+        ['bat',      2120, 72,  1960, 2320, 1.4],
+        ['boar',     2380, 224, 2220, 2560, 0.9],
+        ['wolf',     2580, 224, 2400, 2670, 1.7],
+        ['wolf',     3820, 224, 3660, 3980, 0.2],
+        ['snake',    3990, 224, 3820, 4160, 0.9],
+        ['bat',      4180, 72,  4000, 4380, 1.5],
+        ['boar',     4380, 224, 4220, 4560, 0.6],
+        ['bear',     4560, 224, 4400, 4740, 1.1],
+        ['bossBear', 4840, 224, 4540, 5020, 0.0],
+      ],
+      waves1: [
+        [['sika',   1260, 224, 1210, 1660, 0.2], ['snake',  1580, 224, 1210, 1660, 0.8], ['bat',  1500, 72, 1220, 1660, 1.2]],
+        [['wolf',   1270, 224, 1210, 1660, 0.4], ['boar',   1580, 224, 1210, 1660, 1.1], ['bat',  1400, 72, 1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['boar',   3010, 224, 2950, 3400, 0.2], ['wolf',   3320, 224, 2950, 3400, 0.9], ['bat',  3180, 72, 2960, 3400, 1.5]],
+        [['bear',   3030, 224, 2950, 3400, 0.5], ['snake',  3310, 224, 2950, 3400, 1.2], ['bat',  3200, 72, 2960, 3400, 0.3]],
+        [['bear',   3280, 224, 2960, 3400, 0.0], ['bear',   3010, 224, 2950, 3400, 0.7], ['boar', 3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
 
-    // 10. 最終決戦：星降る頂（満天の星と大満月・最強ラスボス）
-    {
+    // 10. 最終決戦：星降る頂（約3分・5200px・最強ラッシュ＋ボス級熊）
+    buildFullStage({
       id: 10,
       name: '星降る頂',
       theme: 'summit',
-      width: 2680,
-      spawn: { x: 52, y: 192 },
-      checkpoint: { x: 1360, y: 154 },
-      goal: { x: 2560, y: 154, w: 28, h: 54 },
-      solids: [
-        { x: 0, y: 224, w: 460, h: 46, kind: 'ground' },
-        { x: 210, y: 178, w: 96, h: 12, kind: 'platform' },
-        { x: 320, y: 138, w: 88, h: 12, kind: 'platform' },
-        { x: 520, y: 208, w: 340, h: 62, kind: 'brick' },
-        { x: 650, y: 164, w: 96, h: 12, kind: 'platform' },
-        { x: 920, y: 208, w: 340, h: 62, kind: 'ground' },
-        { x: 1030, y: 162, w: 96, h: 12, kind: 'platform' },
-        { x: 1320, y: 208, w: 360, h: 62, kind: 'ground' },
-        { x: 1450, y: 162, w: 96, h: 12, kind: 'platform' },
-        { x: 1740, y: 208, w: 940, h: 62, kind: 'ground' },
-        { x: 1960, y: 160, w: 96, h: 12, kind: 'platform' },
-        { x: 2220, y: 160, w: 96, h: 12, kind: 'platform' },
-      ],
-      coins: [
-        ...coinLine(140, 196, 4),
-        ...coinLine(336, 114, 3, 22),
-        ...coinLine(666, 140, 4),
-        ...coinLine(1046, 138, 4),
-        ...coinLine(1466, 138, 4),
-        ...coinLine(1976, 136, 4),
-        ...coinLine(2236, 136, 4),
-      ],
-      items: [
-        { kind: 'weaponA', x: 258, y: 160 },
-        { kind: 'weaponB', x: 364, y: 120 },
-        { kind: 'invincible', x: 698, y: 146 },
-        { kind: 'heal', x: 1078, y: 144 },
-        { kind: 'oneup', x: 1498, y: 144 },
-        { kind: 'invincible', x: 2008, y: 142 },
-        { kind: 'heal', x: 2268, y: 142 },
-      ],
-      enemies: [
-        ['itachi', 310, 224, 170, 445, 0.2],
-        ['sika',   680, 208, 535, 845, 0.9],
-        ['bat',    940, 72,  780, 1120, 1.5],
-        ['snake',  1120, 208, 950, 1245, 0.5],
-        ['bear',   1520, 208, 1350, 1655, 1.2],
-        ['snake',  1880, 208, 1755, 2040, 0.7],
-        ['bossBear', 2280, 208, 1920, 2480, 0.0],
-      ],
+      switchColor: '#f43f5e',
+      switchLabel: '★',
       props: [],
-    },
+      enemies: [
+        ['itachi',   320,  224, 180,  480,  0.2],
+        ['bat',      520,  72,  360,  680,  1.1],
+        ['wolf',     960,  224, 800,  1130, 0.7],
+        ['sika',     1940, 224, 1780, 2140, 0.4],
+        ['bat',      2120, 72,  1960, 2320, 1.4],
+        ['snake',    2380, 224, 2220, 2560, 0.9],
+        ['bear',     2580, 224, 2400, 2670, 1.7],
+        ['boar',     3820, 224, 3660, 3980, 0.2],
+        ['wolf',     3990, 224, 3820, 4160, 0.9],
+        ['bat',      4180, 72,  4000, 4380, 1.5],
+        ['snake',    4380, 224, 4220, 4560, 0.6],
+        ['bear',     4560, 224, 4400, 4740, 1.1],
+        ['bossBear', 4850, 224, 4540, 5020, 0.0],
+      ],
+      waves1: [
+        [['wolf',   1260, 224, 1210, 1660, 0.2], ['boar',   1580, 224, 1210, 1660, 0.8], ['bat',  1500, 72, 1220, 1660, 1.2]],
+        [['snake',  1270, 224, 1210, 1660, 0.4], ['bear',   1580, 224, 1210, 1660, 1.1], ['bat',  1400, 72, 1220, 1660, 1.6]],
+      ],
+      waves2: [
+        [['boar',   3010, 224, 2950, 3400, 0.2], ['bear',   3320, 224, 2950, 3400, 0.9], ['bat',  3180, 72, 2960, 3400, 1.5]],
+        [['wolf',   3030, 224, 2950, 3400, 0.5], ['bear',   3310, 224, 2950, 3400, 1.2], ['snake',3200, 224, 2960, 3400, 0.3]],
+        [['bear',   3280, 224, 2960, 3400, 0.0], ['bear',   3010, 224, 2950, 3400, 0.7], ['boar', 3340, 224, 2950, 3400, 1.4]],
+      ],
+    }),
   ];
 
   /* =====================================================================
@@ -1374,6 +1402,9 @@
     bgmSrc: '',
     bgmVolume: BGM_VOLUME,
     bgmCurrentVol: BGM_VOLUME,
+    bgmVolumePct: 50,
+    seVolumePct: 50,
+    seVolumeScale: 1.0,
     bgmWanted: false,
     seBuffers: {},
     seFallbacks: {},
@@ -1555,9 +1586,50 @@
         });
     },
 
+    loadSavedVolumes() {
+      try {
+        const b = localStorage.getItem('amane_iori_bgm_vol_v2');
+        const s = localStorage.getItem('amane_iori_se_vol_v2');
+        if (b !== null) {
+          const bv = Math.max(0, Math.min(100, Math.round(Number(b))));
+          if (!Number.isNaN(bv)) this.setBGMVolumePercent(bv, false);
+        }
+        if (s !== null) {
+          const sv = Math.max(0, Math.min(100, Math.round(Number(s))));
+          if (!Number.isNaN(sv)) this.setSEVolumePercent(sv, false);
+        }
+      } catch (_) {}
+    },
+
+    setBGMVolumePercent(pct, save = true) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      this.bgmVolumePct = clamped;
+      // 50 = 現在の標準音量(1.0倍)、0 = 無音、100 = 2.0倍（上限1.0）
+      this.bgmVolume = Math.max(0, Math.min(1, BGM_VOLUME * (clamped / 50)));
+      this.bgmCurrentVol = this.bgmVolume;
+      if (this.bgmAudio) {
+        this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
+      }
+      if (save) {
+        try { localStorage.setItem('amane_iori_bgm_vol_v2', String(clamped)); } catch (_) {}
+      }
+    },
+
+    setSEVolumePercent(pct, save = true) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      this.seVolumePct = clamped;
+      // 50 = 現在の標準音量(1.0倍)、0 = 無音、100 = 2.0倍
+      this.seVolumeScale = clamped / 50;
+      if (save) {
+        try { localStorage.setItem('amane_iori_se_vol_v2', String(clamped)); } catch (_) {}
+      }
+    },
+
     playSE(key) {
       if (!this.enabled || !SE_FILES[key]) return false;
-      const vol = Math.max(0, Math.min(1, SE_VOLUMES[key] ?? 0.6));
+      const scale = typeof this.seVolumeScale === 'number' ? this.seVolumeScale : 1.0;
+      if (scale <= 0) return true;
+      const vol = Math.max(0, (SE_VOLUMES[key] ?? 0.6) * scale);
 
       // 1) Web Audio API 再生（低遅延・同時発音・連打対応）
       const buf = this.seBuffers[key];
@@ -1585,7 +1657,7 @@
         if (!base) {
           base = new Audio(SE_FILES[key]);
           base.preload = 'auto';
-          base.volume = vol;
+          base.volume = Math.min(1, vol);
           this.seFallbacks[key] = base;
         }
         let el = base;
@@ -1594,7 +1666,7 @@
         } else {
           try { base.currentTime = 0; } catch (_) {}
         }
-        el.volume = vol;
+        el.volume = Math.min(1, vol);
         const p = el.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
         return true;
@@ -1639,6 +1711,8 @@
 
     tone(freqStart, freqEnd, duration, type = 'square', volume = 0.075, delay = 0) {
       if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const seScale = typeof this.seVolumeScale === 'number' ? this.seVolumeScale : 1.0;
+      if (seScale <= 0) return;
       const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -1648,7 +1722,7 @@
         osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
       }
       gain.gain.setValueAtTime(0.0001, now);
-      const effVol = Math.min(0.28, volume * 1.75);
+      const effVol = Math.min(0.45, volume * 2.6) * seScale;
       gain.gain.linearRampToValueAtTime(effVol, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       osc.connect(gain);
@@ -2701,6 +2775,10 @@
     btnRestart: document.getElementById('btn-restart'),
     btnPauseStages: document.getElementById('btn-pause-stages'),
     btnSound: document.getElementById('btn-sound'),
+    sliderBgm: document.getElementById('slider-bgm'),
+    valBgm: document.getElementById('val-bgm'),
+    sliderSe: document.getElementById('slider-se'),
+    valSe: document.getElementById('val-se'),
     btnClearNext: document.getElementById('btn-clear-next'),
     btnClearShop: document.getElementById('btn-clear-shop'),
     btnClearStages: document.getElementById('btn-clear-stages'),
@@ -2954,6 +3032,7 @@
 
     init() {
       Assets.loadAll();
+      AudioFX.loadSavedVolumes();
       Input.init();
       Input.onFirstInteraction = () => AudioFX.unlock();
       // iOS Safari 対策: 最初の画面タップ・キー押下でも確実にアンロック＆SE事前ロード
@@ -3129,6 +3208,28 @@
         const on = AudioFX.toggle();
         ui.btnSound.textContent = on ? '音 ON' : '音 OFF';
       });
+
+      if (ui.sliderBgm) {
+        ui.sliderBgm.addEventListener('input', () => {
+          AudioFX.unlock();
+          const v = Number(ui.sliderBgm.value);
+          AudioFX.setBGMVolumePercent(v);
+          if (ui.valBgm) ui.valBgm.textContent = String(AudioFX.bgmVolumePct);
+        });
+      }
+
+      if (ui.sliderSe) {
+        ui.sliderSe.addEventListener('input', () => {
+          AudioFX.unlock();
+          const v = Number(ui.sliderSe.value);
+          AudioFX.setSEVolumePercent(v);
+          if (ui.valSe) ui.valSe.textContent = String(AudioFX.seVolumePct);
+        });
+        ui.sliderSe.addEventListener('change', () => {
+          AudioFX.unlock();
+          AudioFX.play('cursor');
+        });
+      }
 
       ui.btnClearNext.addEventListener('click', () => {
         AudioFX.unlock();
@@ -3843,7 +3944,7 @@
           charX = 112 + p * 230;
         } else {
           charX = 165 + p * 195;
-          charY = 224;
+          charY = 250;
         }
       } else if ((stageId === 1 && phase === 'outro') || (stageId === 2 && phase === 'intro') || (stageId === 2 && phase === 'outro')) {
         // バス停 & 到着したバス
@@ -3857,13 +3958,32 @@
           charX = Math.min(268, 110 + p * 260);
           walking = charX < 266;
         } else if (phase === 'intro') {
-          // 到着したバスに乗る
-          const busStopX = Assets.has('storyBus') ? 132 : 210;
+          // 左から右向きにバス登場 → 中央で停止 → キャラ乗車(消失) → 右へ出発
+          const busStopX = Assets.has('storyBus') ? 96 : 160;
           const busY = Assets.has('storyBus') ? 124 : 140;
-          const busX = Math.max(busStopX, 490 - p * 540);
+          let busX;
+          if (p < 0.34) {
+            const t = p / 0.34;
+            const easeOut = 1 - Math.pow(1 - t, 2);
+            busX = -290 + easeOut * (busStopX + 290);
+          } else if (p < 0.64) {
+            busX = busStopX;
+          } else {
+            const t = (p - 0.64) / 0.36;
+            const easeIn = t * t;
+            busX = busStopX + easeIn * 440;
+          }
           this._drawStoryBus(sc, Math.round(busX), busY);
-          charX = 115 + p * 185;
-          if (p > 0.62) charVisible = false;
+          if (p < 0.34) {
+            charX = 248;
+            walking = false;
+          } else if (p < 0.56) {
+            const t = (p - 0.34) / 0.22;
+            charX = 248 - t * 28;
+            walking = true;
+          } else {
+            charVisible = false;
+          }
         } else {
           // バスを降りる
           const busX = Assets.has('storyBus') ? 76 : 118;
@@ -3988,10 +4108,16 @@
     _drawStoryTrain(sc, x, y) {
       if (Assets.has('storyTrain')) {
         const img = Assets.images.storyTrain;
-        const dw = 360;
+        const dw = 320;
         const dh = Math.round(dw * (img.height / img.width));
         sc.save();
         sc.imageSmoothingEnabled = true;
+        // 左端の切断面を隠すため、反転した車両を連結して2両編成で見せる
+        sc.save();
+        sc.translate(x + 4, y);
+        sc.scale(-1, 1);
+        sc.drawImage(img, 0, 0, dw, dh);
+        sc.restore();
         sc.drawImage(img, x, y, dw, dh);
         sc.restore();
         return;
@@ -4702,6 +4828,10 @@
       ui.overlayGameover.classList.toggle('hidden', newMode !== 'gameover');
       ui.btnPause.classList.toggle('hidden', newMode !== 'playing' && newMode !== 'paused');
       ui.btnSound.textContent = AudioFX.enabled ? '音 ON' : '音 OFF';
+      if (ui.sliderBgm) ui.sliderBgm.value = String(AudioFX.bgmVolumePct);
+      if (ui.valBgm) ui.valBgm.textContent = String(AudioFX.bgmVolumePct);
+      if (ui.sliderSe) ui.sliderSe.value = String(AudioFX.seVolumePct);
+      if (ui.valSe) ui.valSe.textContent = String(AudioFX.seVolumePct);
 
       if (newMode === 'charSelect') {
         this.updateCharSelectUI();
@@ -4851,6 +4981,7 @@
     spawnBlockDebris(cx, cy, kind = 'brick', count = 6) {
       if (!this.debris) this.debris = [];
       const isWood = kind === 'wood';
+      const isStone = kind === 'stone';
       for (let i = 0; i < count; i++) {
         const side = (i % 2 === 0 ? -1 : 1);
         const spread = 0.55 + Math.random() * 0.9;
@@ -4865,8 +4996,10 @@
           h: isWood ? (4 + Math.floor(Math.random() * 4)) : (5 + Math.floor(Math.random() * 3)),
           rot: Math.random() * Math.PI * 2,
           vrot: side * (6 + Math.random() * 9),
-          color: isWood ? (i % 2 === 0 ? '#a46b39' : '#7c4a21') : (i % 2 === 0 ? '#c86f3f' : '#9e4c28'),
-          hi: isWood ? '#d9a066' : '#eab084',
+          color: isStone ? (i % 2 === 0 ? '#94a3b8' : '#64748b')
+            : isWood ? (i % 2 === 0 ? '#a46b39' : '#7c4a21')
+            : (i % 2 === 0 ? '#c86f3f' : '#9e4c28'),
+          hi: isStone ? '#cbd5e1' : (isWood ? '#d9a066' : '#eab084'),
           border: isWood ? '#3b210e' : '#3b1c0e',
           life: 0.95 + Math.random() * 0.4,
           maxLife: 1.35,
@@ -5300,7 +5433,11 @@
         }
       } else {
         const speedMult = p.starTimer > 0 ? 1.18 : 1.0;
-        const targetSpeed = moveDir * (p.attackTimer > 0 && p.activeMeleeWeapon ? P.DASH_SPEED : P.MOVE_SPEED) * speedMult;
+        const isDashHeld = Input.down('action');
+        const targetSpeed = moveDir * ((isDashHeld || (p.attackTimer > 0 && p.activeMeleeWeapon)) ? P.DASH_SPEED : P.MOVE_SPEED) * speedMult;
+        if (isDashHeld && p.grounded && moveDir !== 0 && Math.random() < 0.25) {
+          this.spawnParticles(p.x + p.w / 2 - moveDir * 6, p.y + p.h - 2, '#e2e8f0', 1, 24);
+        }
         const accel = p.grounded
           ? (moveDir !== 0 ? P.GROUND_ACCEL : P.GROUND_DECEL)
           : (moveDir !== 0 ? P.AIR_ACCEL : P.AIR_DECEL);
@@ -5449,27 +5586,37 @@
       // コイン取得
       // 破壊した木箱などから飛び出たコインのバウンド散らばり物理（固定配置コインはそのまま）
       for (const c of this.stage.coins) {
-        if (c.collected || !c.scattered) continue;
-        c.vy += 520 * dt;
-        c.x += c.vx * dt;
-        c.y += c.vy * dt;
-        // ステージ端からはみ出さない
-        if (c.x < 12) { c.x = 12; c.vx = Math.abs(c.vx) * 0.6; }
-        if (c.x > this.stage.width - 12) { c.x = this.stage.width - 12; c.vx = -Math.abs(c.vx) * 0.6; }
-        // 地面・足場で弾む
-        for (const s of this.stage.solids) {
-          if (c.vy > 0 && c.x >= s.x && c.x <= s.x + s.w && c.y + 6 >= s.y && c.y - 6 <= s.y + 12) {
-            c.y = s.y - 8;
-            if ((c.bounces || 0) < 2) {
-              c.vy = -Math.max(85, Math.abs(c.vy) * 0.52);
-              c.vx *= 0.72;
-              c.bounces = (c.bounces || 0) + 1;
-            } else {
-              c.vy = 0;
-              c.vx = 0;
-              c.scattered = false; // 落ち着いたら通常のゆらゆらコインとして待機
+        if (c.collected) continue;
+        if (c.scattered) {
+          c.isDrop = true;
+          c.vy += 520 * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          // ステージ端からはみ出さない
+          if (c.x < 12) { c.x = 12; c.vx = Math.abs(c.vx) * 0.6; }
+          if (c.x > this.stage.width - 12) { c.x = this.stage.width - 12; c.vx = -Math.abs(c.vx) * 0.6; }
+          // 地面・足場で弾む
+          for (const s of this.stage.solids) {
+            if (c.vy > 0 && c.x >= s.x && c.x <= s.x + s.w && c.y + 6 >= s.y && c.y - 6 <= s.y + 12) {
+              c.y = s.y - 8;
+              if ((c.bounces || 0) < 2) {
+                c.vy = -Math.max(85, Math.abs(c.vy) * 0.52);
+                c.vx *= 0.72;
+                c.bounces = (c.bounces || 0) + 1;
+              } else {
+                c.vy = 0;
+                c.vx = 0;
+                c.scattered = false; // 落ち着いたら通常のゆらゆらコインとして待機（ドロップ寿命は継続）
+              }
+              break;
             }
-            break;
+          }
+        }
+        // ドロップコイン（固定配置以外）は10秒で消滅（残り2秒は点滅）
+        if (c.isDrop) {
+          c.dropAge = (c.dropAge || 0) + dt;
+          if (c.dropAge >= 10.0) {
+            c.collected = true;
           }
         }
       }
@@ -5662,6 +5809,7 @@
           ? arena.rightX + 20 + idx * 18
           : arena.leftX - 36 - idx * 18;
         const enemy = createAnimalEnemy(kind, spawnX, gy, minX, maxX, phase);
+        enemy.isWaveEnemy = true;
         enemy.vx = spawnRight ? -Math.abs(enemy.vx) : Math.abs(enemy.vx);
         enemy.facing = enemy.vx >= 0 ? 1 : -1;
         this.stage.enemies.push(enemy);
@@ -5798,7 +5946,7 @@
         this.score += superBreak ? 300 : 150;
         AudioFX.play('breakWall');
         this.hitstopTimer = superBreak ? 0.04 : 0.025;
-        this.spawnBlockDebris(bw.x + bw.w / 2, bw.y + bw.h / 2, 'wood', superBreak ? 14 : 10);
+        this.spawnBlockDebris(bw.x + bw.w / 2, bw.y + bw.h / 2, bw._isRock ? 'stone' : 'wood', superBreak ? 14 : 10);
         // ボーナスアイテムを出現（コインは勢いよく散らばって弾む）
         if (bw.drop === 'coin') {
           const dirs = [-1, 0, 1];
@@ -5966,6 +6114,36 @@
     /* =====================================================================
        共通ミニゲーム管理枠（ステージごとのミニゲームを安全に追加可能）
        ===================================================================== */
+    runMiniGameCountdown(onDone) {
+      if (this._mgCountTimer) { clearTimeout(this._mgCountTimer); this._mgCountTimer = null; }
+      const steps = ['3', '2', '1', 'GO!'];
+      let idx = 0;
+      const showStep = () => {
+        const label = steps[idx];
+        if (ui.countdownText) {
+          ui.countdownText.textContent = label;
+          ui.countdownText.classList.remove('pop', 'go');
+          void ui.countdownText.offsetWidth;
+          ui.countdownText.classList.add('pop');
+          if (label === 'GO!') ui.countdownText.classList.add('go');
+        }
+        if (ui.overlayCountdown) ui.overlayCountdown.classList.remove('hidden');
+        if (label === 'GO!') {
+          AudioFX.play('countGo');
+          this._mgCountTimer = setTimeout(() => {
+            this._mgCountTimer = null;
+            if (ui.overlayCountdown) ui.overlayCountdown.classList.add('hidden');
+            if (typeof onDone === 'function') onDone();
+          }, 420);
+          return;
+        }
+        AudioFX.play('countBeep');
+        idx += 1;
+        this._mgCountTimer = setTimeout(showStep, 700);
+      };
+      showStep();
+    },
+
     startMiniGame(bossId, onComplete) {
       this._miniGameCallback = typeof onComplete === 'function' ? onComplete : null;
       const miniGameRegistry = {
@@ -5981,11 +6159,11 @@
         10: () => this.startStage10Rush(onComplete),
       };
       const launcher = miniGameRegistry[bossId];
-      if (launcher) {
-        launcher();
-      } else {
-        this.enterQuizBattle();
-      }
+      const run = () => {
+        if (launcher) launcher();
+        else this.enterQuizBattle();
+      };
+      this.runMiniGameCountdown(run);
     },
 
     finishMiniGameBattle(result = { won: false }) {
@@ -6634,12 +6812,48 @@
       if (this._whackEndTimer) { clearTimeout(this._whackEndTimer); this._whackEndTimer = null; }
     },
 
+    makeRabbitSvg(frameIdx) {
+      // 各コマの正確な非透過X範囲（隣の絵柄の映り込みを完全防止）
+      const slices = [
+        [50,   300],
+        [377,  300],
+        [704,  300],
+        [1030, 300],
+        [1357, 301],
+        [1682, 296],
+        [1989, 311],
+        [2309, 331],
+      ];
+      const f = Math.max(0, Math.min(7, frameIdx));
+      const [sx, sw] = slices[f];
+      const cid = `rabClip_${f}`;
+      return `<svg viewBox="${sx} 0 ${sw} 339" preserveAspectRatio="xMidYMid meet" style="overflow:hidden" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${sx}" y="0" width="${sw}" height="339"/></clipPath></defs><image href="assets/character/rabit.png" width="2688" height="339" clip-path="url(#${cid})"/></svg>`;
+    },
+
+    makeFakeRabbitSvg(frameIdx) {
+      // 偽物ウサギ（各コマの正確な非透過X範囲・隣の絵柄の映り込み防止）
+      const slices = [
+        [50,   299], // 0: ブランク（空の穴）
+        [377,  299], // 1: 顔出し
+        [704,  300], // 2: 爆弾持ち笑い
+        [1030, 304], // 3: 両手爆弾
+        [1357, 301], // 4: 爆弾持ち
+        [1684, 299], // 5: 爆発！
+        [2011, 298], // 6: 真っ黒焦げ
+        [2338, 301], // 7: 煙を出して引っ込む
+      ];
+      const f = Math.max(0, Math.min(7, frameIdx));
+      const [sx, sw] = slices[f];
+      const cid = `fakeRabClip_${f}`;
+      return `<svg viewBox="${sx} 0 ${sw} 316" preserveAspectRatio="xMidYMid meet" style="overflow:hidden" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${sx}" y="0" width="${sw}" height="316"/></clipPath></defs><image href="assets/character/fakerabit.png" width="2688" height="316" clip-path="url(#${cid})"/></svg>`;
+    },
+
     resetWhackHoles() {
       this._whackTypes = ['none', 'none', 'none', 'none', 'none', 'none'];
       ui.whackHoles.forEach((btn) => {
         btn.classList.remove('is-rabbit', 'is-feint', 'is-hit', 'is-bad');
         const t = btn.querySelector('.whack-target');
-        if (t) t.textContent = '';
+        if (t) t.innerHTML = this.makeFakeRabbitSvg(0);
       });
     },
 
@@ -6696,7 +6910,27 @@
       if (btn) {
         btn.classList.add(isFeint ? 'is-feint' : 'is-rabbit');
         const t = btn.querySelector('.whack-target');
-        if (t) t.textContent = isFeint ? '💣' : '🐰';
+        if (t) {
+          if (isFeint) {
+            // 偽物ウサギ：顔出し（コマ1）→ 爆弾持ち出現（コマ2/3/4）
+            t.innerHTML = this.makeFakeRabbitSvg(1);
+            const popFrame = 2 + Math.floor(Math.random() * 3);
+            setTimeout(() => {
+              if (this.mode === 'whack' && this._whackTypes[idx] === 'feint' && t.parentElement === btn) {
+                t.innerHTML = this.makeFakeRabbitSvg(popFrame);
+              }
+            }, 65);
+          } else {
+            // 顔出し（コマ1）→ ぴょこっと出現（コマ2 or 3）
+            t.innerHTML = this.makeRabbitSvg(1);
+            const popFrame = Math.random() < 0.5 ? 2 : 3;
+            setTimeout(() => {
+              if (this.mode === 'whack' && this._whackTypes[idx] === 'rabbit' && t.parentElement === btn) {
+                t.innerHTML = this.makeRabbitSvg(popFrame);
+              }
+            }, 65);
+          }
+        }
       }
       // フェイントと本物の出現時間を少し短めにテンポよく
       const stayMs = isFeint ? (650 + Math.random() * 250) : (680 + Math.random() * 300);
@@ -6717,7 +6951,20 @@
       if (kind === 'rabbit') {
         this._whackHitCount += 1;
         AudioFX.play('correct');
-        if (btn) { btn.classList.remove('is-rabbit'); btn.classList.add('is-hit'); }
+        if (btn) {
+          btn.classList.remove('is-rabbit');
+          btn.classList.add('is-hit');
+          const t = btn.querySelector('.whack-target');
+          if (t) {
+            // 右2枚：叩いたあと（コマ6: びっくり→コマ7: ペチャンコ）
+            t.innerHTML = this.makeRabbitSvg(6);
+            setTimeout(() => {
+              if (this.mode === 'whack' && btn.classList.contains('is-hit') && t.parentElement === btn) {
+                t.innerHTML = this.makeRabbitSvg(7);
+              }
+            }, 110);
+          }
+        }
         if (ui.whackHits) ui.whackHits.textContent = `ヒット：${this._whackHitCount} / ${this._whackGoal}`;
         if (ui.whackStatus) {
           ui.whackStatus.textContent = 'ナイス！ ヒット！';
@@ -6730,10 +6977,23 @@
       } else {
         this._whackHitCount = Math.max(0, this._whackHitCount - 1);
         AudioFX.play('wrong');
-        if (btn) { btn.classList.remove('is-feint'); btn.classList.add('is-bad'); }
+        if (btn) {
+          btn.classList.remove('is-feint');
+          btn.classList.add('is-bad');
+          const t = btn.querySelector('.whack-target');
+          if (t) {
+            // 偽物ウサギを叩いたとき：爆発（コマ5）→ 焦げ（コマ6）
+            t.innerHTML = this.makeFakeRabbitSvg(5);
+            setTimeout(() => {
+              if (this.mode === 'whack' && btn.classList.contains('is-bad') && t.parentElement === btn) {
+                t.innerHTML = this.makeFakeRabbitSvg(6);
+              }
+            }, 110);
+          }
+        }
         if (ui.whackHits) ui.whackHits.textContent = `ヒット：${this._whackHitCount} / ${this._whackGoal}`;
         if (ui.whackStatus) {
-          ui.whackStatus.textContent = 'フェイント！ 爆弾 -1！';
+          ui.whackStatus.textContent = '偽物ウサギだ！ -1！';
           ui.whackStatus.className = 'janken-result lose';
         }
       }
@@ -6997,53 +7257,135 @@
     /* ---------------------------------------------------------------------
        ステージ1「ネズミ親分」じゃんけんミニゲーム（1回勝負・あいこ再戦）
        --------------------------------------------------------------------- */
+    clearJankenTimers() {
+      if (this._jankenTimer) { clearTimeout(this._jankenTimer); this._jankenTimer = null; }
+      if (this._jankenBeatTimer) { clearTimeout(this._jankenBeatTimer); this._jankenBeatTimer = null; }
+      if (this._jankenLateTimer) { clearTimeout(this._jankenLateTimer); this._jankenLateTimer = null; }
+    },
+
+    runJankenChant(isDraw = false) {
+      this.clearJankenTimers();
+      this._jankenLocked = false;
+      this._jankenPhase = 'ready';
+      const beats = isDraw ? ['あいこ…', 'で…', 'しょ！'] : ['じゃん…', 'けん…', 'ぽん！'];
+      if (ui.jankenHandBoxes) ui.jankenHandBoxes.forEach((b) => b.classList.remove('is-win', 'is-lose'));
+      if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = false; });
+      if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = '？';
+      if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = 'タイミングを合わせろ';
+      if (ui.jankenBossHand) ui.jankenBossHand.textContent = '？';
+      if (ui.jankenBossText) ui.jankenBossText.textContent = '準備中';
+
+      let step = 0;
+      const tick = () => {
+        if (this.mode !== 'minigame' || this._jankenLocked) return;
+        const word = beats[step];
+        if (ui.jankenResult) {
+          ui.jankenResult.textContent = word;
+          ui.jankenResult.className = step === 2 ? 'janken-result win' : 'janken-result';
+        }
+        if (step < 2) {
+          AudioFX.play('countBeep');
+          step += 1;
+          this._jankenBeatTimer = setTimeout(tick, 750);
+        } else {
+          // 「ぽん！」／「しょ！」で受付開始（1.2秒以内に出さないと遅出し負け！）
+          this._jankenPhase = 'go';
+          AudioFX.play('countGo');
+          if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = '今だ！ えらべ！';
+          this._jankenLateTimer = setTimeout(() => {
+            this._jankenLateTimer = null;
+            if (this.mode !== 'minigame' || this._jankenLocked) return;
+            this._jankenLocked = true;
+            this._jankenPhase = 'done';
+            if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = true; });
+            AudioFX.play('wrong');
+            if (ui.jankenHint) ui.jankenHint.textContent = '「チューハハ！ おせぇぞ！ 遅出しはわしの勝ちだ！」';
+            if (ui.jankenResult) {
+              ui.jankenResult.textContent = '遅出し！ 負け… ダメージ1';
+              ui.jankenResult.className = 'janken-result lose';
+            }
+            if (ui.jankenHandBoxes[0]) ui.jankenHandBoxes[0].classList.add('is-lose');
+            if (ui.jankenHandBoxes[1]) ui.jankenHandBoxes[1].classList.add('is-win');
+            this._jankenTimer = setTimeout(() => {
+              this._jankenTimer = null;
+              if (this.mode !== 'minigame') return;
+              const cb = this._miniGameCallback;
+              this._miniGameCallback = null;
+              if (cb) cb({ won: false });
+            }, 1350);
+          }, 1200);
+        }
+      };
+      tick();
+    },
+
     startJankenMiniGame() {
       this.stopCutinTyping();
-      if (this._jankenTimer) {
-        clearTimeout(this._jankenTimer);
-        this._jankenTimer = null;
-      }
+      this.clearJankenTimers();
       const mb = this.stage.miniBoss;
-      this._jankenLocked = false;
       if (ui.jankenBossImg && mb) ui.jankenBossImg.src = mb.portrait || 'assets/pic/Stage1_boss.png';
       if (ui.jankenBossName && mb) ui.jankenBossName.textContent = mb.name;
       if (ui.jankenPlayerLabel) ui.jankenPlayerLabel.textContent = CONFIG.CHARACTERS[this.selectedChar].name;
-      if (ui.jankenHint) ui.jankenHint.textContent = '「チュー！ 1回勝負だ！ グー・チョキ・パーをえらべ！」';
-      if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = '？';
-      if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = '手を選択';
-      if (ui.jankenBossHand) ui.jankenBossHand.textContent = '？';
-      if (ui.jankenBossText) ui.jankenBossText.textContent = '準備中';
-      if (ui.jankenResult) {
-        ui.jankenResult.textContent = 'じゃんけん…';
-        ui.jankenResult.className = 'janken-result';
-      }
-      if (ui.jankenHandBoxes) ui.jankenHandBoxes.forEach((b) => b.classList.remove('is-win', 'is-lose'));
-      if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = false; });
+      if (ui.jankenHint) ui.jankenHint.textContent = '「チュー！ 「ぽん！」に合わせて手を出せ！ 早出し・遅出しは負けだ！」';
       this.setMode('minigame');
+      this.runJankenChant(false);
     },
 
     playJankenHand(playerHand) {
       if (this._jankenLocked || this.mode !== 'minigame') return;
+      this.clearJankenTimers();
       this._jankenLocked = true;
       if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = true; });
+
+      // 早出し判定（「ぽん！」／「しょ！」の前に押した場合）
+      if (this._jankenPhase !== 'go') {
+        this._jankenPhase = 'done';
+        AudioFX.play('wrong');
+        if (ui.jankenHint) ui.jankenHint.textContent = '「チュー！ 気が早ぇぞ！ 早出しは反則負けだ！」';
+        if (ui.jankenResult) {
+          ui.jankenResult.textContent = '早出し！ 負け… ダメージ1';
+          ui.jankenResult.className = 'janken-result lose';
+        }
+        if (ui.jankenHandBoxes[0]) ui.jankenHandBoxes[0].classList.add('is-lose');
+        if (ui.jankenHandBoxes[1]) ui.jankenHandBoxes[1].classList.add('is-win');
+        this._jankenTimer = setTimeout(() => {
+          this._jankenTimer = null;
+          if (this.mode !== 'minigame') return;
+          const cb = this._miniGameCallback;
+          this._miniGameCallback = null;
+          if (cb) cb({ won: false });
+        }, 1350);
+        return;
+      }
+
+      this._jankenPhase = 'done';
       AudioFX.play('select');
 
+      const jankenSlices = [
+        { x: 50,  y: 0, w: 91,  h: 148 }, // グー
+        { x: 239, y: 0, w: 85,  h: 148 }, // チョキ
+        { x: 406, y: 0, w: 120, h: 148 }, // パー
+      ];
+      const makeHandHtml = (idx) => {
+        const s = jankenSlices[idx];
+        return `<svg viewBox="${s.x} ${s.y} ${s.w} ${s.h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="assets/item/janken.png" width="563" height="148"/></svg>`;
+      };
       const hands = [
-        { icon: '✊', label: 'グー' },
-        { icon: '✌️', label: 'チョキ' },
-        { icon: '🖐️', label: 'パー' },
+        { icon: makeHandHtml(0), label: 'グー' },
+        { icon: makeHandHtml(1), label: 'チョキ' },
+        { icon: makeHandHtml(2), label: 'パー' },
       ];
       const bossHand = Math.floor(Math.random() * 3);
       const outcome = (playerHand - bossHand + 3) % 3; // 0:あいこ, 1:負け, 2:勝ち
 
-      if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = hands[playerHand].icon;
+      if (ui.jankenPlayerHand) ui.jankenPlayerHand.innerHTML = hands[playerHand].icon;
       if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = hands[playerHand].label;
-      if (ui.jankenBossHand) ui.jankenBossHand.textContent = hands[bossHand].icon;
+      if (ui.jankenBossHand) ui.jankenBossHand.innerHTML = hands[bossHand].icon;
       if (ui.jankenBossText) ui.jankenBossText.textContent = hands[bossHand].label;
 
       if (outcome === 0) {
         AudioFX.play('jump');
-        if (ui.jankenHint) ui.jankenHint.textContent = '「チューッ！ あいこか！ もういっかいだ！」';
+        if (ui.jankenHint) ui.jankenHint.textContent = '「チューッ！ あいこか！ 次は「しょ！」で出せ！」';
         if (ui.jankenResult) {
           ui.jankenResult.textContent = 'あいこ！ もういっかい！';
           ui.jankenResult.className = 'janken-result draw';
@@ -7051,16 +7393,7 @@
         this._jankenTimer = setTimeout(() => {
           this._jankenTimer = null;
           if (this.mode !== 'minigame') return;
-          this._jankenLocked = false;
-          if (ui.jankenButtons) ui.jankenButtons.forEach((btn) => { btn.disabled = false; });
-          if (ui.jankenPlayerHand) ui.jankenPlayerHand.textContent = '？';
-          if (ui.jankenPlayerText) ui.jankenPlayerText.textContent = '手を選択';
-          if (ui.jankenBossHand) ui.jankenBossHand.textContent = '？';
-          if (ui.jankenBossText) ui.jankenBossText.textContent = '準備中';
-          if (ui.jankenResult) {
-            ui.jankenResult.textContent = 'あいこで…';
-            ui.jankenResult.className = 'janken-result';
-          }
+          this.runJankenChant(true);
         }, 900);
         return;
       }
@@ -7489,13 +7822,13 @@
           this.spawnParticles(ox, oy, '#60a5fa', 10, 95);
           this.projectiles.push({
             kind: 'beam',
-            x: p.x + p.w / 2 + p.facing * 8,
-            y: oy,
+            x: p.x + p.w / 2 + p.facing * 26,
+            y: p.y + p.h - 26,
             dir: p.facing,
             vx: 0,
             vy: 0,
-            w: 220,
-            h: 14,
+            w: 230,
+            h: 20,
             damage: 3 + this.getTransformDamageBonus(),
             life: 0.34,
             maxLife: 0.34,
@@ -7621,8 +7954,8 @@
         pr.age += dt;
         pr.life -= dt;
         if (pr.kind === 'beam') {
-          pr.x = p.x + p.w / 2 + pr.dir * 8;
-          pr.y = p.y + p.h * 0.48;
+          pr.x = p.x + p.w / 2 + pr.dir * 26;
+          pr.y = p.y + p.h - 26;
         } else if (pr.kind === 'boomerang') {
           if (!pr.returning) {
             pr.vx -= pr.dir * 380 * dt;
@@ -7647,13 +7980,16 @@
         }
 
         const isBeam = pr.kind === 'beam';
-        const hitX = isBeam ? (pr.dir === 1 ? pr.x : pr.x - pr.w) : pr.x - pr.w / 2;
-        const hitY = pr.y - pr.h / 2;
+        // 光線の見た目はそのまま、足元のネズミ等にも確実に当たるよう当たり判定を下に拡張
+        const hitX = isBeam ? (pr.dir === 1 ? p.x + p.w / 2 : pr.x - pr.w) : pr.x - pr.w / 2;
+        const hitW = isBeam ? pr.w + 26 : pr.w;
+        const hitY = isBeam ? Math.min(pr.y - pr.h / 2, p.y) : pr.y - pr.h / 2;
+        const hitH = isBeam ? Math.max(pr.h, (p.y + p.h + 4) - hitY) : pr.h;
         let dead = pr.life <= 0 || (!isBeam && (pr.x < this.camera.x - 40 || pr.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 60));
         if (!dead && (pr.kind === 'slingshot' || pr.kind === 'marble')) {
           for (const s of this.stage.solids) {
             if (s.kind === 'platform') continue;
-            if (this.aabb(hitX, hitY, pr.w, pr.h, s.x, s.y, s.w, s.h)) {
+            if (this.aabb(hitX, hitY, hitW, hitH, s.x, s.y, s.w, s.h)) {
               if (pr.kind === 'slingshot' && pr.bouncesLeft > 0) {
                 pr.bouncesLeft -= 1;
                 const prevBottom = (typeof pr.prevY === 'number' ? pr.prevY : pr.y) + pr.h / 2;
@@ -7679,7 +8015,7 @@
         if (!dead) {
           for (const bw of this.stage.breakables) {
             if (bw.broken) continue;
-            if (this.aabb(hitX, hitY, pr.w, pr.h, bw.x, bw.y, bw.w, bw.h)) {
+            if (this.aabb(hitX, hitY, hitW, hitH, bw.x, bw.y, bw.w, bw.h)) {
               this.damageBreakable(bw, pr.damage, this.player.isTransformed);
               if (pr.kind !== 'boomerang' && !isBeam) { dead = true; break; }
             }
@@ -7701,7 +8037,7 @@
         if (!dead) {
           for (const e of this.stage.enemies) {
             if (!e.alive) continue;
-            if (!this.aabb(hitX, hitY, pr.w, pr.h, e.x, e.y, e.w, e.h)) continue;
+            if (!this.aabb(hitX, hitY, hitW, hitH, e.x, e.y, e.w, e.h)) continue;
             if (pr.hitEnemies && !isBeam && pr.kind !== 'boomerang') {
               if (pr.hitEnemies.has(e)) continue;
               pr.hitEnemies.add(e);
@@ -7771,10 +8107,63 @@
         const absDist = Math.abs(distX);
 
         if (e.kind === 'mouse') {
-          e.x += e.vx * dt;
-          if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 72; }
-          if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -72; }
-          e.facing = e.vx >= 0 ? 1 : -1;
+          if (e.baseY === undefined) e.baseY = e.y;
+          if (e.homeX === undefined) e.homeX = e.x;
+          if (e.aiState === 'respawn') {
+            e.respawnTimer -= dt;
+            if (e.respawnTimer <= 0) {
+              e.hidden = false;
+              e.aiState = 'patrol';
+              e.x = e.homeX;
+              e.y = e.baseY;
+              e.hopVy = 0;
+              e.vx = (Math.random() < 0.5 ? 1 : -1) * 72;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#e2e8f0', 6, 45);
+            }
+            continue;
+          }
+          if (e.aiState === 'flee') {
+            e.vx = (e.fleeDir || 1) * 145;
+            e.x += e.vx * dt;
+            e.facing = e.vx >= 0 ? 1 : -1;
+            if (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45) {
+              // 画面外に逃走：咥えたコインを消失させ、少し後に再登場
+              e.hasCoin = false;
+              e.hidden = true;
+              e.aiState = 'respawn';
+              e.respawnTimer = 2.6;
+            }
+          } else {
+            e.x += e.vx * dt;
+            if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 72; }
+            if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -72; }
+            e.facing = e.vx >= 0 ? 1 : -1;
+            // たまにコインを1枚咥えて逃走（ウェーブ戦の敵は詰み防止のため逃走しない）
+            if (!e.isWaveEnemy && !e.hasCoin && e.y >= e.baseY - 1 && Math.random() < 0.03) {
+              for (const c of this.stage.coins) {
+                if (c.collected) continue;
+                if (Math.hypot(c.x - ecx, c.y - ecy) < 22) {
+                  c.collected = true;
+                  e.hasCoin = true;
+                  e.aiState = 'flee';
+                  e.fleeDir = (ecx < pcx ? -1 : 1);
+                  this.spawnPopup(ecx, e.y - 8, 'コイン!', '#fde047');
+                  break;
+                }
+              }
+            }
+          }
+          // たまに小ジャンプ
+          e.hopTimer = (e.hopTimer ?? (1.6 + Math.random() * 2.2)) - dt;
+          if (e.hopTimer <= 0 && e.y >= e.baseY - 0.5) {
+            e.hopVy = -148;
+            e.hopTimer = 2.0 + Math.random() * 2.5;
+          }
+          if (e.hopVy || e.y < e.baseY) {
+            e.hopVy = (e.hopVy || 0) + 520 * dt;
+            e.y += e.hopVy * dt;
+            if (e.y >= e.baseY) { e.y = e.baseY; e.hopVy = 0; }
+          }
         } else if (e.kind === 'dog') {
           if (absDist < 120 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
             e.aiState = 'dash';
@@ -7794,8 +8183,24 @@
             if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 34; }
             if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -34; }
             e.facing = e.vx >= 0 ? 1 : -1;
-            if (e.aiTimer <= 0) { e.aiState = 'curl'; e.aiTimer = 1.9; e.guardHits = 0; }
+            if (e.aiTimer <= 0 && (!e.isWaveEnemy || (e.x >= e.minX && e.x + e.w <= e.maxX))) {
+              if (Math.random() < 0.55) {
+                // 煙とともに岩・段ボール・切株に化ける
+                e.aiState = 'disguise';
+                const kinds = ['rock', 'box', 'stump'];
+                e.disguiseKind = kinds[Math.floor(Math.random() * kinds.length)];
+                e.aiTimer = 4.6;
+                this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#f1f5f9', 14, 68);
+                this.spawnPopup(e.x + e.w / 2, e.y - 8, 'ドロン!', '#e2e8f0');
+              } else {
+                e.aiState = 'curl'; e.aiTimer = 1.9; e.guardHits = 0;
+              }
+            }
           } else if (e.aiTimer <= 0) {
+            if (e.aiState === 'disguise') {
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#f1f5f9', 10, 56);
+              e.disguiseKind = null;
+            }
             e.aiState = 'patrol'; e.aiTimer = 2.6; e.guardHits = 0;
           }
         } else if (e.kind === 'wolf') {
@@ -7822,10 +8227,11 @@
               e.aiState = 'windup'; e.facing = distX >= 0 ? 1 : -1; e.aiTimer = 0.6;
             }
           } else if (e.aiState === 'windup') {
-            if (Math.random() < 0.35) this.spawnParticles(e.x + (e.facing === 1 ? 0 : e.w), e.y + e.h - 2, '#d8c3a5', 1, 28);
-            if (e.aiTimer <= 0) { e.aiState = 'charge'; e.vx = e.facing * 155; e.aiTimer = 0.9; }
+            if (Math.random() < 0.45) this.spawnParticles(e.x + (e.facing === 1 ? 0 : e.w), e.y + e.h - 2, '#d8c3a5', 1, 32);
+            if (e.aiTimer <= 0) { e.aiState = 'charge'; e.vx = e.facing * 290; e.aiTimer = 0.85; }
           } else {
             e.x += e.vx * dt;
+            if (Math.random() < 0.5) this.spawnParticles(e.x + (e.facing === 1 ? 0 : e.w), e.y + e.h - 2, '#e2e8f0', 1, 30);
             if (e.x <= e.minX || e.x + e.w >= e.maxX || e.aiTimer <= 0) {
               e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x));
               e.aiState = 'patrol'; e.vx = -e.facing * 30; e.aiTimer = 1.6;
@@ -7887,14 +8293,25 @@
             e.y = e.homeY + Math.sin(e.phase * 0.9) * 5;
             e.facing = e.vx >= 0 ? 1 : -1;
             e.aiTimer -= dt;
+            // たまに地面のコインを集めに行く
+            if (!e.targetCoin && Math.random() < 0.015) {
+              for (const c of this.stage.coins) {
+                if (c.collected) continue;
+                if (Math.abs(c.x - ecx) < 150 && c.y > e.homeY + 20) {
+                  e.aiState = 'fetchCoin';
+                  e.targetCoin = c;
+                  break;
+                }
+              }
+            }
             // 真下にいるときはフン/羽弾を落とす！
-            if (e.dropCd <= 0 && absDist < 42 && pcy > ecy + 24) {
+            if (e.aiState === 'patrol' && e.dropCd <= 0 && absDist < 42 && pcy > ecy + 24) {
               e.dropCd = 2.0;
               this.enemyProjectiles.push({
                 x: ecx, y: e.y + e.h, vx: (distX >= 0 ? 1 : -1) * 18, vy: 55, gravity: 340, r: 3, life: 2.0, color: '#e2e8f0', kind: 'poop',
               });
             }
-            if (absDist < 120 && e.aiTimer <= 0 && pcy > ecy + 20) {
+            if (e.aiState === 'patrol' && absDist < 120 && e.aiTimer <= 0 && pcy > ecy + 20) {
               e.aiState = 'dive';
               const dx = pcx - ecx;
               const dy = pcy - ecy;
@@ -7902,6 +8319,28 @@
               e.vx = (dx / len) * 145;
               e.vy = (dy / len) * 145;
               e.facing = e.vx >= 0 ? 1 : -1;
+            }
+          } else if (e.aiState === 'fetchCoin') {
+            const c = e.targetCoin;
+            if (!c || c.collected) {
+              e.targetCoin = null;
+              e.aiState = 'return';
+            } else {
+              const dx = c.x - ecx;
+              const dy = c.y - ecy;
+              const len = Math.max(1, Math.hypot(dx, dy));
+              e.vx = (dx / len) * 135;
+              e.vy = (dy / len) * 135;
+              e.x += e.vx * dt;
+              e.y += e.vy * dt;
+              e.facing = e.vx >= 0 ? 1 : -1;
+              if (len < 16) {
+                c.collected = true;
+                e.crowCoins = (e.crowCoins || 0) + 1;
+                e.targetCoin = null;
+                e.aiState = 'return';
+                this.spawnParticles(c.x, c.y, '#fde047', 6, 55);
+              }
             }
           } else if (e.aiState === 'dive') {
             e.x += e.vx * dt;
@@ -7991,6 +8430,19 @@
           }
         }
 
+        if (e.isWaveEnemy && this.activeArena) {
+          // ウェーブ戦の敵が画面外に詰まるのを完全防止（常にアリーナ内へ誘導）
+          if (e.x < this.activeArena.leftX + 4) {
+            e.vx = Math.abs(e.vx) || 64;
+            e.x += e.vx * dt;
+            e.facing = 1;
+          } else if (e.x + e.w > this.activeArena.rightX - 4) {
+            e.vx = -(Math.abs(e.vx) || 64);
+            e.x += e.vx * dt;
+            e.facing = -1;
+          }
+        }
+
         if (meleeBox && !p.meleeHitSet.has(e) && this.aabb(meleeBox.x, meleeBox.y, meleeBox.w, meleeBox.h, e.x, e.y, e.w, e.h)) {
           p.meleeHitSet.add(e);
           const dmg = p.isTransformed ? (5 + this.getTransformDamageBonus()) : this.getWeaponDamage(this.getCurrentWeapon());
@@ -8039,7 +8491,14 @@
     },
 
     hitEnemy(enemy, damage, method) {
-      if (!enemy.alive) return;
+      if (!enemy.alive || enemy.hidden) return;
+      if (enemy.kind === 'tanuki' && enemy.aiState === 'disguise') {
+        enemy.aiState = 'patrol';
+        enemy.disguiseKind = null;
+        enemy.aiTimer = 3.0;
+        this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#f1f5f9', 14, 70);
+        this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 8, '正体バレた!', '#fde047');
+      }
       if (enemy.kind === 'tanuki' && enemy.aiState === 'curl' && method !== 'star') {
         const pushDir = this.player.x < enemy.x ? 1 : -1;
         enemy.guardHits = (enemy.guardHits || 0) + 1;
@@ -8142,7 +8601,8 @@
       const comboBonus = Math.max(0, this.comboCount - 1);
       const minDrop = comboBonus >= 1 ? Math.min(5, 1 + Math.floor(comboBonus / 2)) : 0;
       const maxDrop = Math.min(12, 5 + comboBonus);
-      const dropCount = minDrop + Math.floor(Math.random() * (maxDrop - minDrop + 1));
+      const dropCount = minDrop + Math.floor(Math.random() * (maxDrop - minDrop + 1)) + (enemy.crowCoins || 0);
+      enemy.crowCoins = 0;
       for (let i = 0; i < dropCount; i++) {
         const spread = dropCount === 1 ? 0 : ((i / (dropCount - 1)) * 2 - 1);
         this.stage.coins.push({
@@ -8577,7 +9037,7 @@
             const themeRowMap = {
               meadow: 0, park: 0, garden: 0,
               town: 1, ruins: 1, shrine: 1,
-              bus: 2, train: 2, bridge: 2, city: 2,
+              bus: 2, bus_station: 2, train: 2, bridge: 2, city: 2,
               forest: 3, woods: 3,
               alley: 4, mountain: 4,
               summit: 5, factory: 5, lab: 5,
@@ -8930,6 +9390,7 @@
 
         if (useBlock2 && Assets.has('itemBlock2')) {
           const bRow = ((bi + this.stage.id) % 2 === 0) ? 0 : 1; // 0: 岩, 1: 切り株
+          bw._isRock = (bRow === 0);
           const bCol = damaged ? (bRow === 0 ? 3 : 2) : (bRow === 0 ? (bi % 2) : ((bi % 3 === 0) ? 1 : 0));
           const cx = ITEM_SPRITES.block2.cols[bCol];
           const ry = ITEM_SPRITES.block2.rows[bRow];
@@ -8938,9 +9399,10 @@
           ctx.save();
           if (flash) ctx.filter = 'brightness(2.2)';
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(Assets.images.itemBlock2, cx.x, ry.y, cx.w, ry.h, bw.x + bw.w / 2 - drawW / 2, bw.y + bw.h - drawH, drawW, drawH);
+          ctx.drawImage(Assets.images.itemBlock2, cx.x, ry.y, cx.w, ry.h, bw.x + bw.w / 2 - drawW / 2, bw.y + bw.h - drawH + 7, drawW, drawH);
           ctx.restore();
         } else if (Assets.has('itemBlock1')) {
+          bw._isRock = false;
           const bRow = ((bi + this.stage.id) % 2 === 0) ? 1 : 0; // 1: 木箱, 0: ダンボール
           const bCol = damaged ? 2 : (bi % 2 === 0 ? 0 : 3);
           const cx = ITEM_SPRITES.block1.cols[bCol];
@@ -9245,6 +9707,37 @@
     renderGoal() {
       if (this.hasAliveStageBoss()) return;
       const g = this.stage.goal;
+      if (Assets.has('goalPortal')) {
+        const img = Assets.images.goalPortal;
+        const cfg = CONFIG.ASSETS.goalPortal;
+        const cols = cfg.cols || 5;
+        const rows = cfg.rows || 2;
+        const total = cols * rows;
+        const idx = Math.floor(this.time * 8) % total;
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const fw = img.naturalWidth / cols;
+        const fh = img.naturalHeight / rows;
+        const drawH = 74;
+        const drawW = Math.round(drawH * (fw / fh));
+        const cx = Math.round(g.x + g.w / 2);
+        const bottomY = Math.round(g.y + g.h);
+        // 足元の影＆控えめな発光オーラ
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(cx, bottomY - 1, drawW * 0.40, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const glow = ctx.createRadialGradient(cx, bottomY - drawH * 0.5, 4, cx, bottomY - drawH * 0.5, drawH * 0.52);
+        glow.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(cx - drawH * 0.55, bottomY - drawH * 1.05, drawH * 1.1, drawH * 1.1);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, col * fw, row * fh, fw, fh, Math.round(cx - drawW / 2), Math.round(bottomY - drawH + 4), drawW, drawH);
+        ctx.restore();
+        return;
+      }
       const pulse = Math.sin(this.time * 4) * 3;
       const cx = g.x + 14;
       const cy = g.y + 10 + pulse;
@@ -9315,6 +9808,8 @@
     renderCoins() {
       for (const c of this.stage.coins) {
         if (c.collected) continue;
+        // ドロップコインは消滅前の2秒間（8〜10秒）点滅
+        if (c.isDrop && (c.dropAge || 0) >= 8.0 && Math.floor(this.time * 14) % 2 === 0) continue;
         const bob = Math.round(Math.sin(this.time * 4.5 + c.phase) * 2.5);
         const x = Math.round(c.x);
         const y = Math.round(c.y + bob);
@@ -9504,18 +9999,18 @@
         } else if (pr.kind === 'beam') {
           const alpha = Math.max(0.1, pr.life / (pr.maxLife || 0.34));
           const bx = pr.dir === 1 ? x : x - pr.w;
-          const halfH = Math.max(2, (pr.h * 0.5) * (0.65 + 0.35 * Math.sin(this.time * 40)));
+          const halfH = Math.max(4, (pr.h * 0.5) * (0.72 + 0.28 * Math.sin(this.time * 40)));
           ctx.save();
           ctx.globalAlpha = alpha;
-          // 外側グロー
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
-          ctx.fillRect(bx, y - halfH - 5, pr.w, (halfH + 5) * 2);
+          // 外側グロー（太め）
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.40)';
+          ctx.fillRect(bx, y - halfH - 7, pr.w, (halfH + 7) * 2);
           // メインビーム
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(bx, y - halfH, pr.w, halfH * 2);
           // コア（白〜水色）
           ctx.fillStyle = '#f0f9ff';
-          ctx.fillRect(bx, y - Math.max(1.5, halfH * 0.45), pr.w, Math.max(3, halfH * 0.9));
+          ctx.fillRect(bx, y - Math.max(2.5, halfH * 0.48), pr.w, Math.max(5, halfH * 0.96));
           // 発射口のスターバースト
           ctx.fillStyle = '#ffe066';
           ctx.beginPath();
@@ -9533,10 +10028,48 @@
     renderEnemies() {
       for (const e of this.stage.enemies) {
         if (!e.alive && e.deadTimer <= 0) continue;
+        if (e.hidden) continue;
         const x = Math.round(e.x);
         const y = Math.round(e.y);
         const cx = x + e.w / 2;
-
+        const bottomY = y + e.h;
+        // タヌキ変身中：岩・段ボール・切株として描画
+        if (e.alive && e.kind === 'tanuki' && e.aiState === 'disguise') {
+          const dk = e.disguiseKind || 'rock';
+          ctx.save();
+          if (e.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0) ctx.filter = 'brightness(2)';
+          ctx.imageSmoothingEnabled = false;
+          if (dk === 'box' && Assets.has('itemBlock1')) {
+            const col = ITEM_SPRITES.block1.cols[0];
+            const row = ITEM_SPRITES.block1.rows[0];
+            ctx.drawImage(Assets.images.itemBlock1, col.x, row.y, col.w, row.h, cx - 14, bottomY - 26, 28, 28);
+          } else if (Assets.has('itemBlock2')) {
+            const rowIdx = dk === 'stump' ? 1 : 0;
+            const col = ITEM_SPRITES.block2.cols[0];
+            const row = ITEM_SPRITES.block2.rows[rowIdx];
+            ctx.drawImage(Assets.images.itemBlock2, col.x, row.y, col.w, row.h, cx - 15, bottomY - 24, 30, 26);
+          } else {
+            ctx.fillStyle = dk === 'box' ? '#b08968' : '#64748b';
+            ctx.fillRect(cx - 10, bottomY - 20, 20, 20);
+          }
+          ctx.restore();
+          continue;
+        }
+        // ねずみがコインを咥えている／カラスがコインを集めている表示
+        if (e.alive && e.kind === 'mouse' && e.hasCoin) {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(cx + e.facing * 10, bottomY - 8, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(cx + e.facing * 10 - 1, bottomY - 10, 1.5, 2);
+        } else if (e.alive && e.kind === 'crow' && (e.crowCoins || 0) > 0) {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(cx + e.facing * 10, y + 4, 3.5, 0, Math.PI * 2); ctx.fill();
+          if (e.crowCoins >= 2) {
+            ctx.font = 'bold 7px monospace';
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(`x${e.crowCoins}`, cx + 10, y + 2);
+          }
+        }
         const isAir = e.kind === 'pigeon' || e.kind === 'crow' || e.kind === 'bat';
         if (!isAir && e.alive) {
           ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -9864,6 +10397,26 @@
 
         if (hasTransformSheet) {
           const wDef = this.getCurrentWeapon();
+          const heloAtkKey = p.charId === 'boy' ? 'boyHeloAttack' : 'girlHeloAttack';
+          if (p.attackTimer > 0 && Assets.has(heloAtkKey)) {
+            const img = Assets.images[heloAtkKey];
+            const cfg = CONFIG.ASSETS[heloAtkKey];
+            const cols = cfg.cols || 6;
+            const atkDur = Math.max(0.36, wDef ? wDef.duration : 0.36);
+            const prog = Math.max(0, Math.min(0.999, 1 - p.attackTimer / atkDur));
+            const frame = Math.min(cols - 1, Math.floor(prog * cols));
+            const fw = img.naturalWidth / cols;
+            const fh = img.naturalHeight;
+            const drawH = cfg.drawHeight || (p.charId === 'boy' ? 48 : 54);
+            const drawW = drawH * (fw / fh);
+            ctx.save();
+            ctx.translate(cx, bottomY);
+            if (p.facing < 0) ctx.scale(-1, 1);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, frame * fw, 0, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+            ctx.restore();
+            return;
+          }
           drawCharacterSprite(ctx, p.charId, {
             x: cx, y: bottomY, facing: p.facing, grounded: p.grounded,
             vx: p.vx, vy: p.vy, animTime: p.animTime,
@@ -9912,6 +10465,33 @@
         p.starTimer <= 0 &&
         p.invincibleTimer > CONFIG.PHYSICS.HURT_INVINCIBLE_TIME - 0.55
       );
+      const pachinkoKey = p.charId === 'boy' ? 'boyPachinko' : 'girlPachinko';
+      const harisenKey = p.charId === 'boy' ? 'boyHarisen' : 'girlHarisen';
+      const specialAtkKey = p.attackTimer > 0 && wDef
+        ? (wDef.id === 'slingshot' && Assets.has(pachinkoKey) ? pachinkoKey
+          : wDef.id === 'harisen' && Assets.has(harisenKey) ? harisenKey
+          : null)
+        : null;
+      if (specialAtkKey) {
+        const img = Assets.images[specialAtkKey];
+        const cfg = CONFIG.ASSETS[specialAtkKey];
+        const cols = cfg.cols || 6;
+        const prog = Math.max(0, Math.min(0.999, 1 - p.attackTimer / wDef.duration));
+        const frame = Math.min(cols - 1, Math.floor(prog * cols));
+        const fw = img.naturalWidth / cols;
+        const fh = img.naturalHeight;
+        const drawH = cfg.drawHeight || (p.charId === 'boy' ? 46 : 50);
+        const drawW = drawH * (fw / fh);
+        ctx.save();
+        ctx.translate(cx, bottomY);
+        if (p.facing < 0) ctx.scale(-1, 1);
+        ctx.imageSmoothingEnabled = false;
+        if (isDamageRedBlink) ctx.filter = 'sepia(1) hue-rotate(-50deg) saturate(4)';
+        ctx.drawImage(img, frame * fw, 0, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+        ctx.restore();
+        return;
+      }
+
       drawCharacterSprite(ctx, p.charId, {
         x: cx, y: bottomY, facing: p.facing, grounded: p.grounded,
         vx: p.vx, vy: p.vy, animTime: p.animTime,
@@ -9984,35 +10564,7 @@
           ctx.fillStyle = 'rgba(255,255,255,0.65)';
           ctx.fillRect(9, -2.2, 17, 1.5);
         } else if (p.activeMeleeWeapon === 'harisen') {
-          if (showTrail) {
-            ctx.strokeStyle = `rgba(255, 214, 102, ${(trailAlpha * 0.8).toFixed(2)})`;
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(0, 0, 26, -1.35, framePose.ang); ctx.stroke();
-          }
-          ctx.rotate(framePose.ang);
-          // 外枠
-          ctx.fillStyle = '#3b2416';
-          ctx.beginPath();
-          ctx.moveTo(0, -2.5); ctx.lineTo(28, -8); ctx.lineTo(29, 8); ctx.lineTo(0, 2.5);
-          ctx.closePath(); ctx.fill();
-          // 白い紙本体
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath();
-          ctx.moveTo(1, -1.8); ctx.lineTo(27, -6.8); ctx.lineTo(28, 6.8); ctx.lineTo(1, 1.8);
-          ctx.closePath(); ctx.fill();
-          // 蛇腹の折り目
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(2, -1); ctx.lineTo(27, -3.5);
-          ctx.moveTo(2, 0); ctx.lineTo(27, 0);
-          ctx.moveTo(2, 1); ctx.lineTo(27, 3.5);
-          ctx.stroke();
-          // 赤い先端帯＆持ち手
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(23, -6.5, 4, 13);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(0, -2.5, 7, 5);
+          // ハリセン専用モーション画像（iori_harisen.png / amane_harisen.png）に含まれるため別描画は行わない
         } else {
           // リボン（フレームに合わせた弧と振り）
           const arcStart = -Math.PI * 0.78;
