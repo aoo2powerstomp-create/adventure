@@ -415,11 +415,11 @@ body {
   gap: 8px;
 }
 
-/* PC以外の端末（タッチ端末・スマホ・タブレット）ではDボタン・ポーズボタンを非表示 */
+/* PC以外の端末（タッチ端末・スマホ・タブレット）ではDボタンのみ非表示、ポーズボタンは表示 */
 @media (pointer: coarse), (hover: none) {
-  .top-right-controls,
   #btn-debug,
-  #btn-pause {
+  #btn-restart,
+  #btn-pause-stages {
     display: none !important;
   }
 }

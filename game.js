@@ -2775,6 +2775,7 @@
     btnRestart: document.getElementById('btn-restart'),
     btnPauseStages: document.getElementById('btn-pause-stages'),
     btnSound: document.getElementById('btn-sound'),
+    btnPauseTitle: document.getElementById('btn-pause-title'),
     sliderBgm: document.getElementById('slider-bgm'),
     valBgm: document.getElementById('val-bgm'),
     sliderSe: document.getElementById('slider-se'),
@@ -3208,6 +3209,17 @@
         const on = AudioFX.toggle();
         ui.btnSound.textContent = on ? '音 ON' : '音 OFF';
       });
+
+      if (ui.btnPauseTitle) {
+        ui.btnPauseTitle.addEventListener('click', () => {
+          AudioFX.unlock();
+          AudioFX.play('select');
+          AudioFX.stopSpeech();
+          AudioFX.updateInvincibleBGM(0, false);
+          AudioFX.stopBGM();
+          this.setMode('title');
+        });
+      }
 
       if (ui.sliderBgm) {
         ui.sliderBgm.addEventListener('input', () => {
@@ -3999,11 +4011,31 @@
         }
         const trainY = Assets.has('storyTrain') ? 106 : 124;
         if (phase === 'intro') {
-          const trainStopX = Assets.has('storyTrain') ? 78 : 150;
-          const trainX = Math.max(trainStopX, 500 - p * 600);
+          // 中央にキャラ待機 → 左から電車到着 → 中央で停止 → キャラ乗車(消失) → 右へ出発
+          const trainStopX = Assets.has('storyTrain') ? 80 : 120;
+          let trainX;
+          if (p < 0.34) {
+            const t = p / 0.34;
+            const easeOut = 1 - Math.pow(1 - t, 2);
+            trainX = -340 + easeOut * (trainStopX + 340);
+          } else if (p < 0.64) {
+            trainX = trainStopX;
+          } else {
+            const t = (p - 0.64) / 0.36;
+            const easeIn = t * t;
+            trainX = trainStopX + easeIn * 760;
+          }
           this._drawStoryTrain(sc, Math.round(trainX), trainY);
-          charX = 105 + p * 200;
-          if (p > 0.66) charVisible = false;
+          if (p < 0.34) {
+            charX = 248;
+            walking = false;
+          } else if (p < 0.56) {
+            const t = (p - 0.34) / 0.22;
+            charX = 248 - t * 24;
+            walking = true;
+          } else {
+            charVisible = false;
+          }
         } else {
           this._drawStoryTrain(sc, Assets.has('storyTrain') ? 26 : 56, trainY);
           charX = 175 + Math.max(0, p - 0.2) * 220;
@@ -6089,6 +6121,7 @@
     },
 
     advanceCutinDialogue() {
+      if (this._mgCountTimer) return;
       if (this._cutinTyping) {
         // 文字送り中にタップ/Enterされたら即座に全文表示
         this.stopCutinTyping();
@@ -6145,6 +6178,7 @@
     },
 
     startMiniGame(bossId, onComplete) {
+      if (this._mgCountTimer) return;
       this._miniGameCallback = typeof onComplete === 'function' ? onComplete : null;
       const miniGameRegistry = {
         1: () => this.startJankenMiniGame(),
