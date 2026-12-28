@@ -2,6 +2,46 @@
   'use strict';
 
   /* =====================================================================
+     SE（効果音）ファイルパス ＆ 個別ボリューム設定
+     =====================================================================
+     音量バランスを調整したい場合は SE_VOLUMES の値（0.0 〜 1.0）を変更してください。
+     ※ ファイルの読み込みやデコードに失敗してもゲームは停止しません。
+  */
+  const SE_FILES = {
+    harisen:     'assets/sound/fx/FX_attack_harisen.mp.mp3',
+    slingshot:   'assets/sound/fx/FX_attack_slingshot.mp3',
+    stick:       'assets/sound/fx/FX_attack_stick.mp3',
+    breakWall:   'assets/sound/fx/FX_block_break.mp3',
+    cursor:      'assets/sound/fx/FX_cursor.mp3',
+    enemyDefeat: 'assets/sound/fx/FX_enemy_dead.mp3',
+    enemyHit:    'assets/sound/fx/FX_enemy_hit.mp3',
+    coin:        'assets/sound/fx/FX_get_coin.mp3',
+    jump:        'assets/sound/fx/FX_jump.mp3',
+    hurt:        'assets/sound/fx/FX_player_damage.mp3',
+    playerDead:  'assets/sound/fx/FX_player_dead.mp3',
+    correct:     'assets/sound/fx/FX_quiz_correct.mp3',
+    wrong:       'assets/sound/fx/FX_quiz_wrong.mp3',
+    select:      'assets/sound/fx/FX_select.mp3',
+  };
+
+  const SE_VOLUMES = {
+    harisen:     0.65,
+    slingshot:   0.55,
+    stick:       0.60,
+    breakWall:   0.45,
+    cursor:      0.40,
+    enemyDefeat: 0.45,
+    enemyHit:    0.55,
+    coin:        0.55,
+    jump:        0.50,
+    hurt:        0.70,
+    playerDead:  0.80,
+    correct:     0.75,
+    wrong:       0.70,
+    select:      0.55,
+  };
+
+  /* =====================================================================
      CONFIG: ゲーム全体・キャラ・武器・アセット差し替え設定
      =====================================================================
      ComfyUI 等で作ったドット絵PNGを assets/ に置いたあと、
@@ -1250,6 +1290,11 @@
     bgmVolume: 0.30,
     bgmCurrentVol: 0.30,
     bgmWanted: false,
+    seBuffers: {},
+    seFallbacks: {},
+    seLoading: false,
+    seMasterGain: null,
+    seCompressor: null,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
       2: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -1330,23 +1375,146 @@
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
+        this.preloadSE();
         return;
       }
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try {
-        this.ctx = new AC();
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-        const buf = this.ctx.createBuffer(1, 1, 22050);
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(this.ctx.destination);
-        src.start(0);
+      if (AC) {
+        try {
+          this.ctx = new AC();
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          // 連打・同時再生時の音割れ防止用マスタノード
+          try {
+            this.seMasterGain = this.ctx.createGain();
+            this.seMasterGain.gain.value = 1.0;
+            if (typeof this.ctx.createDynamicsCompressor === 'function') {
+              this.seCompressor = this.ctx.createDynamicsCompressor();
+              this.seCompressor.threshold.value = -10;
+              this.seCompressor.knee.value = 12;
+              this.seCompressor.ratio.value = 6;
+              this.seCompressor.attack.value = 0.003;
+              this.seCompressor.release.value = 0.12;
+              this.seMasterGain.connect(this.seCompressor);
+              this.seCompressor.connect(this.ctx.destination);
+            } else {
+              this.seMasterGain.connect(this.ctx.destination);
+            }
+          } catch (_) {
+            this.seMasterGain = null;
+            this.seCompressor = null;
+          }
+          // iOS Safari 向けサイレントバッファ再生でアンロック
+          const buf = this.ctx.createBuffer(1, 1, 22050);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(this.ctx.destination);
+          src.start(0);
+          this.unlocked = true;
+        } catch (_) {}
+      } else {
         this.unlocked = true;
-      } catch (_) {}
+      }
+      this.preloadSE();
       if (this.enabled && this.bgmWanted) this.syncBGMForState(false);
+    },
+
+    preloadSE() {
+      if (this.seLoading) return;
+      const keys = Object.keys(SE_FILES);
+      const missing = keys.filter((k) => !this.seBuffers[k]);
+      if (missing.length === 0) return;
+
+      this.seLoading = true;
+      const tasks = missing.map(async (key) => {
+        const url = SE_FILES[key];
+        // Web Audio API (decodeAudioData) を優先ロード
+        if (this.ctx && typeof fetch === 'function') {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              const arr = await res.arrayBuffer();
+              const decoded = await new Promise((resolve, reject) => {
+                const p = this.ctx.decodeAudioData(arr, resolve, reject);
+                if (p && typeof p.then === 'function') {
+                  p.then(resolve, reject);
+                }
+              });
+              if (decoded) {
+                this.seBuffers[key] = decoded;
+                return;
+              }
+            }
+          } catch (_) {
+            // 読み込み・デコード失敗時はフォールバックへ
+          }
+        }
+        // フォールバック用 HTMLAudioElement を事前準備
+        if (!this.seFallbacks[key]) {
+          try {
+            const audio = new Audio(url);
+            audio.preload = 'auto';
+            audio.volume = Math.max(0, Math.min(1, SE_VOLUMES[key] ?? 0.6));
+            audio.addEventListener('error', () => {}, { once: true });
+            this.seFallbacks[key] = audio;
+          } catch (_) {}
+        }
+      });
+
+      Promise.all(tasks)
+        .catch(() => {})
+        .finally(() => {
+          this.seLoading = false;
+        });
+    },
+
+    playSE(key) {
+      if (!this.enabled || !SE_FILES[key]) return false;
+      const vol = Math.max(0, Math.min(1, SE_VOLUMES[key] ?? 0.6));
+
+      // 1) Web Audio API 再生（低遅延・同時発音・連打対応）
+      const buf = this.seBuffers[key];
+      if (buf && this.ctx) {
+        try {
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          const src = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          src.buffer = buf;
+          gain.gain.value = vol;
+          src.connect(gain);
+          gain.connect(this.seMasterGain || this.ctx.destination);
+          src.start(0);
+          return true;
+        } catch (_) {
+          // 失敗時は HTMLAudioElement フォールバックを試す
+        }
+      }
+
+      // 2) HTMLAudioElement フォールバック（cloneNode / currentTime=0 リセット）
+      try {
+        let base = this.seFallbacks[key];
+        if (!base) {
+          base = new Audio(SE_FILES[key]);
+          base.preload = 'auto';
+          base.volume = vol;
+          this.seFallbacks[key] = base;
+        }
+        let el = base;
+        if (!base.paused && !base.ended) {
+          el = base.cloneNode(true);
+        } else {
+          try { base.currentTime = 0; } catch (_) {}
+        }
+        el.volume = vol;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return true;
+      } catch (_) {
+        return false;
+      }
     },
 
     toggle() {
@@ -1422,8 +1590,11 @@
     },
 
     play(name) {
+      if (!this.enabled) return;
+      if (SE_FILES[name] && this.playSE(name)) return;
       switch (name) {
         case 'select': this.tone(620, 740, 0.055, 'square', 0.055); break;
+        case 'cursor': this.tone(540, 620, 0.04, 'triangle', 0.045); break;
         case 'start':
           this.tone(523.25, 523.25, 0.07, 'square', 0.07, 0);
           this.tone(659.25, 659.25, 0.07, 'square', 0.07, 0.07);
@@ -1521,6 +1692,10 @@
           this.tone(620, 880, 0.08, 'triangle', 0.06, 0.05);
           break;
         case 'hurt': this.tone(210, 90, 0.18, 'sawtooth', 0.08); break;
+        case 'playerDead':
+          this.tone(260, 140, 0.18, 'sawtooth', 0.085, 0);
+          this.tone(140, 65, 0.34, 'sawtooth', 0.085, 0.16);
+          break;
         case 'pause': this.tone(440, 330, 0.08, 'triangle', 0.065); break;
         case 'clear':
           this.tone(523.25, 523.25, 0.09, 'square', 0.065, 0);
@@ -2692,6 +2867,11 @@
       Assets.loadAll();
       Input.init();
       Input.onFirstInteraction = () => AudioFX.unlock();
+      // iOS Safari 対策: 最初の画面タップ・キー押下でも確実にアンロック＆SE事前ロード
+      const unlockOnce = () => AudioFX.unlock();
+      window.addEventListener('touchstart', unlockOnce, { once: true, passive: true });
+      window.addEventListener('mousedown', unlockOnce, { once: true, passive: true });
+      window.addEventListener('keydown', unlockOnce, { once: true, passive: true });
       Input.onDebugToggle = () => this.toggleDebug();
       Input.onActionKey = (action) => this.handleMenuOrPauseKey(action);
       Input.onNumberKey = (numIdx) => {
@@ -2814,6 +2994,7 @@
       });
       ui.btnCharConfirm.addEventListener('click', () => {
         AudioFX.unlock();
+        AudioFX.play('select');
         this.requestMobileLandscapeFullscreen();
         this.startNewGame(this.currentStageIndex);
       });
@@ -3237,7 +3418,7 @@
     selectCharacter(charId) {
       if (this.selectedChar !== charId) {
         this.selectedChar = charId;
-        AudioFX.play('select');
+        AudioFX.play('cursor');
       }
       this.updateCharSelectUI();
     },
@@ -3365,7 +3546,7 @@
       if (!this._openingSlides || this._openingIndex >= this._openingSlides.length) {
         this.finishOpeningStory();
       } else {
-        AudioFX.play('select');
+        AudioFX.play('cursor');
         this.renderOpeningSlide();
       }
     },
@@ -4181,7 +4362,7 @@
       this.walletCoins = Math.max(0, (this.walletCoins || 0) - it.price);
       const msg = it.buy();
       if (it.id === 'heal_1') this.spawnShopHeartFlyer(idx);
-      AudioFX.play('coin');
+      AudioFX.play('select');
       this.renderShop();
       this.setShopMessage(msg || 'こうにゅう した！', 'is-ok');
     },
@@ -4267,7 +4448,7 @@
       if (this.mode === 'shop') {
         if (this._shopConfirmIdx >= 0) {
           if (action === 'left' || action === 'right') {
-            AudioFX.play('select');
+            AudioFX.play('cursor');
             this._shopConfirmChoice = this._shopConfirmChoice === 0 ? 1 : 0;
             this.updateShopConfirmSelection();
           } else if (action === 'pause' || action === 'jump') {
@@ -4277,11 +4458,11 @@
           return;
         }
         if (action === 'left') {
-          AudioFX.play('select');
+          AudioFX.play('cursor');
           this._shopCursor = (this._shopCursor + 5) % 6;
           this.renderShop();
         } else if (action === 'right') {
-          AudioFX.play('select');
+          AudioFX.play('cursor');
           this._shopCursor = (this._shopCursor + 1) % 6;
           this.renderShop();
         } else if (action === 'pause' || action === 'jump') {
@@ -5603,7 +5784,7 @@
       if (this.quiz.cutinLineIdx + 1 < lines.length) {
         this.quiz.cutinLineIdx += 1;
         this.renderCutinLine();
-        AudioFX.play('select');
+        AudioFX.play('cursor');
       } else if (this._cutinAfterCb) {
         const cb = this._cutinAfterCb;
         this._cutinAfterCb = null;
@@ -6777,6 +6958,9 @@
     },
 
     selectQuizChoice(idx) {
+      if (this.quiz.selectedIdx !== idx) {
+        AudioFX.play('cursor');
+      }
       this.quiz.selectedIdx = idx;
       ui.quizChoices.forEach((btn, i) => {
         btn.classList.toggle('selected', i === idx);
@@ -7767,7 +7951,7 @@
 
     loseLifeOrGameOver() {
       if (this.mode === 'dying') return;
-      AudioFX.play('hurt');
+      AudioFX.play('playerDead');
       AudioFX.updateInvincibleBGM(0, false);
       this.triggerShake(0.22, 3.8);
       this.player.hp = 0;
@@ -7804,7 +7988,7 @@
 
       p.hp -= 1;
       this.stageDamage = (this.stageDamage || 0) + 1;
-      AudioFX.play('hurt');
+      if (p.hp > 0) AudioFX.play('hurt');
       this.triggerShake(0.18, 3.2);
       this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ff6b6b', 10, 90);
 
