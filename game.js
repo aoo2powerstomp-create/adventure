@@ -654,6 +654,7 @@
       { x: 210, y: 182 + alt, w: 88, h: 12, kind: 'platform' },
       { x: 320, y: 142 + alt, w: 84, h: 12, kind: 'platform' },
       { x: 750, y: 158 - alt, w: 100, h: 12, kind: 'platform' },
+      { x: 846, y: 182, w: 72, h: 12, kind: 'platform' }, // 高台への登り足場
       { x: 900, y: 118 - alt, w: 92, h: 12, kind: 'platform' },
 
       // ロック戦闘①（1180..1720）
@@ -1460,6 +1461,17 @@
     seMasterGain: null,
     seCompressor: null,
     bgmTitleSrc: 'assets/sound/bgm/bgm_title_.mp3',
+    bgmMinigameSrc: 'assets/sound/bgm/bgm_quiz_.mp3',
+    bgmBattleSrc: 'assets/sound/bgm/bgm_battle_.mp3',
+    bgmChangeSrc: 'assets/sound/bgm/bgm_change_.mp3',
+    bgmBuffers: {},
+    bgmBufferLoading: {},
+    bgmActiveNodes: null,
+    bgmCurrentTrack: '',
+    bgmNormalSrc: '',
+    bgmMinigameActive: false,
+    bgmBattleActive: false,
+    bgmChangeActive: false,
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
       2: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -1473,32 +1485,171 @@
       10: 'assets/sound/bgm/bgm_stage_1.mp3',
     },
 
-    playBGM(src) {
-      this.bgmWanted = true;
-      if (!this.bgmAudio) {
-        this.bgmAudio = new Audio(src);
-        this.bgmAudio.loop = true;
-        this.bgmCurrentVol = this.bgmVolume;
-        this.bgmAudio.volume = this.bgmCurrentVol;
-        this.bgmSrc = src;
-      } else if (this.bgmSrc !== src) {
-        this.bgmAudio.pause();
-        this.bgmAudio.src = src;
-        this.bgmAudio.currentTime = 0;
-        this.bgmCurrentVol = this.bgmVolume;
-        this.bgmSrc = src;
+    preloadBGM(src) {
+      if (!src || !this.ctx || typeof fetch !== 'function') return;
+      if (this.bgmBuffers[src] || this.bgmBufferLoading[src]) return;
+      this.bgmBufferLoading[src] = true;
+      fetch(src)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => {
+          if (!arr || !this.ctx) return null;
+          return new Promise((resolve, reject) => {
+            const p = this.ctx.decodeAudioData(arr, resolve, reject);
+            if (p && typeof p.then === 'function') p.then(resolve, reject);
+          });
+        })
+        .then((decoded) => {
+          if (decoded) {
+            this.bgmBuffers[src] = decoded;
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.bgmBufferLoading[src] = false;
+        });
+    },
+
+    preloadAllSpecialBGM() {
+      this.preloadBGM(this.bgmMinigameSrc);
+      this.preloadBGM(this.bgmBattleSrc);
+      this.preloadBGM(this.bgmChangeSrc);
+      this.preloadBGM(this.bgmTitleSrc);
+    },
+
+    getDesiredBGMSrc() {
+      if (!this.bgmWanted) return '';
+      if (this.bgmChangeActive) return this.bgmChangeSrc;
+      if (this.bgmMinigameActive) return this.bgmMinigameSrc;
+      if (this.bgmBattleActive) return this.bgmBattleSrc;
+      return this.bgmNormalSrc || '';
+    },
+
+    _stopWebAudioBGM(fadeSec = 0.35) {
+      const active = this.bgmActiveNodes;
+      if (!active) return;
+      this.bgmActiveNodes = null;
+      const { source, gain } = active;
+      try {
+        if (this.ctx && gain) {
+          const now = this.ctx.currentTime;
+          const dur = Math.max(0.03, fadeSec);
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+          gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+          if (source) {
+            try { source.stop(now + dur + 0.02); } catch (_) {}
+          }
+        } else if (source) {
+          try { source.stop(); } catch (_) {}
+        }
+      } catch (_) {}
+    },
+
+    _stopHTMLBGM() {
+      if (this.bgmAudio && !this.bgmAudio.paused) {
+        try { this.bgmAudio.pause(); } catch (_) {}
       }
-      this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
-      if (!this.enabled) {
-        this.bgmAudio.pause();
+    },
+
+    _applyBGMSelection(fadeSec = 0.35) {
+      const targetSrc = this.enabled ? this.getDesiredBGMSrc() : '';
+      if (targetSrc === this.bgmCurrentTrack) {
+        if (!targetSrc) {
+          this._stopWebAudioBGM(0.15);
+          this._stopHTMLBGM();
+        } else if (this.bgmActiveNodes && this.ctx && this.bgmActiveNodes.gain) {
+          const now = this.ctx.currentTime;
+          const vol = Math.max(0.0001, this.bgmCurrentVol);
+          try {
+            this.bgmActiveNodes.gain.gain.cancelScheduledValues(now);
+            this.bgmActiveNodes.gain.gain.setTargetAtTime(vol, now, 0.08);
+          } catch (_) {}
+        } else if (this.bgmAudio && this.bgmSrc === targetSrc && this.bgmAudio.paused) {
+          this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
+          this.bgmAudio.play().catch(() => {});
+        }
         return;
       }
+
+      // 切り替え: 旧BGMをフェードアウト／停止してから新BGMのみを再生
+      this._stopWebAudioBGM(fadeSec);
+      this._stopHTMLBGM();
+      this.bgmCurrentTrack = targetSrc;
+      this.bgmCurrentVol = this.bgmVolume;
+
+      if (!targetSrc) return;
+
+      // 1) Web Audio API（シームレスループ再生を優先）
+      if (this.ctx && this.bgmBuffers[targetSrc]) {
+        try {
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          const source = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          source.buffer = this.bgmBuffers[targetSrc];
+          source.loop = true;
+          const now = this.ctx.currentTime;
+          const targetVol = Math.max(0.0001, this.bgmVolume);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(targetVol, now + Math.min(0.22, Math.max(0.05, fadeSec)));
+          source.connect(gain);
+          gain.connect(this.ctx.destination);
+          source.start(0);
+          this.bgmActiveNodes = { src: targetSrc, source, gain };
+          return;
+        } catch (_) {}
+      }
+
+      // 2) HTMLAudioElement フォールバック（デコード完了前は即座にこちらで再生）
+      this.preloadBGM(targetSrc);
+      if (!this.bgmAudio) {
+        this.bgmAudio = new Audio(targetSrc);
+        this.bgmAudio.loop = true;
+        this.bgmSrc = targetSrc;
+      } else if (this.bgmSrc !== targetSrc) {
+        try { this.bgmAudio.pause(); } catch (_) {}
+        this.bgmAudio.src = targetSrc;
+        this.bgmAudio.currentTime = 0;
+        this.bgmSrc = targetSrc;
+      } else {
+        try { this.bgmAudio.currentTime = 0; } catch (_) {}
+      }
+      this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmVolume));
       if (this.bgmAudio.paused) {
         this.bgmAudio.play().catch(() => {});
       }
     },
 
+    setBGMPriorityState({ minigame, battle, change } = {}) {
+      let changed = false;
+      if (typeof minigame === 'boolean' && minigame !== this.bgmMinigameActive) {
+        this.bgmMinigameActive = minigame;
+        changed = true;
+      }
+      if (typeof battle === 'boolean' && battle !== this.bgmBattleActive) {
+        this.bgmBattleActive = battle;
+        changed = true;
+      }
+      if (typeof change === 'boolean' && change !== this.bgmChangeActive) {
+        this.bgmChangeActive = change;
+        changed = true;
+      }
+      if (changed) {
+        this._applyBGMSelection(0.35);
+      }
+    },
+
+    playBGM(src) {
+      this.bgmWanted = true;
+      this.bgmNormalSrc = src;
+      this._applyBGMSelection(0.35);
+    },
+
     playTitleBGM() {
+      this.bgmMinigameActive = false;
+      this.bgmBattleActive = false;
+      this.bgmChangeActive = false;
       this.playBGM(this.bgmTitleSrc);
     },
 
@@ -1507,41 +1658,60 @@
       this.playBGM(src);
     },
 
-    stopBGM() {
+    stopBGM(fadeSec = 0.25) {
       this.bgmWanted = false;
+      this.bgmMinigameActive = false;
+      this.bgmBattleActive = false;
+      this.bgmChangeActive = false;
+      this.bgmNormalSrc = '';
+      this.bgmCurrentTrack = '';
+      this._stopWebAudioBGM(fadeSec);
       if (this.bgmAudio) {
-        this.bgmAudio.pause();
-        this.bgmAudio.currentTime = 0;
+        try { this.bgmAudio.pause(); } catch (_) {}
+        try { this.bgmAudio.currentTime = 0; } catch (_) {}
       }
     },
 
     pauseBGM() {
-      if (this.bgmAudio && !this.bgmAudio.paused) {
-        this.bgmAudio.pause();
-      }
+      this._stopWebAudioBGM(0.2);
+      this._stopHTMLBGM();
+      this.bgmCurrentTrack = '';
     },
 
     syncBGMForState(isStarActive = false, dt = 0) {
-      if (!this.bgmAudio) return;
       if (!this.enabled || !this.bgmWanted) {
-        if (!this.bgmAudio.paused) this.bgmAudio.pause();
+        if (this.bgmActiveNodes || (this.bgmAudio && !this.bgmAudio.paused)) {
+          this.pauseBGM();
+        }
         return;
       }
-      // 無敵BGM中は音量を下げ、解除時は急に大きく聞こえないよう滑らかに戻す
-      const targetVol = isStarActive ? this.bgmVolume * 0.25 : this.bgmVolume;
+      // 優先度に従った曲が鳴っていなければ反映
+      const desired = this.getDesiredBGMSrc();
+      if (desired !== this.bgmCurrentTrack) {
+        this._applyBGMSelection(0.35);
+        return;
+      }
+      // 変身中BGMが再生中なら音量は下げない（それ以外の無敵時のみ減衰）
+      const shouldDuck = isStarActive && !this.bgmChangeActive;
+      const targetVol = shouldDuck ? this.bgmVolume * 0.25 : this.bgmVolume;
       if (dt > 0) {
         const cur = typeof this.bgmCurrentVol === 'number' ? this.bgmCurrentVol : this.bgmVolume;
-        const speed = isStarActive ? 1.5 : 0.4; // 下げる時は速め、戻す時はゆっくり(約0.6秒)
-        const next = cur < targetVol
+        const speed = shouldDuck ? 1.5 : 0.4;
+        this.bgmCurrentVol = cur < targetVol
           ? Math.min(targetVol, cur + speed * dt)
           : Math.max(targetVol, cur - speed * dt);
-        this.bgmCurrentVol = next;
       } else {
         this.bgmCurrentVol = targetVol;
       }
-      this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
-      if (this.bgmAudio.paused) {
-        this.bgmAudio.play().catch(() => {});
+      if (this.bgmActiveNodes && this.ctx && this.bgmActiveNodes.gain) {
+        try {
+          this.bgmActiveNodes.gain.gain.setTargetAtTime(Math.max(0.0001, this.bgmCurrentVol), this.ctx.currentTime, 0.05);
+        } catch (_) {}
+      } else if (this.bgmAudio) {
+        this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
+        if (this.bgmAudio.paused) {
+          this.bgmAudio.play().catch(() => {});
+        }
       }
     },
 
@@ -1592,6 +1762,7 @@
         this.unlocked = true;
       }
       this.preloadSE();
+      this.preloadAllSpecialBGM();
       if (this.enabled && this.bgmWanted) this.syncBGMForState(false);
     },
 
@@ -1665,6 +1836,11 @@
       // 50 = 現在の標準音量(1.0倍)、0 = 無音、100 = 2.0倍（上限1.0）
       this.bgmVolume = Math.max(0, Math.min(1, BGM_VOLUME * (clamped / 50)));
       this.bgmCurrentVol = this.bgmVolume;
+      if (this.bgmActiveNodes && this.ctx && this.bgmActiveNodes.gain) {
+        try {
+          this.bgmActiveNodes.gain.gain.setTargetAtTime(Math.max(0.0001, this.bgmCurrentVol), this.ctx.currentTime, 0.05);
+        } catch (_) {}
+      }
       if (this.bgmAudio) {
         this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
       }
@@ -1790,7 +1966,7 @@
     },
 
     updateInvincibleBGM(dt, active) {
-      if (!active || !this.enabled) {
+      if (!active || !this.enabled || this.bgmChangeActive) {
         this.invMusicAccum = 0;
         this.invStep = 0;
         return;
@@ -2452,24 +2628,65 @@
       itemsCopy.push(it);
     }
 
-    // マリオ風「下から叩いて壊せるレンガ／？アイテムブロック」（18x18、地面歩行で頭に当たらない高さ）
+    // マリオ風「下から叩いて壊せるレンガ／？アイテムブロック」（18x18、歩行時は当たらず・ジャンプで上にも乗りやすい高さ）
     const rawBlocks = def.id === 1
       ? [
-        { x: 112, y: 148, kind: 'brick' },
-        { x: 132, y: 148, kind: 'question', drop: 'coin' },
-        { x: 152, y: 148, kind: 'brick' },
-        { x: 472, y: 148, kind: 'question', drop: 'coin' },
-        { x: 1036, y: 148, kind: 'brick' },
-        { x: 1056, y: 148, kind: 'question', drop: 'weaponA' },
-        { x: 1076, y: 148, kind: 'brick' },
-        { x: 3560, y: 148, kind: 'brick' },
-        { x: 3580, y: 148, kind: 'question', drop: 'invincible' },
-        { x: 3600, y: 148, kind: 'brick' },
+        { x: 112, y: 158, kind: 'brick' },
+        { x: 132, y: 158, kind: 'question', drop: 'coin' },
+        { x: 152, y: 158, kind: 'brick' },
+        { x: 452, y: 158, kind: 'brick' },
+        { x: 472, y: 158, kind: 'question', drop: 'coin' },
+        { x: 492, y: 158, kind: 'brick' },
+        { x: 1036, y: 158, kind: 'brick' },
+        { x: 1056, y: 158, kind: 'question', drop: 'weaponA' },
+        { x: 1076, y: 158, kind: 'brick' },
+        { x: 1620, y: 158, kind: 'brick' },
+        { x: 1640, y: 158, kind: 'question', drop: 'coin' },
+        { x: 1660, y: 158, kind: 'brick' },
+        { x: 2120, y: 158, kind: 'brick' },
+        { x: 2140, y: 158, kind: 'question', drop: 'heal' },
+        { x: 2160, y: 158, kind: 'brick' },
+        { x: 2660, y: 158, kind: 'brick' },
+        { x: 2680, y: 158, kind: 'question', drop: 'coin' },
+        { x: 2700, y: 158, kind: 'brick' },
+        { x: 3560, y: 158, kind: 'brick' },
+        { x: 3580, y: 158, kind: 'question', drop: 'invincible' },
+        { x: 3600, y: 158, kind: 'brick' },
+        { x: 3920, y: 158, kind: 'brick' },
+        { x: 3940, y: 158, kind: 'question', drop: 'coin' },
+        { x: 3960, y: 158, kind: 'brick' },
+        { x: 4480, y: 158, kind: 'brick' },
+        { x: 4500, y: 158, kind: 'question', drop: 'oneup' },
+        { x: 4520, y: 158, kind: 'brick' },
       ]
       : [
-        { x: 140, y: 148, kind: 'brick' },
-        { x: 160, y: 148, kind: 'question', drop: 'coin' },
-        { x: 180, y: 148, kind: 'brick' },
+        { x: 120, y: 158, kind: 'brick' },
+        { x: 140, y: 158, kind: 'question', drop: 'coin' },
+        { x: 160, y: 158, kind: 'brick' },
+        { x: 452, y: 158, kind: 'brick' },
+        { x: 472, y: 158, kind: 'question', drop: 'coin' },
+        { x: 492, y: 158, kind: 'brick' },
+        { x: 1036, y: 158, kind: 'brick' },
+        { x: 1056, y: 158, kind: 'question', drop: 'weaponA' },
+        { x: 1076, y: 158, kind: 'brick' },
+        { x: 1620, y: 158, kind: 'brick' },
+        { x: 1640, y: 158, kind: 'question', drop: 'coin' },
+        { x: 1660, y: 158, kind: 'brick' },
+        { x: 2120, y: 158, kind: 'brick' },
+        { x: 2140, y: 158, kind: 'question', drop: 'heal' },
+        { x: 2160, y: 158, kind: 'brick' },
+        { x: 2660, y: 158, kind: 'brick' },
+        { x: 2680, y: 158, kind: 'question', drop: 'coin' },
+        { x: 2700, y: 158, kind: 'brick' },
+        { x: 3560, y: 158, kind: 'brick' },
+        { x: 3580, y: 158, kind: 'question', drop: 'invincible' },
+        { x: 3600, y: 158, kind: 'brick' },
+        { x: 3920, y: 158, kind: 'brick' },
+        { x: 3940, y: 158, kind: 'question', drop: 'coin' },
+        { x: 3960, y: 158, kind: 'brick' },
+        { x: 4480, y: 158, kind: 'brick' },
+        { x: 4500, y: 158, kind: 'question', drop: 'oneup' },
+        { x: 4520, y: 158, kind: 'brick' },
       ];
 
     // 足場（solids）と重なるブロックを自動除外して重なりゼロを保証
@@ -2487,6 +2704,10 @@
     if (t3) {
       // 3段目まで楽に登れるように2段目の足場と3段目＋アイテム・コインをセット配置
       solidsCopy.push({ x: t3.x - 84, y: t3.y + 42, w: 72, h: 12, kind: 'platform' });
+      // 地面から2段目が高すぎる場合（72px超）は登りやすい中間足場を自動追加
+      if (224 - (t3.y + 42) > 72) {
+        solidsCopy.push({ x: t3.x - 150, y: t3.y + 84, w: 70, h: 12, kind: 'platform' });
+      }
       solidsCopy.push({ x: t3.x, y: t3.y, w: 78, h: 12, kind: 'platform' });
       if (canAddItem(t3.item)) {
         itemsCopy.push({ kind: t3.item, x: t3.x + 39, y: t3.y - 18, collected: false, phase: 1.5 });
@@ -2506,6 +2727,16 @@
         return (other.y < s.y && s.y - other.y < 32) || (other.y === s.y && j > idx);
       });
     });
+
+    // アイテムが足場にめり込んでいる場合は、足場のすぐ上へ自動補正
+    for (const it of itemsCopy) {
+      for (const s of dedupedSolids) {
+        if (s.kind !== 'platform') continue;
+        if (it.x >= s.x - 10 && it.x <= s.x + s.w + 10 && it.y > s.y - 16 && it.y < s.y + s.h + 14) {
+          it.y = s.y - 18;
+        }
+      }
+    }
 
     // アイテム同士・アイテムとコインの重なりを全ステージで自動防止（武器・ハートアイコンの視認性確保）
     for (let i = 0; i < itemsCopy.length; i++) {
@@ -3962,12 +4193,17 @@
       return wDef.damage + (upg.damageLv || 0);
     },
 
+    clearedArenas: {},
+    defeatedMidBosses: {},
+
     startNewGame(stageIndex = 0, skipStory = false) {
       AudioFX.play('start');
       this.lives = CONFIG.PHYSICS.INITIAL_LIVES;
       this.score = 0;
       this.walletCoins = 0;
       this.upgrades = this.createDefaultUpgrades();
+      this.clearedArenas = {};
+      this.defeatedMidBosses = {};
       this.currentStageIndex = stageIndex;
       this.loadStage(stageIndex, true);
       if (skipStory) {
@@ -5003,17 +5239,27 @@
 
     setMode(newMode) {
       this.mode = newMode;
+      const isMinigameMode = newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
+        newMode === 'whack' || newMode === 'spot' || newMode === 'flash' ||
+        newMode === 'compare' || newMode === 'mash' || newMode === 'quiz_battle';
       if (newMode === 'title') {
         AudioFX.playTitleBGM();
       } else if (newMode === 'opening') {
         AudioFX.stopBGM();
       } else if (newMode === 'gameover' || newMode === 'dying') {
         AudioFX.pauseBGM();
-      } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'story' || newMode === 'cutin' ||
-        newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
-        newMode === 'whack' || newMode === 'spot' || newMode === 'flash' ||
-        newMode === 'compare' || newMode === 'mash' || newMode === 'quiz_battle') {
+      } else if (newMode === 'transform') {
+        AudioFX.bgmWanted = true;
+        AudioFX.setBGMPriorityState({ minigame: false, change: true });
+      } else if (isMinigameMode) {
+        AudioFX.bgmWanted = true;
+        AudioFX.bgmNormalSrc = AudioFX.bgmStageMap[this.stage ? this.stage.id : 1] || 'assets/sound/bgm/bgm_stage_1.mp3';
+        AudioFX.setBGMPriorityState({ minigame: true });
+      } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'story' || newMode === 'cutin') {
+        AudioFX.bgmMinigameActive = false;
         AudioFX.playStageBGM(this.stage ? this.stage.id : 1);
+      } else if (newMode === 'clear' || newMode === 'shop' || newMode === 'ending') {
+        AudioFX.setBGMPriorityState({ minigame: false });
       }
       ui.body.classList.toggle('state-title', newMode === 'title');
       ui.body.classList.toggle('state-charselect', newMode === 'charSelect');
@@ -5093,6 +5339,27 @@
       if (ui.overlayAutoClear) ui.overlayAutoClear.classList.add('hidden');
       AudioFX.stopSpeech();
       this.stage = buildStageInstance(stageIndex);
+      // 一度クリアしたWave・撃破した中ボスは死亡・リスタート後も再発生させない
+      if (!this.clearedArenas) this.clearedArenas = {};
+      if (!this.defeatedMidBosses) this.defeatedMidBosses = {};
+      const clearedMap = this.clearedArenas[this.stage.id];
+      if (clearedMap && this.stage.arenas) {
+        this.stage.arenas.forEach((ar, idx) => {
+          const key = ar.label || String(idx);
+          if (clearedMap[key]) {
+            ar.cleared = true;
+            ar.active = false;
+          }
+        });
+      }
+      if (this.defeatedMidBosses[this.stage.id] && this.stage.enemies) {
+        for (const e of this.stage.enemies) {
+          if (e.boss) {
+            e.alive = false;
+            e.hidden = true;
+          }
+        }
+      }
       this.collectedCoins = 0;
       this.stageTime = 0;
       this.stageStartScore = this.score;
@@ -5607,6 +5874,19 @@
       if (this.comboPopAnim > 0) this.comboPopAnim = Math.max(0, this.comboPopAnim - dt * 4.5);
 
       const p = this.player;
+      const isTransformActive = Boolean(p.isTransformed && p.starTimer > 0) || this.mode === 'transform';
+      const camL = this.camera ? this.camera.x : 0;
+      const camR = camL + CONFIG.VIRTUAL_WIDTH;
+      const midBossMargin = AudioFX.bgmBattleActive ? 100 : 20;
+      const midBossNear = Boolean(
+        this.stage && this.stage.enemies &&
+        this.stage.enemies.some((e) =>
+          e.boss && e.alive && !e.hidden &&
+          e.x + e.w >= camL - midBossMargin &&
+          e.x <= camR + midBossMargin
+        )
+      );
+      AudioFX.setBGMPriorityState({ battle: midBossNear, change: isTransformActive });
       AudioFX.updateInvincibleBGM(dt, p.starTimer > 0);
       AudioFX.syncBGMForState(p.starTimer > 0, dt);
 
@@ -5723,10 +6003,10 @@
           }
         }
       }
-      // 空中ブロック（横からの衝突解決）
+      // 空中ブロック（横からの衝突解決：足元が上面付近にある場合はスムーズに乗れるよう通す）
       for (const bl of this.stage.blocks) {
         if (bl.broken) continue;
-        if (this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
+        if (p.y + p.h > bl.y + 8 && this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
           if (p.vx > 0) p.x = bl.x - p.w;
           else if (p.vx < 0) p.x = bl.x + bl.w;
           p.vx = 0;
@@ -5734,6 +6014,7 @@
       }
 
       p.wasGrounded = p.grounded;
+      const prevTop = p.y;
       const prevBottom = p.y + p.h;
       p.y += p.vy * dt;
       p.grounded = false;
@@ -5758,19 +6039,22 @@
       }
 
       // 空中レンガ／？アイテムブロック（上から着地・下から頭で叩く！）
-      const blockHeadOff = p.charId === 'girl' ? 20 : 16;
+      const blockHeadOff = p.charId === 'girl' ? 14 : 12;
       for (const bl of this.stage.blocks) {
         if (bl.bumpAnim > 0) bl.bumpAnim = Math.max(0, bl.bumpAnim - dt);
         if (bl.broken) continue;
         // 上から着地（足元判定）
-        if (p.vy >= 0 && prevBottom <= bl.y + 10 && this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
+        if (p.vy >= 0 && prevBottom <= bl.y + 12 && this.aabb(p.x, p.y, p.w, p.h, bl.x, bl.y, bl.w, bl.h)) {
           p.y = bl.y - p.h;
           p.vy = 0;
           p.grounded = true;
           continue;
         }
-        // 下から頭で叩く（見た目の頭頂部に合わせてめり込み防止）
-        if (p.vy < 0 && this.aabb(p.x, p.y - blockHeadOff, p.w, p.h + blockHeadOff, bl.x, bl.y, bl.w, bl.h)) {
+        // 下から頭で叩く（ブロックの下から真上に突き上げた時のみ反応し、横から飛び乗る邪魔をしない）
+        const headX = p.x + p.w * 0.5;
+        const isUnderBlock = headX >= bl.x - 1 && headX <= bl.x + bl.w + 1;
+        if (p.vy < 0 && isUnderBlock && prevTop >= bl.y + bl.h - 10 &&
+          this.aabb(p.x, p.y - blockHeadOff, p.w, p.h + blockHeadOff, bl.x, bl.y, bl.w, bl.h)) {
           p.y = bl.y + bl.h + blockHeadOff;
           p.vy = 20; // 軽く下へバウンド
           this.hitBlockFromBelow(bl);
@@ -6000,6 +6284,10 @@
             ar.cleared = true;
             ar.active = false;
             this.activeArena = null;
+            if (!this.clearedArenas) this.clearedArenas = {};
+            if (!this.clearedArenas[this.stage.id]) this.clearedArenas[this.stage.id] = {};
+            const arKey = ar.label || String(this.stage.arenas.indexOf(ar));
+            this.clearedArenas[this.stage.id][arKey] = true;
             this.goArrowTimer = 4.0;
             AudioFX.play('clear');
             this.spawnPopup((ar.leftX + ar.rightX) / 2, 112, 'LOCK RELEASE! GO >>', '#78ffaa');
@@ -8400,7 +8688,7 @@
             e.vx = (e.fleeDir || 1) * 145;
             e.x += e.vx * dt;
             e.facing = e.vx >= 0 ? 1 : -1;
-            if (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45) {
+            if (e.hitFlash <= 0 && (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45)) {
               // 画面外に逃走：咥えたコインを消失させ、少し後に画面外から再登場
               e.exitDir = e.fleeDir || 1;
               e.hasCoin = false;
@@ -8804,7 +9092,7 @@
             e.x += e.vx * dt;
             e.y += e.vy * dt;
             e.facing = e.vx >= 0 ? 1 : -1;
-            if (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45 || e.y < -40) {
+            if (e.hitFlash <= 0 && (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45 || e.y < -40)) {
               // 画面外に逃走：運んだコインを消失させ、少し後に画面外から中央へ戻る
               e.exitDir = e.fleeDir || 1;
               e.crowCoins = 0;
@@ -9036,7 +9324,16 @@
             pushDist = [16, 28, 42, 58][wLv];
           }
         }
-        enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * pushDist));
+        const wasOutsidePatrol = enemy.x < enemy.minX || enemy.x + enemy.w > enemy.maxX;
+        const freeMoveState = enemy.aiState === 'flee' || enemy.aiState === 'returnFromEdge' || enemy.aiState === 'fetchCoin' || enemy.aiState === 'dive';
+        const nextX = enemy.x + pushDir * pushDist;
+        if (!enemy.isWaveEnemy && (wasOutsidePatrol || freeMoveState)) {
+          // 巡回範囲外を移動中（逃走・画面外からの帰還・コイン回収・急降下）は minX/maxX へワープさせない
+          const stageMaxX = Math.max(0, (this.stage ? this.stage.width : 5200) - enemy.w);
+          enemy.x = Math.max(0, Math.min(stageMaxX, nextX));
+        } else {
+          enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, nextX));
+        }
       }
       const style = (method === 'star' || method === 'launch') ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
       this.spawnDamagePopup(enemy.x + enemy.w / 2, enemy.y + 4, damage, style);
@@ -9054,6 +9351,10 @@
 
     defeatEnemy(enemy, method, overkill = 0) {
       enemy.alive = false;
+      if (enemy.boss && this.stage) {
+        if (!this.defeatedMidBosses) this.defeatedMidBosses = {};
+        this.defeatedMidBosses[this.stage.id] = true;
+      }
       const awayDir = (enemy.x + enemy.w / 2) >= (this.player.x + this.player.w / 2) ? 1 : -1;
       const wDef = this.getCurrentWeapon();
       const wId = wDef ? wDef.id : '';
