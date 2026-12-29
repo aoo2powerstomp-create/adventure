@@ -419,7 +419,8 @@ body {
 @media (pointer: coarse), (hover: none) {
   #btn-debug,
   #btn-restart,
-  #btn-pause-stages {
+  #btn-pause-stages,
+  #btn-title-stages {
     display: none !important;
   }
 }
@@ -574,18 +575,66 @@ body {
   pointer-events: none;
 }
 
-.title-logo-img {
+.title-logo-wrap {
   position: absolute;
   top: -8%;
   left: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.52));
   opacity: 0;
   transform: translateY(-100%);
+  transform-origin: center center;
 }
+
+.title-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+  transform-origin: center 52%;
+  will-change: transform, filter;
+}
+
+.title-logo-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.title-sparkle {
+  position: absolute;
+  width: var(--sp-size, 22px);
+  height: var(--sp-size, 22px);
+  background: radial-gradient(circle, #ffffff 0%, #fff7c2 38%, #ffd859 70%, rgba(255, 216, 89, 0) 100%);
+  clip-path: polygon(
+    50% 0%,
+    60% 38%,
+    100% 50%,
+    60% 62%,
+    50% 100%,
+    40% 62%,
+    0% 50%,
+    40% 38%
+  );
+  filter: drop-shadow(0 0 6px rgba(255, 244, 170, 0.95)) drop-shadow(0 0 12px rgba(255, 210, 80, 0.75));
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  animation: titleSparkleTwinkle var(--sp-dur, 2.2s) ease-in-out var(--sp-delay, 1.8s) infinite;
+}
+
+.title-sparkle.sp-1 { left: 22%; top: 34%; --sp-size: 26px; --sp-dur: 2.3s; --sp-delay: 1.65s; }
+.title-sparkle.sp-2 { left: 77%; top: 31%; --sp-size: 30px; --sp-dur: 2.6s; --sp-delay: 2.05s; }
+.title-sparkle.sp-3 { left: 34%; top: 64%; --sp-size: 20px; --sp-dur: 2.1s; --sp-delay: 2.45s; }
+.title-sparkle.sp-4 { left: 68%; top: 63%; --sp-size: 24px; --sp-dur: 2.4s; --sp-delay: 1.85s; }
+.title-sparkle.sp-5 { left: 50%; top: 24%; --sp-size: 28px; --sp-dur: 2.8s; --sp-delay: 2.75s; }
+.title-sparkle.sp-6 { left: 16%; top: 53%; --sp-size: 18px; --sp-dur: 2.0s; --sp-delay: 3.1s; }
+.title-sparkle.sp-7 { left: 83%; top: 51%; --sp-size: 21px; --sp-dur: 2.5s; --sp-delay: 2.25s; }
+.title-sparkle.sp-8 { left: 52%; top: 69%; --sp-size: 19px; --sp-dur: 2.2s; --sp-delay: 2.95s; }
 
 .title-actions {
   position: absolute;
@@ -620,8 +669,12 @@ body {
   animation: titleBgFadeIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.overlay-title.is-entering .title-logo-img {
+.overlay-title.is-entering .title-logo-wrap {
   animation: titleLogoDropBounce 1.1s cubic-bezier(0.2, 0.75, 0.25, 1) 0.55s forwards;
+}
+
+.overlay-title.is-entering .title-logo-img {
+  animation: titleLogoPulse 2.4s ease-in-out 1.65s infinite;
 }
 
 .overlay-title.is-entering .title-actions {
@@ -666,6 +719,42 @@ body {
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes titleLogoPulse {
+  0%, 100% {
+    transform: scale(0.96);
+    filter:
+      drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72))
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))
+      drop-shadow(0 0 6px rgba(255, 240, 175, 0.14));
+  }
+  50% {
+    transform: scale(1.045) translateY(-1.5%);
+    filter:
+      drop-shadow(0 18px 24px rgba(0, 0, 0, 0.62))
+      drop-shadow(0 4px 8px rgba(0, 0, 0, 0.44))
+      drop-shadow(0 0 20px rgba(255, 244, 185, 0.48));
+  }
+}
+
+@keyframes titleSparkleTwinkle {
+  0%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(45deg);
+  }
+  55% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.75) rotate(70deg);
+  }
+  80% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0) rotate(90deg);
   }
 }
 

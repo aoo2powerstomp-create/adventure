@@ -1459,6 +1459,7 @@
     seLoading: false,
     seMasterGain: null,
     seCompressor: null,
+    bgmTitleSrc: 'assets/sound/bgm/bgm_title_.mp3',
     bgmStageMap: {
       1: 'assets/sound/bgm/bgm_stage_1.mp3',
       2: 'assets/sound/bgm/bgm_stage_1.mp3',
@@ -1472,8 +1473,7 @@
       10: 'assets/sound/bgm/bgm_stage_1.mp3',
     },
 
-    playStageBGM(stageId) {
-      const src = this.bgmStageMap[stageId] || 'assets/sound/bgm/bgm_stage_1.mp3';
+    playBGM(src) {
       this.bgmWanted = true;
       if (!this.bgmAudio) {
         this.bgmAudio = new Audio(src);
@@ -1485,6 +1485,7 @@
         this.bgmAudio.pause();
         this.bgmAudio.src = src;
         this.bgmAudio.currentTime = 0;
+        this.bgmCurrentVol = this.bgmVolume;
         this.bgmSrc = src;
       }
       this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
@@ -1495,6 +1496,15 @@
       if (this.bgmAudio.paused) {
         this.bgmAudio.play().catch(() => {});
       }
+    },
+
+    playTitleBGM() {
+      this.playBGM(this.bgmTitleSrc);
+    },
+
+    playStageBGM(stageId) {
+      const src = this.bgmStageMap[stageId] || 'assets/sound/bgm/bgm_stage_1.mp3';
+      this.playBGM(src);
     },
 
     stopBGM() {
@@ -2133,7 +2143,7 @@
       boar:     { w: 26, h: 18, hp: 6,  vx: -30, ground: true,  score: 350, boss: false },
       snake:    { w: 26, h: 20, hp: 7,  vx: -36, ground: true,  score: 450, boss: false },
       bear:     { w: 32, h: 30, hp: 10, vx: -24, ground: true,  score: 500, boss: false },
-      bossBear: { w: 46, h: 42, hp: 22, vx: -34, ground: true,  score: 2000, boss: true },
+      bossBear: { w: 46, h: 42, hp: 11, vx: -34, ground: true,  score: 2000, boss: true },
       pigeon:   { w: 18, h: 14, hp: 3,  vx: -48, ground: false, score: 150, boss: false },
       crow:     { w: 20, h: 16, hp: 4,  vx: -40, ground: false, score: 250, boss: false },
       bat:      { w: 22, h: 16, hp: 4,  vx: -54, ground: false, score: 280, boss: false },
@@ -2548,11 +2558,11 @@
       const rep = createAnimalEnemy(repKind, midBossX, repY, midBossMinX, midBossMaxX, 0.0);
       rep.boss = true;
       rep.isRepBoss = true;
-      // 大きさ1.5倍・動き1.3倍・体力10倍
+      // 大きさ1.5倍・動き1.3倍・体力5倍（以前の半分）
       rep.w = Math.round(rep.w * 1.5);
       rep.h = Math.round(rep.h * 1.5);
       rep.vx = rep.vx * 1.3;
-      rep.maxHp = Math.round((rep.maxHp || rep.hp || 4) * 10);
+      rep.maxHp = Math.max(1, Math.round((rep.maxHp || rep.hp || 4) * 5));
       rep.hp = rep.maxHp;
       if (!isFly) rep.y = midBossSolid.y - rep.h;
       rep.scoreValue = Math.round((rep.scoreValue || 250) * 2.5);
@@ -3194,6 +3204,7 @@
     _bindUI() {
       ui.btnStart.addEventListener('click', () => {
         AudioFX.unlock();
+        AudioFX.stopBGM();
         this.requestMobileLandscapeFullscreen();
         AudioFX.play('select');
         this.currentStageIndex = 0;
@@ -4992,7 +5003,11 @@
 
     setMode(newMode) {
       this.mode = newMode;
-      if (newMode === 'title' || newMode === 'gameover' || newMode === 'dying') {
+      if (newMode === 'title') {
+        AudioFX.playTitleBGM();
+      } else if (newMode === 'opening') {
+        AudioFX.stopBGM();
+      } else if (newMode === 'gameover' || newMode === 'dying') {
         AudioFX.pauseBGM();
       } else if (newMode === 'playing' || newMode === 'countdown' || newMode === 'story' || newMode === 'cutin' ||
         newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
@@ -8364,34 +8379,61 @@
           if (e.aiState === 'respawn') {
             e.respawnTimer -= dt;
             if (e.respawnTimer <= 0) {
+              const camL = this.camera.x;
+              const camR = this.camera.x + CONFIG.VIRTUAL_WIDTH;
+              const fromRight = (e.exitDir ?? 1) >= 0;
               e.hidden = false;
-              e.aiState = 'patrol';
-              e.x = e.homeX;
+              e.aiState = 'returnFromEdge';
+              e.x = fromRight ? camR + 24 : camL - e.w - 24;
               e.y = e.baseY;
               e.hopVy = 0;
-              e.vx = (Math.random() < 0.5 ? 1 : -1) * 72;
-              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#e2e8f0', 6, 45);
+              e.hopChargeTimer = 0;
+              e.returnTargetX = camL + CONFIG.VIRTUAL_WIDTH * 0.5 - e.w * 0.5;
+              e.vx = (fromRight ? -1 : 1) * 82;
+              e.facing = e.vx >= 0 ? 1 : -1;
             }
             continue;
           }
+          const isHopCharging = (e.hopChargeTimer || 0) > 0;
           if (e.aiState === 'flee') {
+            e.hopChargeTimer = 0;
             e.vx = (e.fleeDir || 1) * 145;
             e.x += e.vx * dt;
             e.facing = e.vx >= 0 ? 1 : -1;
             if (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45) {
-              // 画面外に逃走：咥えたコインを消失させ、少し後に再登場
+              // 画面外に逃走：咥えたコインを消失させ、少し後に画面外から再登場
+              e.exitDir = e.fleeDir || 1;
               e.hasCoin = false;
               e.hidden = true;
               e.aiState = 'respawn';
               e.respawnTimer = 2.6;
+            }
+          } else if (e.aiState === 'returnFromEdge') {
+            e.hopChargeTimer = 0;
+            e.x += e.vx * dt;
+            e.facing = e.vx >= 0 ? 1 : -1;
+            const targetX = e.returnTargetX ?? (this.camera.x + CONFIG.VIRTUAL_WIDTH * 0.5 - e.w * 0.5);
+            const reached = (e.vx < 0 && e.x <= targetX) || (e.vx > 0 && e.x >= targetX);
+            if (reached) {
+              e.x = targetX;
+              e.aiState = 'patrol';
+              e.vx = e.facing * 72;
+            }
+          } else if (isHopCharging) {
+            // 小ジャンプ前にいったん少し止まる（予備動作）
+            e.hopChargeTimer -= dt;
+            if (e.hopChargeTimer <= 0) {
+              e.hopChargeTimer = 0;
+              e.hopVy = -148;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h, '#e2e8f0', 4, 28);
             }
           } else {
             e.x += e.vx * dt;
             if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = 72; }
             if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -72; }
             e.facing = e.vx >= 0 ? 1 : -1;
-            // たまにコインを1枚咥えて逃走（ウェーブ戦の敵は詰み防止のため逃走しない）
-            if (!e.isWaveEnemy && !e.hasCoin && e.y >= e.baseY - 1 && Math.random() < 0.03) {
+            // たまにコインを1枚咥えて逃走（中ボス・ウェーブ戦の敵は回収しない）
+            if (!e.boss && !e.isWaveEnemy && !e.hasCoin && e.y >= e.baseY - 1 && Math.random() < 0.03) {
               for (const c of this.stage.coins) {
                 if (c.collected) continue;
                 if (Math.hypot(c.x - ecx, c.y - ecy) < 22) {
@@ -8405,10 +8447,10 @@
               }
             }
           }
-          // たまに小ジャンプ
+          // たまに小ジャンプ（発進前に少し立ち止まる）
           e.hopTimer = (e.hopTimer ?? (1.6 + Math.random() * 2.2)) - dt;
-          if (e.hopTimer <= 0 && e.y >= e.baseY - 0.5) {
-            e.hopVy = -148;
+          if (e.aiState !== 'flee' && e.aiState !== 'returnFromEdge' && e.hopTimer <= 0 && !(e.hopChargeTimer > 0) && e.y >= e.baseY - 0.5) {
+            e.hopChargeTimer = 0.28;
             e.hopTimer = 2.0 + Math.random() * 2.5;
           }
           if (e.hopVy || e.y < e.baseY) {
@@ -8417,17 +8459,53 @@
             if (e.y >= e.baseY) { e.y = e.baseY; e.hopVy = 0; }
           }
         } else if (e.kind === 'dog') {
-          if (absDist < 120 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
-            e.aiState = 'dash';
-            e.vx = (distX >= 0 ? 1 : -1) * 108;
+          if (e.baseY === undefined) e.baseY = e.y;
+          if (e.backjumpCd > 0) e.backjumpCd = Math.max(0, e.backjumpCd - dt);
+          if (this.player.attackTimer <= 0) e.dodgeRollDone = false;
+
+          if (e.aiState === 'backjump') {
+            e.x += (e.backjumpVx || 0) * dt;
+            if (e.x < e.minX) e.x = e.minX;
+            if (e.x + e.w > e.maxX) e.x = e.maxX - e.w;
+            e.backjumpVy = (e.backjumpVy || 0) + 520 * dt;
+            e.y += e.backjumpVy * dt;
+            if (e.y >= e.baseY) {
+              e.y = e.baseY;
+              e.backjumpVy = 0;
+              e.backjumpVx = 0;
+              e.aiState = 'patrol';
+            }
           } else {
-            e.aiState = 'patrol';
-            e.vx = (e.vx >= 0 ? 1 : -1) * 38;
+            // プレイヤーの攻撃を低確率でバックジャンプ回避
+            const playerFacingDog = (this.player.facing || 1) * (ecx - pcx) > 0;
+            if (this.player.attackTimer > 0 && !e.dodgeRollDone && (e.backjumpCd || 0) <= 0 &&
+              playerFacingDog && absDist < 72 && Math.abs(pcy - ecy) < 38) {
+              e.dodgeRollDone = true;
+              if (Math.random() < 0.22) {
+                const awayDir = ecx >= pcx ? 1 : -1;
+                e.aiState = 'backjump';
+                e.backjumpVx = awayDir * 140;
+                e.backjumpVy = -142;
+                e.facing = -awayDir;
+                e.backjumpCd = 3.2 + Math.random() * 1.4;
+                this.spawnParticles(ecx, e.y + e.h, '#fde68a', 5, 42);
+                this.spawnPopup(ecx, e.y - 8, 'ヒョイ!', '#fde047');
+              }
+            }
+            if (e.aiState !== 'backjump') {
+              if (absDist < 120 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
+                e.aiState = 'dash';
+                e.vx = (distX >= 0 ? 1 : -1) * 108;
+              } else {
+                e.aiState = 'patrol';
+                e.vx = (e.vx >= 0 ? 1 : -1) * 38;
+              }
+              e.x += e.vx * dt;
+              if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+              if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+              e.facing = e.vx >= 0 ? 1 : -1;
+            }
           }
-          e.x += e.vx * dt;
-          if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = Math.abs(e.vx); }
-          if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
-          e.facing = e.vx >= 0 ? 1 : -1;
         } else if (e.kind === 'tanuki') {
           e.aiTimer -= dt;
           if (e.aiState === 'patrol') {
@@ -8437,9 +8515,9 @@
             e.facing = e.vx >= 0 ? 1 : -1;
             if (e.aiTimer <= 0 && (!e.isWaveEnemy || (e.x >= e.minX && e.x + e.w <= e.maxX))) {
               if (Math.random() < 0.55) {
-                // 煙とともに岩・段ボール・切株に化ける
+                // 煙とともに岩・段ボール・切株・偽コイン・偽ハートに化ける
                 e.aiState = 'disguise';
-                const kinds = ['rock', 'box', 'stump'];
+                const kinds = ['rock', 'box', 'stump', 'coin', 'heart'];
                 e.disguiseKind = kinds[Math.floor(Math.random() * kinds.length)];
                 e.aiTimer = 4.6;
                 this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#f1f5f9', 14, 68);
@@ -8642,6 +8720,23 @@
             });
           }
         } else if (e.kind === 'crow') {
+          if (e.aiState === 'respawn') {
+            e.respawnTimer -= dt;
+            if (e.respawnTimer <= 0) {
+              const camL = this.camera.x;
+              const camR = this.camera.x + CONFIG.VIRTUAL_WIDTH;
+              const fromRight = (e.exitDir ?? 1) >= 0;
+              e.hidden = false;
+              e.aiState = 'returnFromEdge';
+              e.x = fromRight ? camR + 24 : camL - e.w - 24;
+              e.y = e.homeY;
+              e.returnTargetX = camL + CONFIG.VIRTUAL_WIDTH * 0.5 - e.w * 0.5;
+              e.vx = (fromRight ? -1 : 1) * 85;
+              e.vy = 0;
+              e.facing = e.vx >= 0 ? 1 : -1;
+            }
+            continue;
+          }
           e.dropCd = Math.max(0, (e.dropCd || 0) - dt);
           if (e.aiState === 'patrol') {
             e.x += e.vx * dt;
@@ -8653,8 +8748,8 @@
             e.y = e.homeY + Math.sin(e.phase * 0.9) * 5;
             e.facing = e.vx >= 0 ? 1 : -1;
             e.aiTimer -= dt;
-            // たまに地面のコインを集めに行く
-            if (!e.targetCoin && Math.random() < 0.015) {
+            // たまに地面のコインを集めに行く（中ボス・ウェーブ戦の敵は回収しない）
+            if (!e.boss && !e.isWaveEnemy && !e.targetCoin && Math.random() < 0.015) {
               for (const c of this.stage.coins) {
                 if (c.collected) continue;
                 if (Math.abs(c.x - ecx) < 150 && c.y > e.homeY + 20) {
@@ -8698,9 +8793,37 @@
                 c.collected = true;
                 e.crowCoins = (e.crowCoins || 0) + 1;
                 e.targetCoin = null;
-                e.aiState = 'return';
+                e.aiState = 'flee';
+                e.fleeDir = (ecx < pcx ? -1 : 1);
                 this.spawnParticles(c.x, c.y, '#fde047', 6, 55);
               }
+            }
+          } else if (e.aiState === 'flee') {
+            e.vx = (e.fleeDir || 1) * 145;
+            e.vy = -52;
+            e.x += e.vx * dt;
+            e.y += e.vy * dt;
+            e.facing = e.vx >= 0 ? 1 : -1;
+            if (e.x < this.camera.x - 45 || e.x > this.camera.x + CONFIG.VIRTUAL_WIDTH + 45 || e.y < -40) {
+              // 画面外に逃走：運んだコインを消失させ、少し後に画面外から中央へ戻る
+              e.exitDir = e.fleeDir || 1;
+              e.crowCoins = 0;
+              e.hidden = true;
+              e.aiState = 'respawn';
+              e.respawnTimer = 2.6;
+            }
+          } else if (e.aiState === 'returnFromEdge') {
+            e.x += e.vx * dt;
+            e.y = e.homeY + Math.sin(e.phase * 0.9) * 5;
+            e.facing = e.vx >= 0 ? 1 : -1;
+            const targetX = e.returnTargetX ?? (this.camera.x + CONFIG.VIRTUAL_WIDTH * 0.5 - e.w * 0.5);
+            const reached = (e.vx < 0 && e.x <= targetX) || (e.vx > 0 && e.x >= targetX);
+            if (reached) {
+              e.x = targetX;
+              e.aiState = 'patrol';
+              e.vx = e.facing * 40;
+              e.vy = 0;
+              e.aiTimer = 2.0;
             }
           } else if (e.aiState === 'dive') {
             e.x += e.vx * dt;
@@ -8845,6 +8968,13 @@
             p.coyoteTimer = 0;
             this.hitEnemy(e, 2, 'stomp');
           } else {
+            if (e.kind === 'tanuki' && e.aiState === 'disguise' && (e.disguiseKind === 'coin' || e.disguiseKind === 'heart')) {
+              e.aiState = 'patrol';
+              e.disguiseKind = null;
+              e.aiTimer = 3.0;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#f1f5f9', 14, 72);
+              this.spawnPopup(e.x + e.w / 2, e.y - 8, 'ニセモノ!', '#fb7185');
+            }
             this.damagePlayer();
           }
         }
@@ -8853,6 +8983,9 @@
 
     hitEnemy(enemy, damage, method) {
       if (!enemy.alive || enemy.hidden) return;
+      if (enemy.kind === 'dog' && enemy.aiState === 'backjump' && method === 'weapon' && enemy.y < (enemy.baseY ?? enemy.y) - 3) {
+        return;
+      }
       if (enemy.kind === 'tanuki' && enemy.aiState === 'disguise') {
         enemy.aiState = 'patrol';
         enemy.disguiseKind = null;
@@ -10396,13 +10529,68 @@
         const y = Math.round(e.y);
         const cx = x + e.w / 2;
         const bottomY = y + e.h;
-        // タヌキ変身中：岩・段ボール・切株として描画
+        // タヌキ変身中：岩・段ボール・切株・偽コイン・偽ハートとして描画
         if (e.alive && e.kind === 'tanuki' && e.aiState === 'disguise') {
           const dk = e.disguiseKind || 'rock';
           ctx.save();
           if (e.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0) ctx.filter = 'brightness(2)';
           ctx.imageSmoothingEnabled = false;
-          if (dk === 'box' && Assets.has('itemBlock1')) {
+          if (dk === 'coin') {
+            const bob = Math.round(Math.sin(this.time * 4.5 + e.phase) * 2.5);
+            const fx = Math.round(cx);
+            const fy = Math.round(bottomY - 12 + bob);
+            const rx = Math.max(1.8, Math.abs(Math.cos(this.time * 4 + e.phase)) * 5.2);
+            const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, 9);
+            g.addColorStop(0, 'rgba(255, 228, 102, 0.45)');
+            g.addColorStop(1, 'rgba(255, 228, 102, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(fx - 9, fy - 9, 18, 18);
+            ctx.fillStyle = '#4a2606';
+            ctx.beginPath(); ctx.ellipse(fx, fy, rx + 1.1, 6.4, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.ellipse(fx, fy, rx, 5.3, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath(); ctx.ellipse(fx + 0.15, fy + 0.35, Math.max(0.8, rx * 0.92), 4.7, 0, 0, Math.PI * 2); ctx.fill();
+            if (rx > 2.0) {
+              ctx.fillStyle = '#92400e';
+              ctx.beginPath(); ctx.ellipse(fx, fy, rx * 0.72, 3.9, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#eab308';
+              ctx.beginPath(); ctx.ellipse(fx + 0.25, fy + 0.35, rx * 0.62, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#b45309';
+              ctx.fillRect(fx - 0.6, fy - 2.1, 1.4, 4.4);
+              ctx.fillStyle = '#fef9c3';
+              ctx.fillRect(fx - 1.1, fy - 2.3, 1.1, 2.5);
+            }
+            // よく見ると頭の上に小さな葉っぱ（見破るヒント）
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.ellipse(fx + 2, fy - 7, 2.5, 1.3, -0.5, 0, Math.PI * 2); ctx.fill();
+          } else if (dk === 'heart') {
+            const bob = Math.round(Math.sin(this.time * 4.2 + e.phase) * 2.5);
+            const fx = Math.round(cx);
+            const fy = Math.round(bottomY - 12 + bob);
+            const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, 10);
+            g.addColorStop(0, 'rgba(251, 113, 133, 0.45)');
+            g.addColorStop(1, 'rgba(251, 113, 133, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(fx - 10, fy - 10, 20, 20);
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.moveTo(fx, fy + 6.8);
+            ctx.bezierCurveTo(fx - 8.8, fy + 1.2, fx - 7.8, fy - 6.8, fx, fy - 2.8);
+            ctx.bezierCurveTo(fx + 7.8, fy - 6.8, fx + 8.8, fy + 1.2, fx, fy + 6.8);
+            ctx.fill();
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.moveTo(fx, fy + 5.4);
+            ctx.bezierCurveTo(fx - 7.2, fy + 0.6, fx - 6.4, fy - 5.4, fx, fy - 1.9);
+            ctx.bezierCurveTo(fx + 6.4, fy - 5.4, fx + 7.2, fy + 0.6, fx, fy + 5.4);
+            ctx.fill();
+            ctx.fillStyle = '#ffe4e6';
+            ctx.beginPath(); ctx.ellipse(fx - 2.5, fy - 2.0, 1.4, 0.9, -0.5, 0, Math.PI * 2); ctx.fill();
+            // よく見ると頭の上に小さな葉っぱ（見破るヒント）
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.ellipse(fx + 2, fy - 7, 2.5, 1.3, -0.5, 0, Math.PI * 2); ctx.fill();
+          } else if (dk === 'box' && Assets.has('itemBlock1')) {
             const col = ITEM_SPRITES.block1.cols[0];
             const row = ITEM_SPRITES.block1.rows[0];
             ctx.drawImage(Assets.images.itemBlock1, col.x, row.y, col.w, row.h, cx - 14, bottomY - 26, 28, 28);
