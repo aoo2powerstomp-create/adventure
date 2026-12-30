@@ -1845,10 +1845,19 @@ body {
   color: #cbd5e1;
 }
 
+.rotate-ok-btn {
+  margin-top: 6px;
+  min-width: 140px;
+}
+
 @media (max-width: 900px) and (orientation: portrait) and (pointer: coarse) {
   .rotate-notice {
     display: flex;
   }
+}
+
+.rotate-notice.is-dismissed {
+  display: none;
 }
 
 /* =========================================================

@@ -24,7 +24,7 @@
     select:      'assets/sound/fx/FX_select.mp3',
   };
 
-  const BGM_VOLUME = 0.16;
+  const BGM_VOLUME = 0.40;
 
   const SE_VOLUMES = {
     harisen:     0.95,
@@ -262,7 +262,7 @@
         dog:    { enabled: true, src: 'assets/character/enemy_dog.png',    cols: 6, drawHeight: 63, bottomPad: 0.19, frames: { walk: [0, 1, 2], dash: [3, 4], defeat: 5 } },
         tanuki: { enabled: true, src: 'assets/character/enemy_tanuki.png', cols: 3, drawHeight: 44, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, curl: 2 } },
         itachi: { enabled: true, src: 'assets/character/enemy_itachi.png', cols: 3, drawHeight: 42, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, dash: 2 } },
-        wolf:   { enabled: true, src: 'assets/character/enemy_wolf.png',   cols: 6, drawHeight: 48, bottomPad: 0.19, frames: { walk: [0, 1], dash: [3, 4], defeat: 5 } },
+        wolf:   { enabled: true, src: 'assets/character/enemy_wolf.png',   cols: 6, drawHeight: 63, bottomPad: 0.19, frames: { walk: [0, 1], dash: [3, 4], defeat: 5 } },
         sika:   { enabled: true, src: 'assets/character/enemy_sika.png',   cols: 7, drawHeight: 78, bottomPad: 0.19, frames: { walk: [0, 1, 2, 3], dash: [4, 5], defeat: 6 } },
         boar:   { enabled: true, src: 'assets/character/enemy_boar.png',   cols: 6, drawHeight: 87, bottomPad: 0.19, frames: { walk: [0, 1, 2], dash: [3, 4], defeat: 5 } },
         snake:  { enabled: true, src: 'assets/character/enemy_snake.png',  cols: 3, drawHeight: 46, bottomPad: 0.21, frames: { walk0: 0, walk1: 1, lunge: 2 } },
@@ -1817,7 +1817,7 @@
 
     loadSavedVolumes() {
       try {
-        const b = localStorage.getItem('amane_iori_bgm_vol_v2');
+        const b = localStorage.getItem('amane_iori_bgm_vol_v3');
         const s = localStorage.getItem('amane_iori_se_vol_v2');
         if (b !== null) {
           const bv = Math.max(0, Math.min(100, Math.round(Number(b))));
@@ -1845,7 +1845,7 @@
         this.bgmAudio.volume = Math.max(0, Math.min(1, this.bgmCurrentVol));
       }
       if (save) {
-        try { localStorage.setItem('amane_iori_bgm_vol_v2', String(clamped)); } catch (_) {}
+        try { localStorage.setItem('amane_iori_bgm_vol_v3', String(clamped)); } catch (_) {}
       }
     },
 
@@ -3084,6 +3084,8 @@
 
   const ui = {
     body: document.body,
+    rotateNotice: document.getElementById('rotate-notice'),
+    btnRotateOk: document.getElementById('btn-rotate-ok'),
     btnStart: document.getElementById('btn-start'),
     btnTitleStages: document.getElementById('btn-title-stages'),
     btnPause: document.getElementById('btn-pause'),
@@ -3211,6 +3213,7 @@
     btnDebugRush: document.getElementById('btn-debug-rush'),
     btnDebugStory: document.getElementById('btn-debug-story'),
     btnDebugCutin: document.getElementById('btn-debug-cutin'),
+    btnDebugEnding: document.getElementById('btn-debug-ending'),
     overlayStory: document.getElementById('overlay-story'),
     overlayOpening: document.getElementById('overlay-opening'),
     openingImg: document.getElementById('opening-img'),
@@ -3433,6 +3436,24 @@
     },
 
     _bindUI() {
+      if (ui.btnRotateOk) {
+        ui.btnRotateOk.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.requestMobileLandscapeFullscreen();
+          if (ui.rotateNotice) {
+            ui.rotateNotice.classList.add('is-dismissed');
+            ui.rotateNotice.setAttribute('aria-hidden', 'true');
+          }
+          if (AudioFX.enabled) {
+            if (this.mode === 'title') {
+              AudioFX.playTitleBGM();
+            } else if (AudioFX.bgmWanted) {
+              AudioFX.syncBGMForState(false);
+            }
+          }
+        });
+      }
+
       ui.btnStart.addEventListener('click', () => {
         AudioFX.unlock();
         AudioFX.stopBGM();
@@ -3892,6 +3913,14 @@
             this.loadStage(this.currentStageIndex, false);
           }
           this.enterQuizBattle();
+        });
+      }
+
+      if (ui.btnDebugEnding) {
+        ui.btnDebugEnding.addEventListener('click', () => {
+          AudioFX.unlock();
+          this.toggleDebug();
+          this.showEnding();
         });
       }
 
@@ -5242,6 +5271,7 @@
       const isMinigameMode = newMode === 'minigame' || newMode === 'quickdraw' || newMode === 'shell' ||
         newMode === 'whack' || newMode === 'spot' || newMode === 'flash' ||
         newMode === 'compare' || newMode === 'mash' || newMode === 'quiz_battle';
+      const isEncounterCutin = newMode === 'cutin' && !this._cutinAfterCb;
       if (newMode === 'title') {
         AudioFX.playTitleBGM();
       } else if (newMode === 'opening') {
@@ -5251,7 +5281,7 @@
       } else if (newMode === 'transform') {
         AudioFX.bgmWanted = true;
         AudioFX.setBGMPriorityState({ minigame: false, change: true });
-      } else if (isMinigameMode) {
+      } else if (isMinigameMode || isEncounterCutin) {
         AudioFX.bgmWanted = true;
         AudioFX.bgmNormalSrc = AudioFX.bgmStageMap[this.stage ? this.stage.id : 1] || 'assets/sound/bgm/bgm_stage_1.mp3';
         AudioFX.setBGMPriorityState({ minigame: true });
@@ -5260,6 +5290,7 @@
         AudioFX.playStageBGM(this.stage ? this.stage.id : 1);
       } else if (newMode === 'clear' || newMode === 'shop' || newMode === 'ending') {
         AudioFX.setBGMPriorityState({ minigame: false });
+        if (newMode === 'ending') this.endingStartTime = this.time;
       }
       ui.body.classList.toggle('state-title', newMode === 'title');
       ui.body.classList.toggle('state-charselect', newMode === 'charSelect');
@@ -6381,19 +6412,90 @@
       for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
         const ep = this.enemyProjectiles[i];
         ep.life -= dt;
+
+        // イノシシの延焼エフェクト（地面に残り続けてダメージ）
+        if (ep.kind === 'fireTrail') {
+          if (Math.random() < 0.18) {
+            this.spawnParticles(ep.x + (Math.random() - 0.5) * ep.w, ep.y - ep.h * 0.6, Math.random() < 0.5 ? '#fb923c' : '#fde047', 1, 24);
+          }
+          if (ep.life > 0.2 && this.aabb(p.x, p.y, p.w, p.h, ep.x - ep.w * 0.45, ep.y - ep.h + 1, ep.w * 0.9, ep.h - 1)) {
+            if (!p.isTransformed && p.starTimer <= 0) {
+              this.damagePlayer();
+            }
+          }
+          if (ep.life <= 0) this.enemyProjectiles.splice(i, 1);
+          continue;
+        }
+
+        // 熊の地面隆起攻撃（遅延して下から突き上げ）
+        if (ep.kind === 'groundSpike') {
+          if (ep.delay > 0) {
+            ep.delay -= dt;
+            if (ep.delay <= 0) {
+              this.spawnParticles(ep.x, ep.y - 2, ep.isBoss ? '#fde047' : '#d6c1a3', 5, 65);
+            }
+            continue;
+          }
+          ep.elapsed = (ep.elapsed || 0) + dt;
+          const rise = 0.10;
+          const hold = 0.24;
+          const fall = 0.18;
+          if (ep.elapsed < rise) {
+            ep.curH = ep.maxH * (ep.elapsed / rise);
+          } else if (ep.elapsed < rise + hold) {
+            ep.curH = ep.maxH;
+          } else if (ep.elapsed < rise + hold + fall) {
+            ep.curH = ep.maxH * (1 - (ep.elapsed - rise - hold) / fall);
+          } else {
+            ep.curH = 0;
+          }
+          if (ep.curH >= 8 && this.aabb(p.x, p.y, p.w, p.h, ep.x - ep.w * 0.42, ep.y - ep.curH + 2, ep.w * 0.84, ep.curH - 2)) {
+            if (!p.isTransformed && p.starTimer <= 0) {
+              this.damagePlayer();
+            }
+          }
+          if (ep.elapsed >= rise + hold + fall || ep.life <= 0) {
+            this.enemyProjectiles.splice(i, 1);
+          }
+          continue;
+        }
+
+        // 蛇の毒の水たまり（一定時間で消滅）
+        if (ep.kind === 'poisonPuddle') {
+          if (Math.random() < 0.10) {
+            this.spawnParticles(ep.x + (Math.random() - 0.5) * (ep.w - 4), ep.y - 2, Math.random() < 0.5 ? '#c084fc' : '#a3e635', 1, 18);
+          }
+          if (ep.life > 0.25 && this.aabb(p.x, p.y, p.w, p.h, ep.x - ep.w * 0.46, ep.y - ep.h, ep.w * 0.92, ep.h + 2)) {
+            if (!p.isTransformed && p.starTimer <= 0) {
+              this.damagePlayer();
+            }
+          }
+          if (ep.life <= 0) this.enemyProjectiles.splice(i, 1);
+          continue;
+        }
+
         ep.vy += ep.gravity * dt;
         ep.x += ep.vx * dt;
         ep.y += ep.vy * dt;
 
-        // 地面に当たったら消える
+        // 地面に当たったら消える（毒弾は毒の水たまりを生成）
         let hitGround = false;
+        let groundY = ep.y;
         for (const s of this.stage.solids) {
           if (s.kind === 'platform') continue;
           if (this.aabb(ep.x - ep.r, ep.y - ep.r, ep.r * 2, ep.r * 2, s.x, s.y, s.w, s.h)) {
             hitGround = true;
-            this.spawnParticles(ep.x, ep.y, ep.color, 4, 40);
+            groundY = s.y;
+            this.spawnParticles(ep.x, s.y, ep.color, ep.kind === 'poisonGlob' ? 7 : 4, ep.kind === 'poisonGlob' ? 55 : 40);
             break;
           }
+        }
+        if (hitGround && ep.kind === 'poisonGlob') {
+          this.enemyProjectiles.push({
+            x: ep.x, y: groundY, vx: 0, vy: 0, gravity: 0,
+            w: 32, h: 6, r: 16, life: 3.8, maxLife: 3.8,
+            color: '#a855f7', kind: 'poisonPuddle',
+          });
         }
         // プレイヤーにヒット
         if (!hitGround && this.aabb(p.x, p.y, p.w, p.h, ep.x - ep.r, ep.y - ep.r, ep.r * 2, ep.r * 2)) {
@@ -8653,6 +8755,25 @@
         if (e.hitFlash > 0) e.hitFlash -= dt;
         if (e.starHitCd > 0) e.starHitCd -= dt;
 
+        // ノックバック中は減速しながら吹き飛び移動（瞬間移動に見えるのを防ぐ）
+        if (e.knockTimer > 0) {
+          const dur = e.knockDuration || 0.22;
+          const ratio = Math.max(0, e.knockTimer / dur);
+          const curVx = (e.knockInitVx || 0) * ratio;
+          const nextX = e.x + curVx * _baseEnemyDt;
+          if (e.knockFreeBounds) {
+            const stageMaxX = Math.max(0, (this.stage ? this.stage.width : 5200) - e.w);
+            e.x = Math.max(0, Math.min(stageMaxX, nextX));
+          } else {
+            e.x = Math.max(e.minX, Math.min(e.maxX - e.w, nextX));
+          }
+          e.knockTimer = Math.max(0, e.knockTimer - _baseEnemyDt);
+          if (e.knockTimer <= 0) {
+            e.knockInitVx = 0;
+            e.knockDuration = 0;
+            e.knockFreeBounds = false;
+          }
+        } else {
         // 代表強化敵は動き1.3倍
         if (e.isRepBoss) dt = _baseEnemyDt * 1.3;
         e.phase += dt * 6;
@@ -8859,11 +8980,42 @@
               });
             }
             if (e.aiTimer <= 0) {
-              e.aiState = 'patrol';
+              // ワープせず自然に離れて落下して着地
+              e.aiState = 'dropFromHang';
+              e.vx = Math.cos(e.swingPhase || 0) * 55;
+              e.vy = -45;
               e.swingAngle = 0;
+            }
+          } else if (e.aiState === 'jumpToHang') {
+            // 地面から頭上の足場まで滑らかに飛びつく
+            e.jumpT = Math.min(1, (e.jumpT || 0) + dt / (e.jumpDur || 0.28));
+            const u = e.jumpT;
+            const ease = 1 - Math.pow(1 - u, 2);
+            const arc = Math.sin(u * Math.PI) * 16;
+            e.x = e.jumpStartX + (e.jumpTargetX - e.jumpStartX) * ease;
+            e.y = e.jumpStartY + (e.jumpTargetY - e.jumpStartY) * ease - arc;
+            e.facing = distX >= 0 ? 1 : -1;
+            if (e.jumpT >= 1) {
+              e.aiState = 'hang';
+              e.swingPhase = e.hangStartPhase || 0;
+              e.swingAngle = Math.sin(e.swingPhase) * 0.65;
+              e.x = e.jumpTargetX;
+              e.y = e.jumpTargetY;
+              e.aiTimer = 2.6 + Math.random() * 1.4;
+            }
+          } else if (e.aiState === 'dropFromHang') {
+            // ぶら下がり解除後、重力で地面まで落下して着地
+            e.vy = (e.vy || 0) + 680 * dt;
+            e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + (e.vx || 0) * dt));
+            e.y += e.vy * dt;
+            e.facing = distX >= 0 ? 1 : -1;
+            if (e.y >= e.groundY) {
               e.y = e.groundY;
+              e.vy = 0;
+              e.aiState = 'patrol';
               e.vx = (distX >= 0 ? 1 : -1) * 70;
               e.aiTimer = 2.2 + Math.random() * 1.2;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h, '#d6c1a3', 4, 34);
             }
           } else if (e.aiState === 'throw') {
             e.throwAge = (e.throwAge || 0) + dt;
@@ -8895,14 +9047,22 @@
               e.throwAge = 0;
               e.didThrow = false;
             } else if (e.aiTimer <= 0 && Math.random() < 0.04) {
-              // 頭上に足場があれば素早く飛びついてぶら下がり再開
+              // 頭上に足場があればワープせず飛びついてぶら下がりへ移行
               for (const s of this.stage.solids) {
                 if (s.kind === 'platform' && ecx >= s.x + 8 && ecx <= s.x + s.w - 8 && s.y < e.y && e.y - s.y < 140) {
-                  e.aiState = 'hang';
                   e.anchorX = Math.max(s.x + 14, Math.min(s.x + s.w - 14, ecx));
                   e.anchorY = s.y + s.h - 2;
-                  e.swingPhase = (distX >= 0 ? -0.4 : 0.4);
-                  e.aiTimer = 2.6 + Math.random() * 1.4;
+                  e.hangStartPhase = (distX >= 0 ? -0.4 : 0.4);
+                  const armLen = 30;
+                  const startAng = Math.sin(e.hangStartPhase) * 0.65;
+                  e.jumpStartX = e.x;
+                  e.jumpStartY = e.y;
+                  e.jumpTargetX = e.anchorX - Math.sin(startAng) * armLen - e.w / 2;
+                  e.jumpTargetY = e.anchorY + Math.cos(startAng) * armLen - e.h / 2;
+                  e.jumpT = 0;
+                  e.jumpDur = 0.28;
+                  e.aiState = 'jumpToHang';
+                  this.spawnParticles(e.x + e.w / 2, e.y + e.h, '#d6c1a3', 4, 34);
                   break;
                 }
               }
@@ -8957,10 +9117,23 @@
             if (e.aiTimer <= 0) { e.aiState = 'charge'; e.vx = e.facing * 290; e.aiTimer = 0.85; }
           } else {
             e.x += e.vx * dt;
-            if (Math.random() < 0.5) this.spawnParticles(e.x + (e.facing === 1 ? 0 : e.w), e.y + e.h - 2, '#e2e8f0', 1, 30);
+            // ダッシュ軌跡に延焼エフェクトを残す
+            e.fireTrailTimer = (e.fireTrailTimer || 0) - dt;
+            if (e.fireTrailTimer <= 0) {
+              e.fireTrailTimer = 0.085;
+              this.enemyProjectiles.push({
+                x: e.x + e.w / 2, y: e.y + e.h, vx: 0, vy: 0, gravity: 0,
+                w: 16, h: 11, r: 8, life: 2.2, maxLife: 2.2,
+                color: '#fb923c', kind: 'fireTrail',
+              });
+            }
+            if (Math.random() < 0.7) {
+              this.spawnParticles(e.x + (e.facing === 1 ? 0 : e.w), e.y + e.h - 2, Math.random() < 0.6 ? '#fb923c' : '#fde047', 1, 42);
+            }
             if (e.x <= e.minX || e.x + e.w >= e.maxX || e.aiTimer <= 0) {
               e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x));
               e.aiState = 'patrol'; e.vx = -e.facing * 30; e.aiTimer = 1.6;
+              e.fireTrailTimer = 0;
             }
           }
         } else if (e.kind === 'bear' || e.kind === 'bossBear') {
@@ -8988,6 +9161,23 @@
               AudioFX.play('bearStomp');
               this.triggerShake(e.boss ? 0.24 : 0.16, e.boss ? 4.2 : 3.0);
               this.spawnParticles(e.x + e.w / 2, e.y + e.h, e.boss ? '#ffe082' : '#d6c1a3', e.boss ? 12 : 8, 80);
+              // 両方向に地面を隆起させて衝撃波攻撃
+              const waveCount = e.boss ? 5 : 3;
+              const groundY = e.y + e.h;
+              const stageMaxX = this.stage ? this.stage.width : 5200;
+              for (const dir of [-1, 1]) {
+                for (let k = 0; k < waveCount; k++) {
+                  const sx = e.x + e.w / 2 + dir * (24 + k * 24);
+                  if (sx < 8 || sx > stageMaxX - 8) continue;
+                  this.enemyProjectiles.push({
+                    x: sx, y: groundY, vx: 0, vy: 0, gravity: 0,
+                    w: e.boss ? 20 : 16, maxH: e.boss ? 28 : 20, curH: 0,
+                    delay: k * 0.08, elapsed: 0, life: k * 0.08 + 0.65,
+                    r: 9, color: e.boss ? '#d97706' : '#a16207',
+                    kind: 'groundSpike', isBoss: !!e.boss,
+                  });
+                }
+              }
             }
           }
         } else if (e.kind === 'pigeon') {
@@ -9122,17 +9312,44 @@
             if (e.y <= e.homeY) { e.y = e.homeY; e.aiState = 'patrol'; e.vx = e.facing * 40; e.vy = 0; e.aiTimer = 2.0; }
           }
         } else if (e.kind === 'itachi') {
-          if (absDist < 130 && absDist > 22 && Math.abs(pcy - ecy) < 34) {
-            e.aiState = 'dash';
-            e.vx = (distX >= 0 ? 1 : -1) * 126;
+          if (e.baseY === undefined) e.baseY = e.y;
+          e.aiTimer = (e.aiTimer || 0) - dt;
+          if (e.aiState === 'leapWindup') {
+            // 飛び掛かり前の素早い溜め
+            if (Math.random() < 0.5) this.spawnParticles(e.x + e.w / 2, e.y + e.h - 1, '#e2e8f0', 1, 24);
+            if (e.aiTimer <= 0) {
+              e.aiState = 'leap';
+              const leapSpeed = Math.max(155, Math.min(235, absDist * 2.1));
+              e.vx = e.facing * leapSpeed;
+              e.vy = -255;
+              e.grounded = false;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h, '#fde68a', 6, 60);
+            }
+          } else if (e.aiState === 'leap') {
+            e.vy += 760 * dt;
+            e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + e.vx * dt));
+            e.y += e.vy * dt;
+            if (Math.random() < 0.45) this.spawnParticles(e.x + e.w / 2, e.y + e.h * 0.6, '#f8fafc', 1, 18);
+            if (e.y >= e.baseY) {
+              e.y = e.baseY;
+              e.vy = 0;
+              e.grounded = true;
+              e.aiState = 'patrol';
+              e.vx = e.facing * 60;
+              e.aiTimer = 1.35;
+              this.spawnParticles(e.x + e.w / 2, e.y + e.h, '#d6c1a3', 5, 42);
+            }
           } else {
-            e.aiState = 'patrol';
-            e.vx = (e.vx >= 0 ? 1 : -1) * 58;
+            e.x += e.vx * dt;
+            if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+            if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+            e.facing = e.vx >= 0 ? 1 : -1;
+            if (absDist < 170 && absDist > 26 && Math.abs(pcy - ecy) < 64 && e.aiTimer <= 0) {
+              e.aiState = 'leapWindup';
+              e.facing = distX >= 0 ? 1 : -1;
+              e.aiTimer = 0.22;
+            }
           }
-          e.x += e.vx * dt;
-          if (e.x <= e.minX && e.vx < 0 && e.x >= e.minX - 12) { e.x = e.minX; e.vx = Math.abs(e.vx); }
-          if (e.x + e.w >= e.maxX && e.vx > 0 && e.x + e.w <= e.maxX + 12) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
-          e.facing = e.vx >= 0 ? 1 : -1;
         } else if (e.kind === 'sika') {
           e.aiTimer -= dt;
           if (e.aiState === 'patrol') {
@@ -9163,7 +9380,23 @@
               e.aiState = 'windup'; e.facing = distX >= 0 ? 1 : -1; e.aiTimer = 0.55;
             }
           } else if (e.aiState === 'windup') {
-            if (e.aiTimer <= 0) { e.aiState = 'lunge'; e.vx = e.facing * 138; e.aiTimer = 0.52; }
+            if (Math.random() < 0.35) this.spawnParticles(e.x + (e.facing === 1 ? e.w : 0), e.y + e.h * 0.45, '#a855f7', 1, 22);
+            if (e.aiTimer <= 0) {
+              // 毒弾を放物線で吐き出す（着弾すると毒の水たまりに変化）
+              const spitSpeed = Math.max(85, Math.min(165, absDist * 1.35));
+              this.enemyProjectiles.push({
+                x: e.x + (e.facing === 1 ? e.w - 2 : 2),
+                y: e.y + e.h * 0.4,
+                vx: e.facing * spitSpeed,
+                vy: -135,
+                gravity: 460,
+                r: 4,
+                life: 2.0,
+                color: '#a855f7',
+                kind: 'poisonGlob',
+              });
+              e.aiState = 'lunge'; e.vx = e.facing * 110; e.aiTimer = 0.45;
+            }
           } else {
             e.x += e.vx * dt;
             if (e.x <= e.minX || e.x + e.w >= e.maxX || e.aiTimer <= 0) {
@@ -9200,6 +9433,7 @@
             if (e.y <= e.homeY) { e.y = e.homeY; e.aiState = 'patrol'; e.vx = e.facing * 54; e.vy = 0; e.aiTimer = 1.7; }
           }
         }
+        }
 
         dt = _baseEnemyDt;
         if (e.isWaveEnemy && this.activeArena) {
@@ -9229,7 +9463,6 @@
               const isBoyDashAttack = p.charId === 'boy' && p.dashTimer > 0;
               e.starHitCd = isBoyDashAttack ? 0.32 : 0.45;
               const pushDir = (e.x + e.w / 2) >= (p.x + p.w / 2) ? 1 : -1;
-              e.x += pushDir * (isBoyDashAttack ? 20 : 14);
               if (!e.flying) e.vy = isBoyDashAttack ? -150 : -120;
               e.vx = pushDir * (isBoyDashAttack ? 150 : 110);
               this.spawnParticles(
@@ -9269,6 +9502,17 @@
       }
     },
 
+    applyEnemyKnockback(enemy, pushDir, pushDist, duration) {
+      if (!enemy || !pushDist) return;
+      const wasOutsidePatrol = enemy.x < enemy.minX || enemy.x + enemy.w > enemy.maxX;
+      const freeMoveState = enemy.aiState === 'flee' || enemy.aiState === 'returnFromEdge' || enemy.aiState === 'fetchCoin' || enemy.aiState === 'dive';
+      enemy.knockFreeBounds = !enemy.isWaveEnemy && (wasOutsidePatrol || freeMoveState);
+      const dur = duration ?? Math.max(0.16, Math.min(0.32, 0.14 + pushDist * 0.003));
+      enemy.knockInitVx = pushDir * ((2 * pushDist) / dur);
+      enemy.knockTimer = dur;
+      enemy.knockDuration = dur;
+    },
+
     hitEnemy(enemy, damage, method) {
       if (!enemy.alive || enemy.hidden) return;
       if (enemy.kind === 'dog' && enemy.aiState === 'backjump' && method === 'weapon' && enemy.y < (enemy.baseY ?? enemy.y) - 3) {
@@ -9286,12 +9530,12 @@
         enemy.guardHits = (enemy.guardHits || 0) + 1;
         enemy.hitFlash = 0.10;
         if (enemy.guardHits === 1) {
-          enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * 8));
+          this.applyEnemyKnockback(enemy, pushDir, 8);
           AudioFX.play('guard');
           this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#d8e4ff', 4, 55);
           this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 4, 'GUARD', '#b8d4ff');
         } else if (enemy.guardHits === 2) {
-          enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * 18));
+          this.applyEnemyKnockback(enemy, pushDir, 18);
           AudioFX.play('guard');
           this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#93c5fd', 7, 75);
           this.spawnPopup(enemy.x + enemy.w / 2, enemy.y - 4, 'GUARD!', '#ffe066');
@@ -9300,7 +9544,7 @@
           enemy.aiState = 'patrol';
           enemy.aiTimer = 2.6;
           enemy.guardHits = 0;
-          enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x + pushDir * 24));
+          this.applyEnemyKnockback(enemy, pushDir, 24);
           this.hitstopTimer = Math.max(this.hitstopTimer, 0.06);
           AudioFX.play('enemyHit');
           this.spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#fde047', 12, 100);
@@ -9324,16 +9568,7 @@
             pushDist = [16, 28, 42, 58][wLv];
           }
         }
-        const wasOutsidePatrol = enemy.x < enemy.minX || enemy.x + enemy.w > enemy.maxX;
-        const freeMoveState = enemy.aiState === 'flee' || enemy.aiState === 'returnFromEdge' || enemy.aiState === 'fetchCoin' || enemy.aiState === 'dive';
-        const nextX = enemy.x + pushDir * pushDist;
-        if (!enemy.isWaveEnemy && (wasOutsidePatrol || freeMoveState)) {
-          // 巡回範囲外を移動中（逃走・画面外からの帰還・コイン回収・急降下）は minX/maxX へワープさせない
-          const stageMaxX = Math.max(0, (this.stage ? this.stage.width : 5200) - enemy.w);
-          enemy.x = Math.max(0, Math.min(stageMaxX, nextX));
-        } else {
-          enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, nextX));
-        }
+        this.applyEnemyKnockback(enemy, pushDir, pushDist);
       }
       const style = (method === 'star' || method === 'launch') ? 'super' : (damage >= 2 && method === 'weapon' ? 'weapon' : 'normal');
       this.spawnDamagePopup(enemy.x + enemy.w / 2, enemy.y + 4, damage, style);
@@ -10748,6 +10983,133 @@
       for (const ep of this.enemyProjectiles) {
         const x = Math.round(ep.x);
         const y = Math.round(ep.y);
+        if (ep.kind === 'fireTrail') {
+          const maxLife = ep.maxLife || 2.2;
+          const lifeRatio = Math.max(0, Math.min(1, ep.life / maxLife));
+          const age = maxLife - ep.life;
+          const fadeIn = Math.min(1, age / 0.12);
+          const fadeOut = ep.life < 0.55 ? Math.max(0, ep.life / 0.55) : 1;
+          const alpha = fadeIn * fadeOut;
+          const seed = ep.x * 0.37;
+          const hw = ep.w * 0.5;
+          const baseScale = 0.55 + 0.45 * Math.min(1, lifeRatio * 1.4);
+
+          ctx.save();
+          // 焦げ跡＆地面の照り返しグロー
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.fillStyle = '#29150e';
+          ctx.fillRect(Math.round(x - hw - 1), y - 1, Math.round(ep.w + 2), 3);
+
+          const glowR = ep.w * 0.9;
+          const glow = ctx.createRadialGradient(x, y - 3, 1, x, y - 3, glowR);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+          glow.addColorStop(0.55, 'rgba(220, 38, 38, 0.25)');
+          glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = glow;
+          ctx.fillRect(x - glowR, y - glowR * 0.9, glowR * 2, glowR * 1.1);
+
+          // 3本の揺れる炎の舌（外：赤 → 中：橙 → 芯：黄白）
+          const drawTongue = (ox, tw, th, sway, color) => {
+            const tx = x + ox;
+            const tipX = tx + sway;
+            const tipY = y - th;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(tx - tw, y);
+            ctx.quadraticCurveTo(tx - tw * 0.9, y - th * 0.45, tipX, tipY);
+            ctx.quadraticCurveTo(tx + tw * 0.9, y - th * 0.45, tx + tw, y);
+            ctx.closePath();
+            ctx.fill();
+          };
+
+          const t = this.time;
+          const hMid = (ep.h * 1.45 + Math.sin(t * 24 + seed) * 3.0) * baseScale;
+          const hL = (ep.h * 1.0 + Math.sin(t * 19 + seed + 1.7) * 2.3) * baseScale;
+          const hR = (ep.h * 1.08 + Math.cos(t * 21 + seed + 3.1) * 2.4) * baseScale;
+          const swayMid = Math.sin(t * 13 + seed) * 2.4;
+          const swayL = Math.cos(t * 15 + seed + 1.2) * 1.8 - 1.2;
+          const swayR = Math.sin(t * 14 + seed + 2.4) * 1.8 + 1.2;
+
+          // 外層（赤）
+          drawTongue(-4.5, 4.6, hL, swayL, '#dc2626');
+          drawTongue(4.5, 4.6, hR, swayR, '#dc2626');
+          drawTongue(0, 6.2, hMid, swayMid, '#ef4444');
+          // 中層（オレンジ）
+          drawTongue(-4.2, 3.0, hL * 0.74, swayL * 0.85, '#f97316');
+          drawTongue(4.2, 3.0, hR * 0.74, swayR * 0.85, '#f97316');
+          drawTongue(0, 4.3, hMid * 0.78, swayMid * 0.8, '#fb923c');
+          // 内芯（黄〜白）
+          drawTongue(0, 2.6, hMid * 0.46, swayMid * 0.55, '#fde047');
+          drawTongue(0, 1.5, hMid * 0.25, swayMid * 0.3, '#fef9c3');
+
+          // 立ち上る火の粉（2粒）
+          for (let s = 0; s < 2; s++) {
+            const sp = (t * 2.2 + seed + s * 0.53) % 1;
+            const sx = x + Math.sin(t * 9 + seed + s * 2.5) * 5.5 + (s === 0 ? -2.5 : 2.5);
+            const sy = y - 4 - sp * (ep.h * 2.2);
+            ctx.globalAlpha = alpha * (1 - sp);
+            ctx.fillStyle = sp < 0.45 ? '#fef08a' : '#fb923c';
+            ctx.fillRect(Math.round(sx), Math.round(sy), sp < 0.5 ? 2 : 1, sp < 0.5 ? 2 : 1);
+          }
+          ctx.restore();
+          continue;
+        }
+        if (ep.kind === 'groundSpike') {
+          if (ep.delay > 0 || ep.curH <= 1) continue;
+          const hw = Math.floor(ep.w / 2);
+          const h = Math.round(ep.curH);
+          ctx.save();
+          ctx.fillStyle = '#291d14';
+          ctx.beginPath();
+          ctx.moveTo(x - hw - 1, y);
+          ctx.lineTo(x, y - h - 1);
+          ctx.lineTo(x + hw + 1, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = ep.isBoss ? '#92400e' : '#78350f';
+          ctx.beginPath();
+          ctx.moveTo(x - hw + 1, y);
+          ctx.lineTo(x, y - h + 2);
+          ctx.lineTo(x + hw - 1, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = ep.isBoss ? '#fbbf24' : '#d6b08c';
+          ctx.beginPath();
+          ctx.moveTo(x - Math.floor(hw * 0.55), y);
+          ctx.lineTo(x, y - h + 4);
+          ctx.lineTo(x + 1, y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+        if (ep.kind === 'poisonPuddle') {
+          const alpha = ep.life < 0.55 ? Math.max(0, ep.life / 0.55) : 0.92;
+          const hw = Math.floor(ep.w / 2);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#4c1d95';
+          ctx.fillRect(x - hw, y - 4, ep.w, 6);
+          ctx.fillStyle = '#9333ea';
+          ctx.fillRect(x - hw + 2, y - 5, ep.w - 4, 5);
+          ctx.fillStyle = '#a3e635';
+          const b1 = Math.round(Math.sin(this.time * 8 + ep.x) * 1.5);
+          const b2 = Math.round(Math.cos(this.time * 6 + ep.x * 0.5) * 1.5);
+          ctx.fillRect(x - 8, y - 5 + b1, 4, 2);
+          ctx.fillRect(x + 5, y - 5 + b2, 3, 2);
+          ctx.restore();
+          continue;
+        }
+        if (ep.kind === 'poisonGlob') {
+          ctx.fillStyle = '#3b0764';
+          ctx.fillRect(x - 4, y - 4, 8, 8);
+          ctx.fillStyle = '#a855f7';
+          ctx.fillRect(x - 3, y - 3, 6, 6);
+          ctx.fillStyle = '#a3e635';
+          ctx.fillRect(x - 1, y - 2, 2, 2);
+          continue;
+        }
         // 鳥のフン（白いしずく型・黒フチで視認性高く）
         ctx.fillStyle = '#2d3748';
         ctx.fillRect(x - 3, y - 4, 6, 7);
@@ -10963,6 +11325,10 @@
             box = MONKEY_SPRITES.defeat[idx];
           } else if (e.aiState === 'hang') {
             box = MONKEY_SPRITES.hang[Math.floor(this.time * 6) % 3];
+          } else if (e.aiState === 'jumpToHang') {
+            box = MONKEY_SPRITES.hang[0];
+          } else if (e.aiState === 'dropFromHang') {
+            box = MONKEY_SPRITES.walk[0];
           } else if (e.aiState === 'throw') {
             const idx = (e.throwAge || 0) < 0.16 ? 0 : ((e.throwAge || 0) < 0.32 ? 1 : 2);
             box = MONKEY_SPRITES.throw[idx];
@@ -11172,6 +11538,9 @@
       const H = ec.height;
       ectx.imageSmoothingEnabled = false;
 
+      const t = Math.max(0, this.time - (this.endingStartTime || 0));
+      const groundY = 108;
+
       const sky = ectx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, '#0a1026');
       sky.addColorStop(0.65, '#2d3b75');
@@ -11190,36 +11559,216 @@
       // 大きな朝日・満月
       ectx.fillStyle = '#fff5cf';
       ectx.beginPath();
-      ectx.arc(240, 86, 26, 0, Math.PI * 2);
+      ectx.arc(240, 82, 26, 0, Math.PI * 2);
       ectx.fill();
 
-      // 地面
+      // 地面（右→左の行進感が出るよう草模様をスクロール）
       ectx.fillStyle = '#2d6a3b';
-      ectx.fillRect(0, 108, W, H - 108);
+      ectx.fillRect(0, groundY, W, H - groundY);
       ectx.fillStyle = '#6fd16a';
-      ectx.fillRect(0, 108, W, 3);
-
-      // 2人の主人公（壱織と天響）が並んで歩いて喜ぶ！
-      const hop1 = Math.abs(Math.sin(this.time * 5.2)) * 8;
-      const hop2 = Math.abs(Math.sin(this.time * 5.2 + 0.9)) * 8;
-      drawCharacterSprite(ectx, 'boy', {
-        x: 204, y: Math.round(112 - hop1), facing: 1, grounded: hop1 < 1,
-        vx: 70, animTime: this.time * 1.1, scale: 1.45, time: this.time,
-      });
-      drawCharacterSprite(ectx, 'girl', {
-        x: 276, y: Math.round(112 - hop2), facing: -1, grounded: hop2 < 1,
-        vx: 70, animTime: this.time * 1.1 + 0.5, scale: 1.45, time: this.time,
-      });
-
-      // 周囲に浮かぶ星・ハート
-      ectx.font = 'bold 12px sans-serif';
-      ectx.textAlign = 'center';
-      for (let k = 0; k < 6; k++) {
-        const px = 140 + k * 40 + Math.sin(this.time * 2 + k) * 6;
-        const py = 36 + ((k * 17) % 34) + Math.cos(this.time * 3 + k) * 6;
-        ectx.fillStyle = k % 2 === 0 ? '#ffe066' : '#ff8ec6';
-        ectx.fillText(k % 2 === 0 ? '★' : '♥', px, py);
+      ectx.fillRect(0, groundY, W, 3);
+      ectx.fillStyle = '#3f8a4b';
+      const grassScroll = (this.time * 42) % 32;
+      for (let gx = -32; gx < W + 32; gx += 32) {
+        ectx.fillRect(Math.round(gx + grassScroll), groundY + 6, 10, 2);
+        ectx.fillRect(Math.round(gx + grassScroll + 14), groundY + 14, 6, 2);
       }
+
+      // 全キャラ紹介パレード（右から登場 → 中央でアクション＋名前表示 → 左へ退場）
+      const cast = [
+        { type: 'hero',  id: 'boy',    name: '壱織（いおり）', role: 'しゅじんこう' },
+        { type: 'hero',  id: 'girl',   name: '天響（あまね）', role: 'しゅじんこう' },
+        { type: 'enemy', id: 'mouse',  name: 'ねずみ',         role: 'てきキャラ' },
+        { type: 'enemy', id: 'pigeon', name: 'ハト',           role: 'てきキャラ', fly: true },
+        { type: 'enemy', id: 'crow',   name: 'カラス',         role: 'てきキャラ', fly: true },
+        { type: 'enemy', id: 'bat',    name: 'コウモリ',       role: 'てきキャラ', fly: true },
+        { type: 'enemy', id: 'dog',    name: 'いぬ',           role: 'てきキャラ' },
+        { type: 'enemy', id: 'tanuki', name: 'タヌキ',         role: 'てきキャラ' },
+        { type: 'enemy', id: 'itachi', name: 'イタチ',         role: 'てきキャラ' },
+        { type: 'enemy', id: 'wolf',   name: 'オオカミ',       role: 'てきキャラ' },
+        { type: 'enemy', id: 'sika',   name: 'シカ',           role: 'てきキャラ' },
+        { type: 'enemy', id: 'boar',   name: 'イノシシ',       role: 'てきキャラ' },
+        { type: 'enemy', id: 'snake',  name: 'ヘビ',           role: 'てきキャラ' },
+        { type: 'enemy', id: 'bear',   name: 'クマ',           role: 'てきキャラ' },
+        { type: 'enemy', id: 'turtle', name: 'カメ',           role: 'てきキャラ' },
+        { type: 'enemy', id: 'monkey', name: 'サル',           role: 'てきキャラ' },
+        { type: 'boss',  stageId: 1,   name: 'ネズミ親分',     role: 'STAGE 1 ボス' },
+        { type: 'boss',  stageId: 2,   name: '非行バト',       role: 'STAGE 2 ボス' },
+        { type: 'boss',  stageId: 3,   name: '盗人カラス',     role: 'STAGE 3 ボス' },
+        { type: 'boss',  stageId: 4,   name: 'ヤンキーウサギ', role: 'STAGE 4 ボス' },
+        { type: 'boss',  stageId: 5,   name: '化かしタヌキ',   role: 'STAGE 5 ボス' },
+        { type: 'boss',  stageId: 6,   name: 'スパイシカ',     role: 'STAGE 6 ボス' },
+        { type: 'boss',  stageId: 7,   name: '暴君いたち',     role: 'STAGE 7 ボス' },
+        { type: 'boss',  stageId: 8,   name: '暴れイノシシ',   role: 'STAGE 8 ボス' },
+        { type: 'boss',  stageId: 9,   name: 'ヘビキング',     role: 'STAGE 9 ボス' },
+        { type: 'boss',  stageId: 10,  name: 'クマキング',     role: 'STAGE 10 ボス' },
+      ];
+
+      const SLOT_DUR = 3.2;
+      const ENTER_END = 0.95;
+      const ACTION_END = 2.25;
+      const slotIdx = Math.floor(t / SLOT_DUR) % cast.length;
+      const localT = t % SLOT_DUR;
+      const item = cast[slotIdx];
+
+      const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
+      const easeInCubic = (u) => u * u * u;
+
+      let cx = W / 2;
+      let isAction = false;
+      let actionT = 0;
+      let actionDur = ACTION_END - ENTER_END;
+      let nameAlpha = 0;
+
+      if (localT < ENTER_END) {
+        const u = localT / ENTER_END;
+        cx = (W + 56) + (W / 2 - (W + 56)) * easeOutCubic(u);
+      } else if (localT < ACTION_END) {
+        cx = W / 2;
+        isAction = true;
+        actionT = localT - ENTER_END;
+        const fadeIn = Math.min(1, actionT / 0.18);
+        const fadeOut = Math.min(1, (ACTION_END - localT) / 0.18);
+        nameAlpha = Math.min(fadeIn, fadeOut);
+      } else {
+        const u = (localT - ACTION_END) / (SLOT_DUR - ACTION_END);
+        cx = W / 2 + (-64 - W / 2) * easeInCubic(u);
+      }
+
+      // 地面の影
+      ectx.save();
+      ectx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ectx.beginPath();
+      ectx.ellipse(Math.round(cx), groundY + 3, item.type === 'boss' ? 24 : 16, 4, 0, 0, Math.PI * 2);
+      ectx.fill();
+      ectx.restore();
+
+      const actionProg = isAction ? actionT / actionDur : 0;
+      const hopY = isAction
+        ? Math.abs(Math.sin(actionProg * Math.PI * (item.type === 'boss' ? 1 : 2))) * (item.type === 'boss' ? 14 : (item.fly ? 10 : 12))
+        : 0;
+      const flyBase = item.fly ? 26 + Math.sin(this.time * 5.2) * 5 : 0;
+      const drawY = Math.round(groundY + 4 - hopY - flyBase);
+
+      // キャラ描画
+      if (item.type === 'hero') {
+        drawCharacterSprite(ectx, item.id, {
+          x: Math.round(cx),
+          y: drawY,
+          facing: -1,
+          grounded: hopY < 1,
+          vx: isAction ? 0 : -80,
+          animTime: this.time * 1.15,
+          attacking: isAction,
+          attackProgress: isAction ? Math.min(1, (actionT * 1.4) % 1) : 0,
+          scale: 1.5,
+          time: this.time,
+        });
+      } else if (item.type === 'enemy' && item.id === 'turtle' && Assets.hasEnemy('turtle')) {
+        const img = Assets.enemyImages.turtle;
+        const box = isAction
+          ? TURTLE_SPRITES[3 + (Math.floor(this.time * 6) % 3)]
+          : TURTLE_SPRITES[Math.floor(this.time * 4.5) % 3];
+        const sh = img.height;
+        const drawH = 44;
+        const drawW = Math.round(drawH * (box.w / sh));
+        ectx.save();
+        ectx.imageSmoothingEnabled = false;
+        ectx.drawImage(img, box.x, 0, box.w, sh, Math.round(cx - drawW / 2), drawY - drawH + 4, drawW, drawH);
+        ectx.restore();
+      } else if (item.type === 'enemy' && item.id === 'monkey' && Assets.hasEnemy('monkey')) {
+        const img = Assets.enemyImages.monkey;
+        const box = isAction
+          ? MONKEY_SPRITES.throw[Math.min(2, Math.floor(actionProg * 3))]
+          : MONKEY_SPRITES.walk[Math.floor(this.time * 8) % 4];
+        const drawH = 46;
+        const drawW = Math.round(drawH * (box.w / box.h));
+        ectx.save();
+        ectx.imageSmoothingEnabled = false;
+        ectx.drawImage(img, box.x, box.y, box.w, box.h, Math.round(cx - drawW / 2), drawY - drawH, drawW, drawH);
+        ectx.restore();
+      } else if (item.type === 'enemy' && Assets.hasEnemy(item.id)) {
+        const cfg = CONFIG.ASSETS.enemies[item.id];
+        const img = Assets.enemyImages[item.id];
+        const cols = cfg.cols || 3;
+        const sw = img.width / cols;
+        const sh = img.height;
+        let frameIdx = 0;
+        if (cols >= 6 && cfg.frames && cfg.frames.walk) {
+          const seq = (isAction && cfg.frames.dash && cfg.frames.dash.length > 0) ? cfg.frames.dash : cfg.frames.walk;
+          const fps = isAction ? 8 : (cfg.walkFps || 6);
+          frameIdx = seq[Math.floor(this.time * fps) % seq.length];
+        } else if (isAction) {
+          frameIdx = Math.min(cols - 1, cols >= 3 ? 2 : 1);
+        } else {
+          frameIdx = Math.floor(this.time * 6) % Math.min(2, cols);
+        }
+        const rawH = cfg.drawHeight || 42;
+        const drawH = Math.min(72, Math.max(38, Math.round(rawH * 0.92)));
+        const drawW = Math.round(drawH * (sw / sh));
+        const padBottom = Math.round(drawH * (cfg.bottomPad || 0.14));
+        ectx.save();
+        ectx.imageSmoothingEnabled = false;
+        ectx.drawImage(img, frameIdx * sw, 0, sw, sh, Math.round(cx - drawW / 2), drawY - drawH + padBottom, drawW, drawH);
+        ectx.restore();
+      } else if (item.type === 'boss' && Assets.hasMiniBoss(item.stageId)) {
+        const cfg = CONFIG.ASSETS.miniBosses[item.stageId];
+        const img = Assets.miniBossImages[String(item.stageId)];
+        const cols = cfg.cols || 5;
+        const sw = img.width / cols;
+        const sh = img.height;
+        const frameIdx = isAction ? Math.min(cols - 1, 1 + (Math.floor(this.time * 7) % Math.max(1, cols - 2))) : (Math.floor(this.time * 5) % Math.min(2, cols));
+        const drawH = 74;
+        const drawW = Math.round(drawH * (sw / sh));
+        const padBottom = Math.round(drawH * (cfg.bottomPad || 0.04));
+        ectx.save();
+        ectx.imageSmoothingEnabled = false;
+        ectx.drawImage(img, frameIdx * sw, 0, sw, sh, Math.round(cx - drawW / 2), drawY - drawH + padBottom, drawW, drawH);
+        ectx.restore();
+      }
+
+      // アクション中のキラキラ演出
+      if (isAction) {
+        ectx.save();
+        ectx.font = 'bold 12px sans-serif';
+        ectx.textAlign = 'center';
+        const sparkColor = item.type === 'boss' ? '#ffe066' : (item.type === 'hero' ? '#ff9ec9' : '#7ae7ff');
+        for (let k = 0; k < 4; k++) {
+          const ang = this.time * 5 + k * (Math.PI / 2);
+          const rx = cx + Math.cos(ang) * 34;
+          const ry = drawY - 26 + Math.sin(ang) * 14;
+          ectx.globalAlpha = Math.max(0.3, Math.sin(actionProg * Math.PI));
+          ectx.fillStyle = sparkColor;
+          ectx.fillText(k % 2 === 0 ? '★' : '✦', rx, ry);
+        }
+        ectx.restore();
+      }
+
+      // 中央アクション時のキャラ名プレート表示
+      if (nameAlpha > 0.01) {
+        ectx.save();
+        ectx.globalAlpha = nameAlpha;
+        const panelW = Math.max(150, item.name.length * 16 + 40);
+        const panelH = 34;
+        const px = Math.round(W / 2 - panelW / 2);
+        const py = 10;
+        ectx.fillStyle = 'rgba(10, 16, 38, 0.86)';
+        ectx.strokeStyle = item.type === 'boss' ? '#fbbf24' : (item.type === 'hero' ? '#ff8ec6' : '#7ae7ff');
+        ectx.lineWidth = 2;
+        ectx.fillRect(px, py, panelW, panelH);
+        ectx.strokeRect(px, py, panelW, panelH);
+
+        ectx.textAlign = 'center';
+        ectx.font = 'bold 9px sans-serif';
+        ectx.fillStyle = item.type === 'boss' ? '#fde047' : (item.type === 'hero' ? '#ffc2e0' : '#bae6fd');
+        ectx.fillText(item.role, W / 2, py + 11);
+
+        ectx.font = 'bold 14px sans-serif';
+        ectx.fillStyle = '#ffffff';
+        ectx.fillText(item.name, W / 2, py + 27);
+        ectx.restore();
+      }
+
       ectx.textAlign = 'left';
     },
 
