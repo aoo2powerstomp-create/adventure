@@ -254,6 +254,8 @@
       stage10Far:    { enabled: true, src: 'assets/background/bg_stage10_far.jpeg' },
       stage10Mid:    { enabled: true, src: 'assets/background/bg_stage10_mid.png' },
       stage10Ground: { enabled: true, src: 'assets/background/bg_stage10_ground.png' },
+
+      stage11Far:    { enabled: true, src: 'assets/background/Last_stage.jpeg' },
       enemies: {
         mouse:  { enabled: true, src: 'assets/character/enemy_mouse.png',  cols: 3, drawHeight: 34, bottomPad: 0.23, frames: { walk0: 0, walk1: 1, hurt: 2 } },
         pigeon: { enabled: true, src: 'assets/character/enemy_pigeon.png', cols: 2, drawHeight: 32, bottomPad: 0,    frames: { fly0: 0, fly1: 1 } },
@@ -269,6 +271,8 @@
         bear:   { enabled: true, src: 'assets/character/enemy_bear.png',   cols: 7, drawHeight: 62, bottomPad: 0.18, walkFps: 3.5, frames: { walk: [0, 1, 2, 3], dash: [4, 5], defeat: 6 } },
         turtle: { enabled: true, src: 'assets/character/tatol.png',        cols: 8, drawHeight: 42, bottomPad: 0.14, walkFps: 4.5, frames: { walk: [0, 1, 2], guard: [3, 4, 5], defeat: [6, 7] } },
         monkey: { enabled: true, src: 'assets/character/monky.png',        cols: 1, drawHeight: 42, bottomPad: 0.04 },
+        lastBoss1: { enabled: true, src: 'assets/character/enemy_boss_1.png', cols: 1, drawHeight: 54, bottomPad: 0.02 },
+        lastBoss2: { enabled: true, src: 'assets/character/enemy_boss_2.png', cols: 1, drawHeight: 54, bottomPad: 0.02 },
       },
       miniBosses: {
         1:  { enabled: true, src: 'assets/character/Stage1_boss_stand.png',  cols: 5, drawHeight: 128, bottomPad: 0.026 },
@@ -1276,6 +1280,35 @@
         [['bear',   3280, 224, 2960, 3400, 0.0], ['bear',   3010, 224, 2950, 3400, 0.7], ['boar', 3340, 224, 2950, 3400, 1.4]],
       ],
     }),
+    // ラストステージ（Stage 11）：ひみつの研究所（2大博士ボス同時出現・HP30）
+    {
+      id: 11,
+      name: 'ひみつの研究所',
+      theme: 'lab',
+      isLastStage: true,
+      width: 640,
+      spawn: { x: 64, y: 170 },
+      checkpoint: null,
+      goal: { x: 584, y: 170, w: 28, h: 54 },
+      solids: [
+        { x: 0, y: 224, w: 640, h: 46, kind: 'ground' },
+        { x: 96, y: 162, w: 96, h: 12, kind: 'platform' },
+        { x: 272, y: 138, w: 96, h: 12, kind: 'platform' },
+        { x: 448, y: 162, w: 96, h: 12, kind: 'platform' },
+      ],
+      coins: [],
+      items: [],
+      props: [],
+      springs: [],
+      switches: [],
+      shutters: [],
+      breakables: [],
+      arenas: [],
+      enemies: [
+        ['lastBoss1', 380, 224, 24, 616, 0.0],
+        ['lastBoss2', 510, 224, 24, 616, 0.7],
+      ],
+    },
   ];
 
   /* =====================================================================
@@ -1374,6 +1407,58 @@
       { x: 1837, y: 470, w: 341, h: 471 },
       { x: 2218, y: 470, w: 426, h: 471 },
     ],
+  };
+
+  // ラストステージ2大ボス（enemy_boss_1.png / enemy_boss_2.png）フレーム切り出し座標
+  const LAST_BOSS_SPRITES = {
+    lastBoss1: {
+      walk: [
+        { x: 92,   y: 78,  w: 225, h: 341 },
+        { x: 476,  y: 79,  w: 204, h: 340 },
+        { x: 851,  y: 80,  w: 223, h: 339 },
+        { x: 1231, y: 80,  w: 235, h: 335 },
+      ],
+      attack1: [
+        { x: 36,   y: 509, w: 306, h: 342 },
+        { x: 447,  y: 509, w: 308, h: 342 },
+        { x: 834,  y: 509, w: 346, h: 342 },
+        { x: 1205, y: 509, w: 560, h: 342 },
+      ],
+      attack2: [
+        { x: 54,   y: 949, w: 327, h: 332 },
+        { x: 433,  y: 957, w: 326, h: 324 },
+        { x: 812,  y: 963, w: 308, h: 318 },
+        { x: 1203, y: 957, w: 303, h: 324 },
+      ],
+      damage: [
+        { x: 51,   y: 1369, w: 283, h: 345 },
+        { x: 474,  y: 1403, w: 226, h: 311 },
+      ],
+    },
+    lastBoss2: {
+      walk: [
+        { x: 459,  y: 71,  w: 232, h: 341 },
+        { x: 844,  y: 73,  w: 228, h: 339 },
+        { x: 1242, y: 71,  w: 227, h: 340 },
+        { x: 1621, y: 72,  w: 234, h: 338 },
+      ],
+      attack1: [
+        { x: 400,  y: 506, w: 282, h: 337 },
+        { x: 812,  y: 512, w: 286, h: 331 },
+        { x: 1188, y: 515, w: 353, h: 328 },
+        { x: 1594, y: 510, w: 299, h: 333 },
+      ],
+      attack2: [
+        { x: 418,  y: 936, w: 288, h: 340 },
+        { x: 801,  y: 970, w: 321, h: 309 },
+        { x: 1172, y: 975, w: 379, h: 305 },
+        { x: 1576, y: 931, w: 307, h: 345 },
+      ],
+      damage: [
+        { x: 443,  y: 1373, w: 275, h: 334 },
+        { x: 835,  y: 1380, w: 226, h: 327 },
+      ],
+    },
   };
 
   /* =====================================================================
@@ -1483,6 +1568,7 @@
       8: 'assets/sound/bgm/bgm_stage_1.mp3',
       9: 'assets/sound/bgm/bgm_stage_1.mp3',
       10: 'assets/sound/bgm/bgm_stage_1.mp3',
+      11: 'assets/sound/bgm/bgm_battle_.mp3',
     },
 
     preloadBGM(src) {
@@ -2325,6 +2411,8 @@
       bat:      { w: 22, h: 16, hp: 4,  vx: -54, ground: false, score: 280, boss: false },
       turtle:   { w: 22, h: 20, hp: 6,  vx: -28, ground: true,  score: 320, boss: false },
       monkey:   { w: 22, h: 24, hp: 5,  vx: -62, ground: true,  score: 340, boss: false },
+      lastBoss1:{ w: 30, h: 46, hp: 30, vx: -46, ground: true,  score: 5000, boss: true },
+      lastBoss2:{ w: 30, h: 46, hp: 30, vx: -40, ground: true,  score: 5000, boss: true },
     };
     const s = specs[kind];
     return {
@@ -2567,7 +2655,7 @@
     const mbMaxX = Math.min(mbSolid.x + mbSolid.w - mbW - rightPad, def.goal.x - mbW - 44);
     const mbX = Math.max(mbSolid.x + leftPad, Math.min(mbMaxX, targetMbX));
     const mbGroundY = mbSolid.y;
-    const mb = {
+    const mb = def.isLastStage ? null : {
       kind: mbInfo.kind,
       name: mbInfo.name,
       portrait: mbInfo.portrait,
@@ -2798,7 +2886,7 @@
       if (!isFly) rep.y = midBossSolid.y - rep.h;
       rep.scoreValue = Math.round((rep.scoreValue || 250) * 2.5);
       stageEnemies.push(rep);
-    } else {
+    } else if (!def.isLastStage) {
       // 既存ステージ定義（Stage9/10）の中ボスも中盤へ移動し、足場の外へ行かないようクランプ
       for (const e of stageEnemies) {
         if (!e.boss) continue;
@@ -2819,7 +2907,7 @@
       waveEnemies: [],
       waves: a.waves.map((w) => w.map((e) => [...e])),
     }));
-    if (arenasData.length === 0) {
+    if (!def.isLastStage && arenasData.length === 0) {
       const stageEnemyPool = {
         2:  [['mouse', 'mouse', 'pigeon'], ['pigeon', 'mouse', 'mouse']],
         3:  [['mouse', 'mouse', 'crow'],   ['crow', 'mouse', 'mouse']],
@@ -3403,6 +3491,20 @@
         });
         ui.stageGrid.appendChild(btn);
       });
+
+      // ボス撃破後シーン（エンディングストーリー → エンドロール）へのショートカット
+      const endBtn = document.createElement('button');
+      endBtn.type = 'button';
+      endBtn.className = 'stage-tile-btn';
+      endBtn.innerHTML = `<span class="stage-tile-num">ENDING</span><span class="stage-tile-name">ボス撃破後</span>`;
+      endBtn.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.play('select');
+        this.startEndingStory(() => {
+          this.showEnding();
+        });
+      });
+      ui.stageGrid.appendChild(endBtn);
     },
 
     _refreshStageSelectHighlight() {
@@ -4049,6 +4151,42 @@
         },
       ];
       this._openingIndex = 0;
+      this._openingAfterCb = null;
+      this.setMode('opening');
+      this.renderOpeningSlide();
+    },
+
+    startEndingStory(onAfter) {
+      this.stopOpeningTyping();
+      if (this._openingFadeTimer) {
+        clearTimeout(this._openingFadeTimer);
+        this._openingFadeTimer = null;
+      }
+      if (ui.overlayOpening) ui.overlayOpening.classList.remove('is-fading');
+      this._openingSlides = [
+        {
+          img: 'assets/background/Last_stage_2.jpeg',
+          speaker: 'ビール＆ゲーツ',
+          text: 'ぐぬぬ…！や、やられた…！\nもう悪さはしないから許してくれ〜！',
+        },
+        {
+          img: 'assets/background/start_machine.jpeg',
+          speaker: '天響＆壱織',
+          text: 'よし！これで2人はおとなしくなったぞ！\n中和マシンのスイッチ、ON！',
+        },
+        {
+          img: 'assets/background/start_machine.jpeg',
+          speaker: 'パパ',
+          text: 'おおっ！中和ガスが空いっぱいに広がっていくぞ！\nみんな、よくがんばってくれたな！',
+        },
+        {
+          img: 'assets/background/game_clear.jpeg',
+          speaker: '天響＆壱織',
+          text: 'やったー！動物たちもみんな元に戻ったよ！\nこうして街と森に、やさしい平和が戻りました！',
+        },
+      ];
+      this._openingIndex = 0;
+      this._openingAfterCb = typeof onAfter === 'function' ? onAfter : () => this.showEnding();
       this.setMode('opening');
       this.renderOpeningSlide();
     },
@@ -4170,11 +4308,17 @@
     finishOpeningStory() {
       this.stopOpeningTyping();
       if (this._openingFadeTimer) return;
+      const afterCb = this._openingAfterCb;
+      this._openingAfterCb = null;
       if (ui.overlayOpening) ui.overlayOpening.classList.add('is-fading');
       this._openingFadeTimer = setTimeout(() => {
         this._openingFadeTimer = null;
         if (ui.overlayOpening) ui.overlayOpening.classList.remove('is-fading');
-        this.setMode('charSelect');
+        if (typeof afterCb === 'function') {
+          afterCb();
+        } else {
+          this.setMode('charSelect');
+        }
       }, 380);
     },
 
@@ -6224,7 +6368,7 @@
         AudioFX.play('clear');
         this.spawnParticles(g.x + g.w / 2, g.y + 18, '#ffe28a', 14, 110);
         if (this.currentStageIndex >= STAGES.length - 1) {
-          this.playStoryScene(this.stage.id, 'outro', () => {
+          this.startEndingStory(() => {
             this.showEnding();
           });
         } else {
@@ -6478,7 +6622,7 @@
         ep.x += ep.vx * dt;
         ep.y += ep.vy * dt;
 
-        // 地面に当たったら消える（毒弾は毒の水たまりを生成）
+        // 地面に当たったら消える（毒弾・フラスコは毒の水たまりを生成）
         let hitGround = false;
         let groundY = ep.y;
         for (const s of this.stage.solids) {
@@ -6486,14 +6630,15 @@
           if (this.aabb(ep.x - ep.r, ep.y - ep.r, ep.r * 2, ep.r * 2, s.x, s.y, s.w, s.h)) {
             hitGround = true;
             groundY = s.y;
-            this.spawnParticles(ep.x, s.y, ep.color, ep.kind === 'poisonGlob' ? 7 : 4, ep.kind === 'poisonGlob' ? 55 : 40);
+            this.spawnParticles(ep.x, s.y, ep.color, (ep.kind === 'poisonGlob' || ep.kind === 'chemFlask') ? 8 : 4, (ep.kind === 'poisonGlob' || ep.kind === 'chemFlask') ? 60 : 40);
             break;
           }
         }
-        if (hitGround && ep.kind === 'poisonGlob') {
+        if (hitGround && (ep.kind === 'poisonGlob' || ep.kind === 'chemFlask')) {
           this.enemyProjectiles.push({
             x: ep.x, y: groundY, vx: 0, vy: 0, gravity: 0,
-            w: 32, h: 6, r: 16, life: 3.8, maxLife: 3.8,
+            w: ep.kind === 'chemFlask' ? 42 : 32, h: 6, r: ep.kind === 'chemFlask' ? 21 : 16,
+            life: ep.kind === 'chemFlask' ? 4.2 : 3.8, maxLife: ep.kind === 'chemFlask' ? 4.2 : 3.8,
             color: '#a855f7', kind: 'poisonPuddle',
           });
         }
@@ -9102,6 +9247,118 @@
           if (e.x + e.w >= e.maxX && e.vx > 0) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); e.facing = -1; }
           e.y += e.vy * dt;
           if (e.y >= e.homeY - e.h) { e.y = e.homeY - e.h; e.vy = 0; e.grounded = true; }
+        } else if (e.kind === 'lastBoss1') {
+          // ラストボス1：サイバー博士（エレクトリックバースト／サイバークロースワイプ）
+          e.aiTimer = (e.aiTimer ?? 1.4) - dt;
+          if (e.aiState === 'attack1') {
+            e.attackAge = (e.attackAge || 0) + dt;
+            if (e.attackAge >= 0.36 && !e.didAttack) {
+              e.didAttack = true;
+              AudioFX.play('slingshot');
+              this.enemyProjectiles.push({
+                x: e.x + e.w / 2 + e.facing * 20,
+                y: e.y + e.h * 0.45,
+                vx: e.facing * 200,
+                vy: 0,
+                gravity: 0,
+                r: 6,
+                life: 3.0,
+                color: '#34d399',
+                kind: 'electricOrb',
+              });
+              this.spawnParticles(e.x + e.w / 2 + e.facing * 22, e.y + e.h * 0.45, '#6ee7b7', 8, 85);
+            }
+            if (e.attackAge >= 0.72) {
+              e.aiState = 'patrol';
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiTimer = 1.4 + Math.random() * 0.6;
+            }
+          } else if (e.aiState === 'attack2') {
+            e.attackAge = (e.attackAge || 0) + dt;
+            if (e.attackAge >= 0.2 && e.attackAge < 0.56) {
+              e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + e.facing * 175 * dt));
+              if (Math.random() < 0.55) {
+                this.spawnParticles(e.x + e.w / 2 + e.facing * 12, e.y + e.h * 0.5, '#6ee7b7', 1, 45);
+              }
+            }
+            if (e.attackAge >= 0.68) {
+              e.aiState = 'patrol';
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiTimer = 1.5 + Math.random() * 0.6;
+            }
+          } else {
+            e.facing = distX >= 0 ? 1 : -1;
+            const moveDir = absDist > 95 ? e.facing : -e.facing * 0.5;
+            e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + moveDir * 48 * dt));
+            if (e.aiTimer <= 0) {
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiState = (absDist < 120 && Math.random() < 0.55) ? 'attack2' : 'attack1';
+            }
+          }
+        } else if (e.kind === 'lastBoss2') {
+          // ラストボス2：マッド博士（フラスコ投擲→毒水たまり／ケミカルバースト）
+          e.aiTimer = (e.aiTimer ?? 1.8) - dt;
+          if (e.aiState === 'attack1') {
+            e.attackAge = (e.attackAge || 0) + dt;
+            if (e.attackAge >= 0.34 && !e.didAttack) {
+              e.didAttack = true;
+              const throwSpeed = Math.max(95, Math.min(200, absDist * 1.2));
+              this.enemyProjectiles.push({
+                x: e.x + e.w / 2 + e.facing * 14,
+                y: e.y + e.h * 0.35,
+                vx: e.facing * throwSpeed,
+                vy: -195,
+                gravity: 480,
+                r: 5,
+                life: 2.5,
+                color: '#c084fc',
+                kind: 'chemFlask',
+              });
+            }
+            if (e.attackAge >= 0.72) {
+              e.aiState = 'patrol';
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiTimer = 1.6 + Math.random() * 0.7;
+            }
+          } else if (e.aiState === 'attack2') {
+            e.attackAge = (e.attackAge || 0) + dt;
+            if (e.attackAge >= 0.36 && !e.didAttack) {
+              e.didAttack = true;
+              AudioFX.play('bearStomp');
+              this.triggerShake(0.14, 2.8);
+              const groundY = e.y + e.h;
+              for (const ox of [-34, 0, 34]) {
+                this.enemyProjectiles.push({
+                  x: e.x + e.w / 2 + ox,
+                  y: groundY,
+                  vx: 0, vy: 0, gravity: 0,
+                  w: 32, h: 6, r: 16,
+                  life: 3.4, maxLife: 3.4,
+                  color: '#a855f7', kind: 'poisonPuddle',
+                });
+              }
+              this.spawnParticles(e.x + e.w / 2, groundY - 4, '#c084fc', 14, 95);
+            }
+            if (e.attackAge >= 0.76) {
+              e.aiState = 'patrol';
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiTimer = 2.0 + Math.random() * 0.7;
+            }
+          } else {
+            e.facing = distX >= 0 ? 1 : -1;
+            const moveDir = absDist < 90 ? -e.facing : (absDist > 180 ? e.facing : 0);
+            e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x + moveDir * 40 * dt));
+            if (e.aiTimer <= 0) {
+              e.attackAge = 0;
+              e.didAttack = false;
+              e.aiState = (absDist < 110 && Math.random() < 0.5) ? 'attack2' : 'attack1';
+            }
+          }
         } else if (e.kind === 'boar') {
           e.aiTimer -= dt;
           if (e.aiState === 'patrol') {
@@ -9775,6 +10032,19 @@
     },
 
     renderBackground(W, H, camX) {
+      // ラストステージ（Stage 11）：1枚絵の秘密研究所背景を部屋全体にフィット描画
+      if (this.stage.id === 11 && Assets.has('stage11Far')) {
+        const labImg = Assets.images.stage11Far;
+        const maxCam = Math.max(1, this.stage.width - W);
+        const prog = Math.max(0, Math.min(1, camX / maxCam));
+        const drawW = Math.round(W * 1.18);
+        const offsetX = -Math.round((drawW - W) * prog);
+        ctx.drawImage(labImg, offsetX, 0, drawW, H);
+        ctx.fillStyle = 'rgba(10, 14, 28, 0.16)';
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+
       // 全10ステージ共通 多重スクロール（パララックス）背景
       const farKey = `stage${this.stage.id}Far`;
       const midKey = `stage${this.stage.id}Mid`;
@@ -11101,6 +11371,38 @@
           ctx.restore();
           continue;
         }
+        if (ep.kind === 'electricOrb') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.35)';
+          ctx.beginPath();
+          ctx.arc(x, y, ep.r + 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f766e';
+          ctx.beginPath();
+          ctx.arc(x, y, ep.r + 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#6ee7b7';
+          ctx.beginPath();
+          ctx.arc(x, y, ep.r - 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ecfeff';
+          ctx.fillRect(x - 2, y - 2, 4, 4);
+          ctx.restore();
+          continue;
+        }
+        if (ep.kind === 'chemFlask') {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(this.time * 12);
+          ctx.fillStyle = '#3b0764';
+          ctx.fillRect(-5, -5, 10, 10);
+          ctx.fillStyle = '#c084fc';
+          ctx.fillRect(-4, -3, 8, 7);
+          ctx.fillStyle = '#e9d5ff';
+          ctx.fillRect(-2, -6, 4, 3);
+          ctx.restore();
+          continue;
+        }
         if (ep.kind === 'poisonGlob') {
           ctx.fillStyle = '#3b0764';
           ctx.fillRect(x - 4, y - 4, 8, 8);
@@ -11311,6 +11613,38 @@
           ctx.scale(-e.facing, 1);
           if (flash) ctx.filter = 'brightness(1.85)';
           ctx.drawImage(img, box.x, 0, box.w, sh, -drawW / 2, -drawH + 6, drawW, drawH);
+          ctx.filter = 'none';
+          ctx.restore();
+          continue;
+        }
+
+        if ((e.kind === 'lastBoss1' || e.kind === 'lastBoss2') && Assets.hasEnemy(e.kind)) {
+          const img = Assets.enemyImages[e.kind];
+          const sheet = LAST_BOSS_SPRITES[e.kind];
+          const flash = e.hitFlash > 0 && Math.floor(this.time * 24) % 2 === 0;
+          let box;
+          if (!e.alive) {
+            box = sheet.damage[e.deadTimer > 1.2 ? 0 : 1];
+          } else if (e.hitFlash > 0.04) {
+            box = sheet.damage[0];
+          } else if (e.aiState === 'attack1') {
+            const idx = Math.min(3, Math.floor((e.attackAge || 0) / 0.18));
+            box = sheet.attack1[idx];
+          } else if (e.aiState === 'attack2') {
+            const idx = Math.min(3, Math.floor((e.attackAge || 0) / 0.17));
+            box = sheet.attack2[idx];
+          } else {
+            box = sheet.walk[Math.floor(this.time * 7 + e.phase) % sheet.walk.length];
+          }
+          const drawH = 54;
+          const drawW = Math.round(drawH * (box.w / box.h));
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(cx, y + e.h);
+          // 元シートは右向き
+          ctx.scale(e.facing, 1);
+          if (flash) ctx.filter = 'brightness(1.85)';
+          ctx.drawImage(img, box.x, box.y, box.w, box.h, -drawW / 2, -drawH + 2, drawW, drawH);
           ctx.filter = 'none';
           ctx.restore();
           continue;
